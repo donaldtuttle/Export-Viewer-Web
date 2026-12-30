@@ -3707,6 +3707,8 @@
       }
       bgInput.setAttribute('aria-label','Background color');
       lightUI.color.setAttribute('aria-label','Light color');
+      // Represent every 250 K button step, including half hundreds such as 6250 K.
+      lightUI.kelvin.step='50';
       bgSwatches.querySelectorAll('button').forEach(b=>b.setAttribute('aria-label','Background '+b.title));
       fileInput.removeAttribute('accept'); // Files on iOS can mark custom extensions unavailable.
       const modeText=el('modeBadge').querySelector('span'),fileText=el('fileBadge').querySelector('span');
@@ -3719,6 +3721,7 @@
         for(const panel of pages) panel.hidden=panel.id!=='phone-'+id;
         for(const tab of tabs) tab.setAttribute('aria-expanded',String(tab.dataset.page===id));
         sheet.hidden=!id;
+        if(id==='scene') refreshSceneTree();
         if(id){el('sheetName').textContent=names[id];el('phone-'+id).scrollTop=0;}
         sync();
       }
