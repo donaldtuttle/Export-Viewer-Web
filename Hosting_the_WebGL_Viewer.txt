@@ -1,0 +1,331 @@
+Hosting the WebGL Viewer Locally
+
+Running on PC:
+
+1. Save the HTML file as gltf_viewer.html.
+
+2. Optional start-up files, placed in the same folder as the HTML file:
+   - Locator_OpenPBR.glb                (loads automatically)
+   - FlashLight_ENV.hdr                 (loads automatically)
+   If they are missing, the viewer starts empty with a neutral studio light.
+   To use other names, edit defaultModel / defaultHDR in the CONFIG block at the top of the script.
+
+3. Open a terminal (Command Prompt or PowerShell WindowsKey+R) in the same folder as the HTML file and run:
+
+python -m http.server 8000
+
+4. Open a browser and go to:
+
+http://localhost:8000/gltf_viewer.html
+
+Requirements
+- An internet connection: three.js (r187), the path tracer and the physics library load from the jsDelivr CDN.
+- A current Chrome or Edge with WebGL 2. Path-traced mode needs a capable GPU.
+
+---
+
+Importing
+
+- Drag .glb files (or USD / USDZ) into the browser window. Each drop adds to the scene; it does not replace what is there.
+- For .gltf, drop the .gltf together with its .bin and texture files, or drop the whole folder.
+- USD files (.usd, .usda, .usdc, .usdz) import the same way. Z-up files are stood upright and
+  scene units (metersPerUnit) are respected. USDZ is the safest choice: textures are packed inside.
+- Drag an .hdr or .exr file in to replace the lighting environment.
+- Drag an .ies file in to put a light profile on the selected spot light (or on a new one).
+- KeyShot .hdz files cannot be read in a browser. Export the environment as .hdr first.
+- Models drop near the cursor when you release. Several models dropped at once are laid out in a row.
+
+Physics
+
+- Models fall and settle on the floor the way they would really rest, using a convex hull of each model.
+- Models dropped on top of others land on them.
+- While you drag a model with the gizmo it passes through the others. It becomes solid again, and falls, when you let go.
+- Some shapes (slightly rounded bottoms, very dense CAD hulls) can rock in the physics solver instead of
+  stopping. Once a model only rocks slowly it is damped and then put to rest, so path-traced mode can
+  start. Falls and topples are not affected.
+- Flat models (cards, decals, single planes) get a sliver of collision thickness (0.2% of their size)
+  so they can rest on the floor.
+
+Animations
+
+- Animations stored in a GLB / glTF (or USD) file play automatically after import.
+- Space plays or pauses all animations. C steps through the clips (all clips together, then one at a time)
+  on the selected model, or on every animated model when nothing is selected.
+- The physics shape is taken from the pose at import, so animated parts do not push other models.
+
+Path-traced mode (M)
+
+- The image refines while the camera is still and switches back to the normal view while you move,
+  drag, or while physics is settling.
+- Real glass refraction, glass thickness and tint, caustics, emissive materials that light the scene,
+  physical lights and IES profiles.
+- Caustics come from area lights, the HDR environment and glowing (emissive) parts. Point lights
+  cannot create caustics. Caustics need many samples to clear up.
+- IES profiles only show in path-traced mode. The normal view shows a plain spot light.
+- Path-traced mode waits while animations play: press Space to pause them and the image starts refining.
+
+Firefly filter (X)
+
+- Fireflies are single, very bright pixels from rare light paths (glass, caustics, small hot lights).
+- The filter limits each pixel to a few times its brightest neighbour, so lone hot pixels are pulled down
+  while caustics and highlights, which are bright in groups, are kept.
+- It only changes what is shown. The samples underneath are untouched, so turning it off or changing the
+  strength is instant and does not restart the render.
+- On by default (Medium). Shift+X cycles Light, Medium, Strong.
+
+Ground reflections (J)
+
+- The Reflection row in the panel at the top left has the settings: on / off, Strength, Roughness and HDR.
+  J, Shift+J and K do the same from the keyboard.
+- Shift+J cycles the strength: 20%, 35%, 60%, 100%.
+- Roughness (0 to 1, default 0.15): 0 is a mirror. Higher values blur the reflection the way a glossy
+  floor does: sharp where a model touches the ground, softer the higher the reflected part is above it.
+  At high values the reflection fades into a soft glow under the model.
+- K (or the HDR box) switches what the floor reflects:
+  - Models only (default): the HDR is hidden in the reflection, so the floor stays the background colour
+    and only the models are mirrored in it. In path-traced mode the reflection is path traced too, from a
+    second view mirrored under the floor. It has the same lights, shadows, glass and glow as the image,
+    so light no longer leaks into the reflection through closed parts (as it could with the normal
+    renderer's lights). It renders at half resolution next to the main image and refines with it, so
+    path-traced mode runs a little slower with reflections on.
+  - Models + HDR: the environment shows in the floor too. In path-traced mode the floor itself becomes a
+    glossy surface, colour-matched to the background, that also reflects the lights and the HDR. The
+    Roughness slider sets the floor's roughness; rough floors need more samples to clear up.
+- Changing Strength or Roughness in models-only mode is instant and does not restart the path-traced render.
+
+Scene panel (left side)
+
+- Lists every model and light. Click a name to select it; double-click to frame it.
+- The dot in front of a name shows or hides it (filled = visible). Hidden things can't be clicked in the
+  view and are left out of both render modes, reflections and shadows.
+- The arrow in front of a model opens its parts. Parts can be hidden one by one. Clicking a part selects
+  its model and puts the selection box around the part.
+- A hidden model takes no part in physics, so nothing rests on something you can't see. Hiding single
+  parts does not change the model's physics shape.
+- Lights: the lights you add, plus the viewer's own key light and ambient light, which can be switched
+  off but not selected or moved. The ambient light only exists in the normal view.
+- In path-traced mode, showing or hiding a model or part rebuilds the path-traced scene, which takes a
+  moment on heavy models.
+- Very large levels show the first 200 parts.
+
+Saved cameras
+
+- "+ Save view" in the Scene panel saves the current view (position, target, FOV) as a camera.
+- Click a camera to look through it. The buttons on its row: update it to the current view, rename, delete.
+- Cameras are kept in the browser (for this address), so they are still there after a reload. They are
+  not tied to a model.
+
+Background colour
+
+- Use the Background panel at the top left: pick any colour, or click a preset swatch.
+- Z steps through the presets (Shift+Z goes back). The last colour is remembered next time.
+- The floor in path-traced mode is matched to the colour. Near-white backgrounds can't be matched
+  exactly under a dim HDR (a floor can't reflect more light than it gets), so a faint horizon can show.
+- H hides the panel together with the help.
+
+Bloom (L)
+
+- A glow around anything brighter than white: lights, emissive parts, sun and softbox highlights.
+- L turns it on and off. The panel at the top left has the settings. Moving a slider also turns bloom
+  on. The last settings are remembered.
+  - Strength (0 to 1, default 0.25): how strong the glow is.
+  - Size (0 to 1, default 0.35): 0 = a tight halo hugging the bright part, 1 = a wide soft haze.
+    Size spreads the same amount of glow; it doesn't add more.
+  - Threshold (0.5 to 10, default 1.5): how bright something must be to glow, where 1 = white.
+    Only the part above the threshold glows, so raising it holds moderately bright things back.
+- A light seen directly can be thousands of times brighter than white. Its glow is capped so it can't
+  swamp the image, which also means it still glows at the highest threshold, as it would in a camera.
+- Works in both render modes. In path-traced mode it is applied after the firefly filter, and changing
+  it does not restart the render.
+- With bloom on, the grid and axis lines are tone-mapped with the image, so they look slightly different.
+
+Glass from KeyShot GLB exports (I)
+
+- KeyShot exports an OpenPBR glass's transmission colour twice: as the glTF base colour and as the
+  volume (attenuation) colour. In glTF the base colour also tints light passing through the glass,
+  so strictly read, the glass is tinted twice and looks darker than in KeyShot.
+- By default the viewer reads KeyShot glass the OpenPBR way: only the volume colour tints it.
+- I switches to the strict glTF reading, which is how other glTF viewers will show the same file.
+- This only applies to files whose exporter is KeyShot and to glass that has a volume colour.
+
+Lights you add (1 point, 2 spot, 3 area, 4 directional)
+
+- Directional (4) is sunlight: parallel rays, so only its direction matters. Aim it with E; where you
+  move it only places the arrow. Its shadow area follows the models automatically.
+- In path-traced mode a directional light casts crisp shadows (the path tracer has no sun size) and,
+  like a point light, can't make caustics. Use an area light or the HDR for soft light and caustics.
+- Light colour: select a light and use the row in the panel at the top left.
+  - Warm 3200 K (halogen, tungsten), Neutral 6500 K (pure white), Cool 9000 K (overcast daylight).
+  - The Kelvin slider goes from 1800 K to 12000 K. , and . make the selected light warmer or cooler.
+  - The colour picker sets any colour.
+  - Colour only sets the tint: brightness stays the same. Use = / - for brightness.
+- In path-traced mode the floor is matched to the background under every directional light, including
+  its colour, so a warm or cool sun doesn't tint the floor; only the shadows show. Point, spot and area
+  lights still light the floor where they shine.
+
+Lights inside a file
+
+- Lights stored in a GLB / glTF (KHR_lights_punctual) are imported with the model and work in both
+  render modes. Point and spot lights are rescaled with the model so the light on its surfaces stays
+  the same when it is normalized.
+- Cameras stored in a file are not used.
+
+glTF features that only show in the normal view
+
+- Anisotropy (KHR_materials_anisotropy) and dispersion (KHR_materials_dispersion): the path tracer has
+  no support for them, so anisotropic metal looks isotropic and dispersive glass shows no colour fringes.
+- Textures on a second UV set (texCoord 1) are read with the first UV set in path-traced mode.
+  Occlusion maps are not affected, because the path tracer computes occlusion itself.
+
+Glass in the normal view
+
+- The viewer caps each glass material's thickness at the part's real thinnest dimension, because some exports
+  (including KeyShot's) write a thickness far bigger than the part, which turns glass black in the normal view.
+  Path-traced mode measures the real distance through the glass and is not affected.
+- Tinted glass keeps its depth of colour when a model is normalized: the colour distance is scaled with
+  the model, so enlarging a 12 cm part to 1 unit no longer makes its glass look 8x thicker.
+
+---
+
+🎮Controls
+
+Mouse
+Button	Action
+Left drag	Orbit
+Middle drag	Pan
+Wheel	Zoom
+(The right mouse button does not move the camera.)
+
+View
+Key	Action
+M	Path-traced mode on / off
+T	Toggle Tone Mapping (now also AgX and Khronos PBR Neutral)
+[ ]	Adjust FOV (Zoom)
+R	Reset Camera
+F	Frame selected (or all)
+V	Show the HDR as the background
+J	Ground reflections on / off
+Shift+J	Ground reflection strength (roughness in the panel, top left)
+K	Ground reflects models only / models + HDR
+X	Firefly filter on / off (path-traced mode)
+Shift+X	Firefly filter strength
+Z	Next background colour (Shift+Z: previous)
+L	Bloom on / off (settings in the panel, top left)
+I	KeyShot glass: OpenPBR / strict glTF reading
+S	Toggle shadows
+
+Lights
+Key	Action
+1	Add a point light
+2	Add a spot light
+3	Add an area light
+4	Add a directional light (sun)
+, / .	Warmer / cooler (selected light)
+= or +	Brighter (selected light)
+-	Dimmer (selected light)
+W / E	Move / aim the selected light
+Delete	Remove the selected light
+
+Models
+Key	Action
+Click	Select a model or light
+Esc	Deselect
+Q	Select tool (no gizmo)
+W	Move tool
+E	Rotate tool
+D	Drop again (selected, or all)
+Shift+D	Tumble drop with a random orientation
+Space	Play / pause animations
+C	Next animation clip
+P	Pause / resume physics
+N	Import scale for new models: normalized or real-world
+O	Open files with a file dialog
+Delete	Remove selected model
+
+Helpers
+Key	Action
+G	Toggle Grid Helper
+A	Toggle Axes Helper
+B	Toggle Bounding Box Helpers
+H	Show/Hide Help and the panels
+
+---
+
+Credits
+
+The viewer is built on these open-source projects. Thank you to their authors and contributors.
+Versions are the ones the viewer loads from the jsDelivr CDN.
+
+Libraries the viewer loads
+
+- three.js r187 (0.187.0): the 3D engine. mrdoob and contributors. MIT licence.
+  https://github.com/mrdoob/three.js
+- three-gpu-pathtracer 0.0.28: path-traced mode (M). Garrett Johnson. MIT licence.
+  https://github.com/gkjohnson/three-gpu-pathtracer
+- three-mesh-bvh 0.9.18: fast ray tracing for the path tracer. Garrett Johnson. MIT licence.
+  https://github.com/gkjohnson/three-mesh-bvh
+- Rapier (@dimforge/rapier3d-compat 0.14.0, falls back to 0.12.0): physics. Dimforge. Apache 2.0 licence.
+  JavaScript package: https://github.com/dimforge/rapier.js
+  Physics engine:     https://github.com/dimforge/rapier
+- jsDelivr: the free CDN all of the above is loaded from.
+  https://github.com/jsdelivr/jsdelivr
+
+three.js add-ons used (same repository and licence as three.js, folder examples/jsm)
+
+- OrbitControls, TransformControls (camera and move / rotate gizmo)
+- GLTFLoader, DRACOLoader, KTX2Loader, USDLoader, HDRLoader, EXRLoader, IESLoader (importing)
+- Reflector (ground reflections in the normal view)
+- BufferGeometryUtils (mergeGeometries, for the sun light's arrow)
+- RectAreaLightUniformsLib (area lights in the normal view)
+- Pass (FullScreenQuad), UnrealBloomPass, OutputPass (firefly filter, reflections, bloom)
+
+Libraries inside those add-ons
+
+- Draco: compressed glTF meshes (DRACOLoader). Google. Apache 2.0 licence.
+  https://github.com/google/draco
+- Basis Universal: compressed KTX2 textures (KTX2Loader). Binomial. Apache 2.0 licence.
+  https://github.com/BinomialLLC/basis_universal
+- meshoptimizer: meshopt-compressed glTF (MeshoptDecoder). Arseny Kapoulkine. MIT licence.
+  https://github.com/zeux/meshoptimizer
+- fflate: unzips USDZ files (USDLoader). 101arrowz. MIT licence.
+  https://github.com/101arrowz/fflate
+- LTC area-light code: area-light shading in the normal view (RectAreaLightUniformsLib).
+  Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt. BSD-style licence.
+  https://github.com/selfshadow/ltc_code
+
+Standards and references
+
+- glTF 2.0 and its KHR extensions (transmission, volume, lights_punctual and others).
+  The Khronos Group. https://github.com/KhronosGroup/glTF
+- OpenPBR: the reading of KeyShot glass in GLB exports (I). Academy Software Foundation. Apache 2.0 licence.
+  https://github.com/AcademySoftwareFoundation/OpenPBR
+- OpenUSD: the USD / USDZ format. Pixar Animation Studios.
+  https://github.com/PixarAnimationStudios/OpenUSD
+- Khronos PBR Neutral tone mapper: one of the tone mapping options (T), as implemented in three.js.
+  The Khronos Group. Apache 2.0 licence. https://github.com/KhronosGroup/ToneMapping
+- AgX: one of the tone mapping options (T). Troy Sobotka. https://github.com/sobotka/AgX
+  The three.js version follows Filament's: https://github.com/google/filament/pull/7236
+- KinoBloom: the soft-knee threshold idea behind the bloom bright-pass. Keijiro Takahashi. MIT licence.
+  https://github.com/keijiro/KinoBloom
+
+References without a GitHub repository
+
+- Light colour from kelvin: the Planckian-locus fit by Kim et al., "Design of Advanced Color Temperature
+  Control System for HDTV Applications", Journal of the Korean Physical Society, 2002.
+- Roughness blur: the 4-fetch cubic B-spline filter from Sigg and Hadwiger, "Fast Third-Order Texture
+  Filtering", GPU Gems 2, chapter 20 (NVIDIA, 2005).
+- UnrealBloomPass in three.js is based on the bloom described in Unreal Engine's documentation.
+
+Test models (used for testing, not part of the viewer)
+
+- Khronos glTF Sample Assets: AlphaBlendModeTest, AnisotropyDiscTest, BoomBox, ClearCoatCarPaint,
+  CompareAnisotropy, CompareIor, DirectionalLight, DragonDispersion, IridescenceLamp, Lantern,
+  MultiUVTest, PotOfCoals, SheenWoodLeatherSofa, TransmissionTest.
+  https://github.com/KhronosGroup/glTF-Sample-Assets
+  Each model has its own licence and credits, in the metadata.json file in its folder.
+
+Written for this viewer
+
+- Firefly filter, path-traced ground reflections with roughness, the background-matched floor,
+  physics settle assist, KeyShot glass reading, light colour in kelvin, Scene panel and saved cameras.
+

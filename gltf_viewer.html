@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GLTF Viewer with Debug Helpers</title>
+
+  <style>
+    body { margin: 0; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #3d3d3d; }
+
+    .panel {
+      position: absolute;
+      color: #ffffff;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 4px;
+      user-select: none;
+    }
+
+    #helpText { top: 10px; right: 10px; max-height: calc(100vh - 80px); overflow-y: auto; }
+    #helpText .group { margin-top: 8px; }
+    #helpText .group:first-of-type { margin-top: 4px; }
+    #helpText .title { font-weight: 600; opacity: 0.75; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+    #helpText kbd { display: inline-block; min-width: 1.4em; text-align: center; font-family: inherit; font-weight: 600; }
+
+    #status { left: 10px; bottom: 10px; font-size: 13px; }
+    #status .sep { opacity: 0.45; margin: 0 8px; }
+
+    #leftColumn { position: absolute; left: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100vh - 90px); pointer-events: none; }
+    #leftColumn .panel { position: static; pointer-events: auto; }
+    #scenePanel { font-size: 13px; line-height: 1.55; padding: 6px 8px; width: 250px; min-height: 40px; overflow-y: auto; }
+    #scenePanel .head { display: flex; align-items: center; font-weight: 600; opacity: 0.75; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 8px; }
+    #scenePanel .head:first-child { margin-top: 0; }
+    #scenePanel .item { display: flex; align-items: center; gap: 3px; border-radius: 3px; padding-right: 2px; }
+    #scenePanel .item.selected { background: rgba(0, 208, 255, 0.3); }
+    #scenePanel .item.dim .label { opacity: 0.45; }
+    #scenePanel .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    #scenePanel .label:hover { text-decoration: underline; }
+    #scenePanel .note { opacity: 0.5; font-style: italic; padding-left: 16px; }
+    #scenePanel button { font: inherit; color: #fff; background: none; border: none; cursor: pointer; padding: 0 3px; opacity: 0.75; }
+    #scenePanel button:hover { opacity: 1; }
+    #scenePanel .twisty { display: inline-block; width: 16px; text-align: center; flex: none; }
+    #scenePanel button.add { margin-left: auto; opacity: 1; font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 3px; padding: 0 8px; }
+    #scenePanel input.rename { flex: 1; min-width: 0; font: inherit; color: #fff; background: rgba(0, 0, 0, 0.5); border: 1px solid #00d0ff; border-radius: 3px; padding: 0 4px; }
+
+    #bgPanel { font-size: 13px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
+    #bgPanel .row { display: flex; align-items: center; gap: 8px; }
+    #bgPanel .name { min-width: 74px; }
+    #bgPanel label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    #bgPanel input[type="range"] { width: 78px; accent-color: #00d0ff; }
+    #bgPanel output { min-width: 28px; font-variant-numeric: tabular-nums; opacity: 0.85; }
+    #bgPanel .row.off label.slider { opacity: 0.45; }
+    #bgPanel .row[hidden] { display: none; }
+    #bgPanel button.preset { font: inherit; font-size: 12px; color: #fff; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+    #bgPanel button.preset.current { outline: 2px solid #00d0ff; outline-offset: 1px; }
+    #bgPanel .chip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, 0.4); }
+    #bgPanel input[type="color"] { width: 34px; height: 24px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 3px; background: none; cursor: pointer; }
+    #bgPanel .swatch { width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.55); cursor: pointer; padding: 0; }
+    #bgPanel .swatch.current { outline: 2px solid #00d0ff; outline-offset: 1px; }
+
+    #toast {
+      left: 50%; top: 14px; transform: translateX(-50%);
+      max-width: 70vw; display: none; text-align: center;
+    }
+    #toast.error { background: rgba(140, 20, 20, 0.85); }
+
+    #dropOverlay {
+      position: fixed; inset: 0;
+      display: none; align-items: center; justify-content: center;
+      pointer-events: none;
+      background: rgba(20, 120, 200, 0.18);
+      border: 3px dashed rgba(255, 255, 255, 0.8);
+      box-sizing: border-box;
+      color: #ffffff; font-size: 22px; text-align: center; line-height: 1.8;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      z-index: 10;
+    }
+    #dropOverlay.active { display: flex; }
+  </style>
+
+  <!-- three.js r187 + path tracer (three-gpu-pathtracer 0.0.28, the last release with the WebGL path tracer) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/index.js",
+      "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.28/src/index.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="dropOverlay">
+    <div>
+      <b>Drop to import</b><br>
+      GLB &nbsp;·&nbsp; glTF (with its .bin + textures, or the whole folder) &nbsp;·&nbsp; USD / USDZ<br>
+      HDR / EXR environment &nbsp;·&nbsp; IES light profile
+    </div>
+  </div>
+  <div id="toast" class="panel"></div>
+  <div id="status" class="panel"></div>
+  <div id="leftColumn">
+  <div id="bgPanel" class="panel">
+    <div class="row">
+      <span class="name">Background</span>
+      <input id="bgColor" type="color" value="#3d3d3d" title="Pick any background colour">
+      <span id="bgSwatches"></span>
+    </div>
+    <div class="row" id="bloomRow">
+      <label class="name" title="Glow around bright lights, emissive parts and highlights (L)"><input id="bloomOn" type="checkbox"> Bloom</label>
+      <label class="slider" title="How strong the glow is (0 = none)">Strength <input id="bloomStrength" type="range" min="0" max="1" step="0.01"><output id="bloomStrengthOut"></output></label>
+      <label class="slider" title="How far the glow spreads (0 = a tight halo, 1 = a wide haze)">Size <input id="bloomRadius" type="range" min="0" max="1" step="0.01"><output id="bloomRadiusOut"></output></label>
+      <label class="slider" title="How bright something must be to glow (1 = white). Only the part above it glows">Threshold <input id="bloomThreshold" type="range" min="0.5" max="10" step="0.1"><output id="bloomThresholdOut"></output></label>
+    </div>
+    <div class="row" id="groundRow">
+      <label class="name" title="Reflections on the floor (J)"><input id="groundOn" type="checkbox"> Reflection</label>
+      <label class="slider" title="How strong the reflection is (Shift+J steps through presets)">Strength <input id="groundStrength" type="range" min="0" max="1" step="0.01"><output id="groundStrengthOut"></output></label>
+      <label class="slider" title="0 = mirror. Blurs more the higher the reflected part is above the floor">Roughness <input id="groundRoughness" type="range" min="0" max="1" step="0.01"><output id="groundRoughnessOut"></output></label>
+      <label class="slider" title="Show the HDR environment in the reflection as well (K)"><input id="groundHDR" type="checkbox"> HDR</label>
+    </div>
+    <div class="row" id="lightRow" hidden>
+      <span class="name" id="lightRowName">Light colour</span>
+      <button class="preset" data-kelvin="3200" title="Warm — 3200 K, like halogen or tungsten"><span class="chip"></span>Warm</button>
+      <button class="preset" data-kelvin="6500" title="Neutral — 6500 K, pure white"><span class="chip"></span>Neutral</button>
+      <button class="preset" data-kelvin="9000" title="Cool — 9000 K, like overcast daylight"><span class="chip"></span>Cool</button>
+      <label class="slider" title="Colour temperature (, warmer · . cooler)">Kelvin <input id="lightKelvin" type="range" min="1800" max="12000" step="100"><output id="lightKelvinOut"></output></label>
+      <input id="lightColor" type="color" title="Any colour (sets the tint, the brightness stays the same)">
+    </div>
+  </div>
+  <div id="scenePanel" class="panel"><div id="sceneTree"></div></div>
+  </div>
+  <input id="fileInput" type="file" multiple style="display:none"
+         accept=".glb,.gltf,.usd,.usda,.usdc,.usdz,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.hdr,.exr,.ies">
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+    import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+    import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+    import { IESLoader } from 'three/addons/loaders/IESLoader.js';
+    import { Reflector } from 'three/addons/objects/Reflector.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+    import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+    import { USDLoader } from 'three/addons/loaders/USDLoader.js';
+    import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =====================================================================
+    // Settings
+    // =====================================================================
+    const CONFIG = {
+      // Loaded at start-up when they sit next to this HTML file (optional)
+      defaultModel: 'Locator_OpenPBR.glb',
+      defaultHDR: 'FlashLight_ENV.hdr',
+
+      // Turn applied to every import around Y (kept from the original viewer).
+      // glTF and three.js are both Y-up, so this is a facing choice, not an axis fix.
+      modelYaw: Math.PI / 2,
+
+      // true  = scale each import so its largest side is 1 unit (original behaviour)
+      // false = keep real-world size (glTF units are meters)
+      normalizeImports: true,
+
+      // Physics (Rapier). Tried in order until one loads.
+      rapierURLs: [
+        'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js',
+        'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/rapier.es.js'
+      ],
+      gravity: -9.81,
+      friction: 0.7,
+      restitution: 0.05,
+      linearDamping: 0.05,
+      angularDamping: 0.35,
+      maxHullPoints: 60000,   // collider input points per model (more = slower to build)
+      // Settle assist (see settleAssist): "slow" = below these speeds (linear in model sizes per second)
+      settleLinear: 0.5,
+      settleAngular: 1.5,
+      settleAfter: 0.6,        // seconds of slow rocking before the strong damping starts
+      settleDamping: 4,
+      settleSleepAfter: 4,     // seconds of slow rocking before the model is put to sleep
+
+      dracoDecoderPath: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/',
+      basisTranscoderPath: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/basis/',
+
+      // Path tracing
+      ptBounces: 8,
+      ptTransmissiveBounces: 10,   // glass needs several bounces to look clear
+      ptMinSamples: 3,             // samples before the path-traced image starts to fade in
+
+      // Firefly filter for the path-traced image (X toggles, Shift+X changes strength).
+      // A pixel may be at most this many times brighter than its brightest neighbour.
+      fireflyFilter: true,
+      fireflyRatio: 4,
+
+      // Ground reflections (J toggles, Shift+J changes strength, K: models only / models + HDR)
+      groundReflections: false,
+      groundReflectionStrength: 0.35,
+      groundReflectsEnvironment: false,
+      groundRoughness: 0.15,      // 0 = mirror; blurs with height above the floor (sharp at the contact)
+      ptMirrorScale: 0.5,         // path-traced reflection resolution, relative to the path-traced image
+
+      // Animations in GLB / USD files (Space plays / pauses, C picks the clip)
+      autoplayAnimations: true,
+
+      // Background colour (panel at top left, Z cycles the presets). The last choice is remembered.
+      backgroundColor: '#3D3D3D',      // 24% grey
+      backgroundPresets: ['#3D3D3D', '#000000', '#1A1A1A', '#808080', '#D9D9D9', '#FFFFFF'],
+
+      // Glass from KeyShot GLB exports (I toggles). KeyShot writes an OpenPBR glass's transmission colour
+      // into the glTF base colour AND the volume colour. glTF tints transmitted light by both, so the
+      // glass looks darker than in KeyShot. true = read it the OpenPBR way: the volume colour tints the
+      // glass and the base colour does not.
+      keyshotGlassOpenPBR: true,
+
+      // Bloom (L toggles; strength, size and threshold in the panel at top left). The last settings
+      // are remembered. Threshold is measured after exposure and before tone mapping: 1 = white.
+      bloom: false,
+      bloomStrength: 0.25,
+      bloomRadius: 0.35,
+      bloomThreshold: 1.5
+    };
+
+    // r128 used "legacy" light units; current three.js is physical. Multiplying by PI keeps the
+    // original key and ambient light looking the same as before.
+    const LEGACY_TO_PHYSICAL = Math.PI;
+
+    // =====================================================================
+    // Scene setup
+    // =====================================================================
+    const scene = new THREE.Scene();
+    const backgroundColor = new THREE.Color(CONFIG.backgroundColor); // 24% Gray Background (see the Background panel)
+    scene.background = backgroundColor;
+
+    // Camera setup with adjustable FOV
+    const fovSettings = { min: 15, max: 100, current: 50 }; // Default FOV = 50
+    const camera = new THREE.PerspectiveCamera(fovSettings.current, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1, 3);
+
+    // Renderer setup
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    document.body.appendChild(renderer.domElement);
+    RectAreaLightUniformsLib.init();
+
+    // Orbit Controls: Left = orbit, Middle = pan, Wheel = zoom. Right button does nothing to the camera.
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: -1
+    };
+    // Stop the browser's middle-click autoscroll from taking over the pan
+    renderer.domElement.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+
+    // Lighting (original key + ambient)
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5 * LEGACY_TO_PHYSICAL);
+    directionalLight.position.set(2, 2, 2);
+    directionalLight.castShadow = true;
+    directionalLight.shadow.mapSize.set(2048, 2048);
+    scene.add(directionalLight);
+    scene.add(directionalLight.target);
+    const lightDirection = directionalLight.position.clone().normalize();
+
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.5 * LEGACY_TO_PHYSICAL);
+    scene.add(ambientLight);
+
+    // Shadow catcher so models read as resting on the floor (normal view)
+    const shadowFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(400, 400),
+      new THREE.ShadowMaterial({ opacity: 0.3, depthWrite: false })
+    );
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = -0.0005;
+    shadowFloor.receiveShadow = true;
+    shadowFloor.renderOrder = 2;
+    scene.add(shadowFloor);
+    let shadowsOn = true;
+
+    // Debug Helpers
+    let gridHelper = new THREE.GridHelper(10, 10);
+    let axesHelper = new THREE.AxesHelper(5);
+    let boxHelpersVisible = true;
+
+    scene.add(gridHelper);
+    scene.add(axesHelper);
+
+    const selectionHelper = new THREE.BoxHelper(undefined, 0x00d0ff);
+    selectionHelper.visible = false;
+    scene.add(selectionHelper);
+
+    // =====================================================================
+    // UI elements
+    // =====================================================================
+    const statusEl = document.getElementById('status');
+    const toastEl = document.getElementById('toast');
+    const dropOverlay = document.getElementById('dropOverlay');
+    const fileInput = document.getElementById('fileInput');
+    let toastTimer = null;
+
+    function escapeHTML(text) {
+      return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function showMessage(text, { error = false, ms = 3500 } = {}) {
+      toastEl.textContent = text;
+      toastEl.classList.toggle('error', error);
+      toastEl.style.display = 'block';
+      clearTimeout(toastTimer);
+      if (ms > 0) toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, ms);
+    }
+
+    // =====================================================================
+    // Environment (HDR / EXR)
+    // =====================================================================
+    const env = {
+      name: '',
+      equirect: null,       // equirectangular texture: lights the scene in both render modes
+      showBackground: false
+    };
+
+    function applyEnvironment(texture, name) {
+      texture.mapping = THREE.EquirectangularReflectionMapping;
+      if (env.equirect && env.equirect !== texture) env.equirect.dispose();
+      env.equirect = texture;
+      env.name = name;
+      scene.environment = texture;
+      applyBackground();
+      markPT('env');
+      updateStatus();
+    }
+
+    // pathTracer = false: only the normal view's background changed (bloom on / off); the path tracer
+    // sets its own background, so it doesn't need to restart
+    function applyBackground({ pathTracer = true } = {}) {
+      if (env.showBackground && env.equirect) scene.background = env.equirect;
+      // With bloom the image is tone-mapped as a whole, background included, so use the colour that
+      // tone-maps back to the chosen one (the same correction path-traced mode uses)
+      else scene.background = bloom.enabled ? ptBackgroundColor() : backgroundColor;
+      if (pathTracer) markPT('env');
+    }
+
+    // --- Background colour: picker + presets (top left), Z cycles the presets ---
+    const bgPanel = document.getElementById('bgPanel');
+    const bgInput = document.getElementById('bgColor');
+    const bgSwatches = document.getElementById('bgSwatches');
+    const BG_STORAGE_KEY = 'gltfViewer.backgroundColor';
+
+    CONFIG.backgroundPresets.forEach((hex) => {
+      const swatch = document.createElement('button');
+      swatch.className = 'swatch';
+      swatch.style.background = hex;
+      swatch.title = hex;
+      swatch.dataset.hex = hex.toLowerCase();
+      swatch.addEventListener('click', () => { setBackgroundColor(hex); swatch.blur(); });   // blur: keep Space etc. for the viewer
+      bgSwatches.appendChild(swatch);
+    });
+
+    // hex is an sRGB colour as shown in any colour picker; three.js converts it to linear itself
+    function setBackgroundColor(hex, { save = true, quiet = false } = {}) {
+      backgroundColor.set(hex);
+      const css = '#' + backgroundColor.getHexString();
+      document.body.style.background = css;
+      bgInput.value = css;
+      bgSwatches.querySelectorAll('.swatch').forEach(s => s.classList.toggle('current', s.dataset.hex === css));
+      if (save) { try { localStorage.setItem(BG_STORAGE_KEY, css); } catch (e) { /* storage unavailable */ } }
+      applyBackground();
+      if (!quiet) {
+        showMessage(env.showBackground && env.equirect
+          ? `Background ${css.toUpperCase()} — the HDR is showing, press V to see the colour`
+          : `Background ${css.toUpperCase()}`);
+      }
+    }
+
+    function restoreBackgroundColor() {
+      let saved = null;
+      try { saved = localStorage.getItem(BG_STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+      setBackgroundColor(/^#[0-9a-f]{6}$/i.test(saved || '') ? saved : CONFIG.backgroundColor, { save: false, quiet: true });
+    }
+
+    function cycleBackgroundPreset(step) {
+      const list = CONFIG.backgroundPresets.map(h => h.toLowerCase());
+      const current = list.indexOf('#' + backgroundColor.getHexString());
+      const next = current < 0 ? 0 : (current + step + list.length) % list.length;
+      setBackgroundColor(list[next]);
+    }
+
+    bgInput.addEventListener('input', () => setBackgroundColor(bgInput.value, { quiet: true }));
+    bgInput.addEventListener('change', () => { setBackgroundColor(bgInput.value); bgInput.blur(); });
+
+    // Soft studio light used when no HDR is available: gradient dome with three softboxes.
+    // Built the same way an .hdr loads (half-float, top row first) so both render modes can use it.
+    function createStudioEnvironment() {
+      const width = 512, height = 256;
+      const data = new Uint16Array(width * height * 4);
+      const boxes = [
+        { phi: 0.9, elev: 0.55, w: 0.38, h: 0.26, power: 9 },   // key
+        { phi: -2.0, elev: 0.40, w: 0.55, h: 0.30, power: 3 },  // fill
+        { phi: 3.0, elev: 0.75, w: 0.30, h: 0.20, power: 5 }    // rim
+      ];
+      const soft = (d, size) => 1 - THREE.MathUtils.smoothstep(Math.abs(d), size * 0.8, size);
+      for (let y = 0; y < height; y++) {
+        const elev = Math.PI / 2 - ((y + 0.5) / height) * Math.PI;
+        const s = Math.sin(elev);
+        let base = s >= 0 ? 0.35 + 0.35 * s : 0.35 - 0.29 * Math.sqrt(-s);
+        if (elev > 1.3) base += 4 * soft(elev - Math.PI / 2, 0.27);     // overhead softbox
+        for (let x = 0; x < width; x++) {
+          const phi = ((x + 0.5) / width) * Math.PI * 2 - Math.PI;
+          let v = base;
+          for (const b of boxes) {
+            let dphi = phi - b.phi;
+            dphi = Math.atan2(Math.sin(dphi), Math.cos(dphi));
+            v += b.power * soft(dphi, b.w) * soft(elev - b.elev, b.h);
+          }
+          const i = (y * width + x) * 4;
+          const h = THREE.DataUtils.toHalfFloat(v);
+          data[i] = h; data[i + 1] = h; data[i + 2] = h;
+          data[i + 3] = THREE.DataUtils.toHalfFloat(1);
+        }
+      }
+      const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+      texture.flipY = true;
+      texture.colorSpace = THREE.LinearSRGBColorSpace;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.generateMipmaps = false;
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    function useFallbackEnvironment() {
+      if (env.equirect) return;
+      applyEnvironment(createStudioEnvironment(), 'Neutral studio (built-in)');
+    }
+
+    function loadEnvironment(url, name, { quiet = false } = {}) {
+      return new Promise((resolve) => {
+        const loader = /\.exr$/i.test(name)
+          ? new EXRLoader().setDataType(THREE.HalfFloatType)
+          : new HDRLoader().setDataType(THREE.HalfFloatType);
+
+        if (!quiet) showMessage(`Loading environment: ${name}`, { ms: 0 });
+        loader.load(url, (texture) => {
+          applyEnvironment(texture, name);
+          if (!quiet) showMessage(`Environment: ${name}`);
+          resolve(true);
+        }, undefined, (error) => {
+          console.warn('Environment failed to load:', name, error);
+          if (!quiet) showMessage(`Could not read ${name}`, { error: true });
+          resolve(false);
+        });
+      });
+    }
+
+    // =====================================================================
+    // Physics (Rapier, loaded in the background)
+    // =====================================================================
+    const physics = {
+      RAPIER: null,
+      world: null,
+      state: 'loading',   // loading | ready | unavailable
+      enabled: true,
+      accumulator: 0,
+      step: 1 / 60
+    };
+
+    async function initPhysics() {
+      for (const url of CONFIG.rapierURLs) {
+        try {
+          const module = await import(url);
+          const RAPIER = module.default || module;
+          await RAPIER.init();
+          physics.RAPIER = RAPIER;
+          break;
+        } catch (error) {
+          console.warn('Rapier failed to load from', url, error);
+        }
+      }
+
+      if (!physics.RAPIER) {
+        physics.state = 'unavailable';
+        models.forEach(snapToGround);
+        showMessage('Physics library did not load — models will snap to the ground instead.', { error: true, ms: 6000 });
+        updateStatus();
+        return;
+      }
+
+      const RAPIER = physics.RAPIER;
+      physics.world = new RAPIER.World({ x: 0, y: CONFIG.gravity, z: 0 });
+
+      // Ground: a thick slab whose top face sits at y = 0
+      const groundBody = physics.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -1, 0));
+      physics.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(500, 1, 500).setFriction(0.8).setRestitution(0.05),
+        groundBody
+      );
+
+      physics.state = 'ready';
+      models.forEach((m) => { if (m !== dragEntry) createBody(m); });
+      updateStatus();
+    }
+
+    function createBody(entry) {
+      if (physics.state !== 'ready' || entry.body) return;
+      if (!entry.root.visible) return;   // hidden models (Scene panel) take no part in physics
+      const RAPIER = physics.RAPIER;
+      const p = entry.root.position;
+      const q = entry.root.quaternion;
+
+      const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(p.x, p.y, p.z)
+        .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+        .setLinearDamping(CONFIG.linearDamping)
+        .setAngularDamping(CONFIG.angularDamping)
+        .setCcdEnabled(true);
+      const body = physics.world.createRigidBody(bodyDesc);
+      entry.settling = false;   // fresh body: normal damping (see settleAssist)
+      entry.slowTime = 0;
+      entry.reversals = 0;
+
+      // Convex hull of the model. For resting on a flat floor this matches the real
+      // mesh exactly; model-on-model contact is approximate for hollow shapes.
+      let colliderDesc = null;
+      try { colliderDesc = RAPIER.ColliderDesc.convexHull(entry.hullPoints); } catch (e) { colliderDesc = null; }
+      if (!colliderDesc) {
+        const h = entry.halfExtents;
+        colliderDesc = RAPIER.ColliderDesc.cuboid(Math.max(h.x, 1e-3), Math.max(h.y, 1e-3), Math.max(h.z, 1e-3));
+      }
+      colliderDesc.setFriction(CONFIG.friction).setRestitution(CONFIG.restitution).setDensity(1.0);
+      let collider = physics.world.createCollider(colliderDesc, body);
+
+      // A flat model (a card, a decal, a single plane) gives a hull with no volume and so no mass,
+      // which makes the solver throw it into the sky. Give it a sliver of thickness instead:
+      // 0.2% of its size on each side, too little to see.
+      const h = entry.halfExtents;
+      const size = 2 * Math.max(h.x, h.y, h.z) || 1;
+      if (!(collider.volume() > 1e-6 * size * size * size)) {
+        physics.world.removeCollider(collider, false);
+        const eps = 0.002 * size;
+        const base = reducePoints(entry.hullPoints, 4000);
+        const pts = new Float32Array(base.length * 6);
+        let k = 0;
+        for (let i = 0; i < base.length; i += 3) {
+          for (let axis = 0; axis < 3; axis++) {
+            for (const sign of [-1, 1]) {
+              pts[k++] = base[i] + (axis === 0 ? sign * eps : 0);
+              pts[k++] = base[i + 1] + (axis === 1 ? sign * eps : 0);
+              pts[k++] = base[i + 2] + (axis === 2 ? sign * eps : 0);
+            }
+          }
+        }
+        let thick = null;
+        try { thick = RAPIER.ColliderDesc.convexHull(pts); } catch (e) { thick = null; }
+        if (!thick) thick = RAPIER.ColliderDesc.cuboid(Math.max(h.x, eps), Math.max(h.y, eps), Math.max(h.z, eps));
+        thick.setFriction(CONFIG.friction).setRestitution(CONFIG.restitution).setDensity(1.0);
+        collider = physics.world.createCollider(thick, body);
+      }
+
+      entry.body = body;
+    }
+
+    function wakeAllBodies() {
+      models.forEach(m => { if (m.body) m.body.wakeUp(); });
+    }
+
+    function syncBodyToModel(entry) {
+      if (!entry.body) return;
+      const p = entry.root.position;
+      const q = entry.root.quaternion;
+      entry.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
+      entry.body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+      entry.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      entry.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    }
+
+    function stepPhysics(dt) {
+      if (physics.state !== 'ready' || !physics.enabled) return;
+
+      physics.accumulator += Math.min(dt, 0.1);
+      while (physics.accumulator >= physics.step) {
+        physics.world.step();
+        physics.accumulator -= physics.step;
+        settleAssist(physics.step);
+      }
+
+      for (const entry of models) {
+        if (!entry.body) continue;
+        const t = entry.body.translation();
+        const r = entry.body.rotation();
+        entry.root.position.set(t.x, t.y, t.z);
+        entry.root.quaternion.set(r.x, r.y, r.z, r.w);
+
+        // Safety net if something slips off the edge of the world
+        if (t.y < -50) {
+          entry.root.position.set(0, entry.radius * 2, 0);
+          syncBodyToModel(entry);
+        }
+      }
+    }
+
+    // Settle assist: some shapes (slightly rounded bottoms, CAD-dense hulls) can rock forever in the
+    // solver instead of coming to rest, which also keeps path-traced mode waiting. Rocking is told
+    // apart from a fall or a slow topple by the spin reversing direction. Falls and topples keep the
+    // normal damping; a model that rocks slowly gets strong damping, and if it still hasn't come to
+    // rest a few seconds later it is put to sleep where it is.
+    function settleAssist(stepDt) {
+      for (const entry of models) {
+        const body = entry.body;
+        if (!body || body.isSleeping()) { entry.slowTime = 0; entry.reversals = 0; continue; }
+        const lv = body.linvel(), av = body.angvel();
+        const spin = Math.hypot(av.x, av.y, av.z);
+        const slow = Math.hypot(lv.x, lv.y, lv.z) < CONFIG.settleLinear * entry.radius && spin < CONFIG.settleAngular;
+        if (!slow) {
+          entry.slowTime = 0;
+          entry.reversals = 0;
+        } else {
+          entry.slowTime = (entry.slowTime || 0) + stepDt;
+          const last = entry.lastSpin;
+          if (last && spin > 0.02 && av.x * last.x + av.y * last.y + av.z * last.z < 0) entry.reversals = (entry.reversals || 0) + 1;
+        }
+        if (spin > 0.02) entry.lastSpin = { x: av.x, y: av.y, z: av.z };
+
+        const rocking = entry.slowTime > CONFIG.settleAfter && entry.reversals >= 2;
+        if (rocking !== !!entry.settling) {
+          entry.settling = rocking;
+          body.setLinearDamping(rocking ? CONFIG.settleDamping : CONFIG.linearDamping);
+          body.setAngularDamping(rocking ? CONFIG.settleDamping : CONFIG.angularDamping);
+        }
+        if (rocking && entry.slowTime > CONFIG.settleSleepAfter) {
+          body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+          body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+          body.sleep();
+          entry.slowTime = 0;
+          entry.reversals = 0;
+        }
+      }
+    }
+
+    function physicsBusy() {
+      return physics.state === 'ready' && physics.enabled && models.some(m => m.body && !m.body.isSleeping());
+    }
+
+    // =====================================================================
+    // Models
+    // =====================================================================
+    const models = [];               // { kind:'model', name, root, inner, hullPoints, halfExtents, radius, body, boxHelper }
+    const entryByRoot = new Map();
+
+    const dracoLoader = new DRACOLoader().setDecoderPath(CONFIG.dracoDecoderPath);
+    const ktx2Loader = new KTX2Loader().setTranscoderPath(CONFIG.basisTranscoderPath).detectSupport(renderer);
+
+    function createGLTFLoader(manager) {
+      const loader = new GLTFLoader(manager);
+      loader.setDRACOLoader(dracoLoader);
+      loader.setKTX2Loader(ktx2Loader);
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      return loader;
+    }
+
+    // All visible mesh vertices, in the space of `object`'s parent
+    function collectPoints(object) {
+      object.updateMatrixWorld(true);
+      const meshes = [];
+      let count = 0;
+      object.traverseVisible((child) => {
+        const position = child.isMesh && child.geometry && child.geometry.attributes.position;
+        if (position) { meshes.push(child); count += position.count; }
+      });
+
+      const points = new Float32Array(count * 3);
+      const v = new THREE.Vector3();
+      let k = 0;
+      for (const mesh of meshes) {
+        const attr = mesh.geometry.attributes.position;
+        for (let i = 0; i < attr.count; i++) {
+          v.fromBufferAttribute(attr, i).applyMatrix4(mesh.matrixWorld);   // handles quantized / normalized data
+          points[k++] = v.x; points[k++] = v.y; points[k++] = v.z;
+        }
+      }
+      return points;
+    }
+
+    function boundsOfPoints(points) {
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      for (let i = 0; i < points.length; i += 3) box.expandByPoint(v.set(points[i], points[i + 1], points[i + 2]));
+      return box;
+    }
+
+    // Grid-thin dense point clouds so collider building stays fast on CAD-density meshes
+    function reducePoints(points, maxPoints) {
+      const n = points.length / 3;
+      if (n <= maxPoints) return points;
+
+      const box = boundsOfPoints(points);
+      const size = box.getSize(new THREE.Vector3());
+      let resolution = 256;
+      let result = points;
+
+      while (resolution >= 16) {
+        const ix = size.x > 0 ? resolution / size.x : 0;
+        const iy = size.y > 0 ? resolution / size.y : 0;
+        const iz = size.z > 0 ? resolution / size.z : 0;
+        const max = resolution - 1;
+        const occupied = new Uint8Array(resolution * resolution * resolution);
+        const kept = [];
+
+        for (let i = 0; i < points.length; i += 3) {
+          const cx = Math.min(max, ((points[i] - box.min.x) * ix) | 0);
+          const cy = Math.min(max, ((points[i + 1] - box.min.y) * iy) | 0);
+          const cz = Math.min(max, ((points[i + 2] - box.min.z) * iz) | 0);
+          const key = cx + resolution * (cy + resolution * cz);
+          if (occupied[key] === 0) {
+            occupied[key] = 1;
+            kept.push(points[i], points[i + 1], points[i + 2]);
+          }
+        }
+
+        result = new Float32Array(kept);
+        if (result.length / 3 <= maxPoints) break;
+        resolution = resolution >> 1;
+      }
+      return result;
+    }
+
+    // Lowest point of the model for its current rotation, relative to its origin
+    function lowestPointOffset(entry, quaternion) {
+      const m = new THREE.Matrix4().makeRotationFromQuaternion(quaternion).elements;
+      const pts = entry.hullPoints;
+      let minY = Infinity;
+      for (let i = 0; i < pts.length; i += 3) {
+        const y = m[1] * pts[i] + m[5] * pts[i + 1] + m[9] * pts[i + 2];
+        if (y < minY) minY = y;
+      }
+      return minY;
+    }
+
+    function snapToGround(entry) {
+      entry.root.position.y = -lowestPointOffset(entry, entry.root.quaternion);
+    }
+
+    function keepAboveGround(entry) {
+      const bottom = entry.root.position.y + lowestPointOffset(entry, entry.root.quaternion);
+      if (bottom < 0) entry.root.position.y -= bottom;
+    }
+
+    // Height to spawn at so the model drops onto the floor, or onto whatever is already there
+    function spawnHeight(entry, x, z) {
+      const h = entry.halfExtents;
+      let top = 0;
+      const box = new THREE.Box3();
+      for (const other of models) {
+        if (other === entry || !other.root.visible) continue;
+        box.setFromObject(other.root);
+        const overlapX = (x - h.x) < box.max.x && (x + h.x) > box.min.x;
+        const overlapZ = (z - h.z) < box.max.z && (z + h.z) > box.min.z;
+        if (overlapX && overlapZ) top = Math.max(top, box.max.y);
+      }
+      const clearance = (top > 0 ? 0.15 : 0.02) * h.y * 2 + 0.001;
+      return top + h.y + clearance;
+    }
+
+    // source.generator: the exporter named in the file (glTF asset.generator), e.g. 'KeyShot Studio 15.3'
+    function addModel(gltfScene, name, spawnXZ = new THREE.Vector2(0, 0), clips = [], source = {}) {
+      const inner = gltfScene;
+      const fromKeyShot = /keyshot/i.test(source.generator || '');
+      // Yaw around world Y, after any up-axis fix the loader applied (USD Z-up files arrive rotated)
+      inner.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), CONFIG.modelYaw));
+
+      const rawPoints = collectPoints(inner);
+      if (rawPoints.length === 0) {
+        showMessage(`${name} has no mesh geometry to show.`, { error: true });
+        return null;
+      }
+
+      // Normalize Scale + recenter so the model's origin is its bounding-box center
+      const rawBox = boundsOfPoints(rawPoints);
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
+      const scaleFactor = CONFIG.normalizeImports ? 1 / maxDim : 1;
+      const center = rawBox.getCenter(new THREE.Vector3()).multiplyScalar(scaleFactor);
+
+      // Scale about the origin, then shift so the bounding-box center sits on the root's origin
+      inner.scale.multiplyScalar(scaleFactor);
+      inner.position.multiplyScalar(scaleFactor).sub(center);
+
+      for (let i = 0; i < rawPoints.length; i += 3) {
+        rawPoints[i] = rawPoints[i] * scaleFactor - center.x;
+        rawPoints[i + 1] = rawPoints[i + 1] * scaleFactor - center.y;
+        rawPoints[i + 2] = rawPoints[i + 2] * scaleFactor - center.z;
+      }
+
+      // Environment reflections + shadows. Glass (KHR_materials_transmission / volume / ior)
+      // renders natively in current three.js.
+      const thinnestPart = new Map();   // glass material -> thinnest mesh using it (local units)
+      const extent = new THREE.Vector3();
+      inner.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          materials.forEach(mat => { if (mat && 'envMapIntensity' in mat) mat.envMapIntensity = 1.0; });
+          const glass = materials.filter(mat => mat && mat.transmission > 0);
+          // No solid black raster shadow from clear glass (the path tracer handles glass shadows physically)
+          if (glass.length) child.castShadow = false;
+          if (glass.length && child.geometry) {
+            if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
+            child.geometry.boundingBox.getSize(extent);
+            const thinnest = Math.min(extent.x, extent.y, extent.z);
+            glass.forEach(mat => thinnestPart.set(mat, Math.min(thinnestPart.get(mat) ?? Infinity, thinnest)));
+          }
+        }
+      });
+      // The normal view estimates absorption from the material's thickness value. An export can carry a
+      // thickness larger than the part, which turns the glass black, so cap it at the part's real
+      // thinnest dimension. The path tracer measures real distances and ignores this value.
+      thinnestPart.forEach((thinnest, mat) => {
+        if (thinnest > 0 && mat.thickness > thinnest) mat.thickness = thinnest;
+      });
+
+      // Tinted glass: the volume colour is reached after attenuationDistance of glass, measured in the
+      // file's world units. Normalizing changes the model's size, so scale that distance with it;
+      // otherwise a model enlarged 8x would look as if its glass were 8x thicker (darker).
+      // inner.scale also holds a USD file's metersPerUnit, so USD depths are converted as well.
+      const distanceScale = inner.scale.x;
+      const glassRecords = [];
+      thinnestPart.forEach((thinnest, mat) => {
+        if (Number.isFinite(mat.attenuationDistance)) mat.attenuationDistance *= distanceScale;
+        // KeyShot glass with a volume: remember the exported base colour so I can switch readings
+        const hasVolume = mat.thickness > 0 || Number.isFinite(mat.attenuationDistance);
+        if (fromKeyShot && hasVolume) glassRecords.push({ mat, color: mat.color.clone(), map: mat.map });
+      });
+      glassRecords.forEach(applyGlassReading);
+
+      // Point and spot lights that come with the file (KHR_lights_punctual) fall off with distance,
+      // so resizing the model would dim or brighten them. Keep the light on the model's surfaces the
+      // same: intensity scales with size squared, range with size. Directional lights don't change.
+      inner.traverse((child) => {
+        if (!(child.isPointLight || child.isSpotLight)) return;
+        child.intensity *= distanceScale * distanceScale;
+        if (child.distance > 0) child.distance *= distanceScale;
+      });
+
+      const root = new THREE.Group();
+      root.name = name;
+      root.add(inner);
+
+      const halfExtents = rawSize.clone().multiplyScalar(scaleFactor / 2);
+      const entry = {
+        kind: 'model',
+        name,
+        root,
+        inner,
+        hullPoints: reducePoints(rawPoints, CONFIG.maxHullPoints),
+        halfExtents,
+        radius: halfExtents.length(),
+        body: null,
+        boxHelper: null,
+        clips: clips || [],
+        clipIndex: -1,        // -1 = all clips together
+        mixer: null,
+        glass: glassRecords   // KeyShot glass whose colour depends on the glass reading (I)
+      };
+
+      // Animations play on the model's own nodes; physics keeps moving the model as a whole
+      if (entry.clips.length) {
+        entry.mixer = new THREE.AnimationMixer(inner);
+        playClips(entry);
+      }
+
+      root.position.set(spawnXZ.x, 0, spawnXZ.y);
+      root.position.y = spawnHeight(entry, spawnXZ.x, spawnXZ.y);
+
+      // Add model to scene **after transformations**
+      scene.add(root);
+      models.push(entry);
+      entryByRoot.set(root, entry);
+
+      // Bounding Box Helper
+      entry.boxHelper = new THREE.BoxHelper(root, 0xffff00);
+      entry.boxHelper.visible = boxHelpersVisible;
+      scene.add(entry.boxHelper);
+
+      if (physics.state === 'ready') createBody(entry);
+      else if (physics.state === 'unavailable') snapToGround(entry);
+
+      shadowFrameDirty = true;
+      markPT('structure');
+      refreshSceneTree();
+      updateStatus();
+      return entry;
+    }
+
+    function disposeObject(object) {
+      object.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        const materials = child.material ? (Array.isArray(child.material) ? child.material : [child.material]) : [];
+        materials.forEach((mat) => {
+          Object.values(mat).forEach((value) => { if (value && value.isTexture) value.dispose(); });
+          mat.dispose();
+        });
+      });
+    }
+
+    // =====================================================================
+    // Glass reading for KeyShot GLB exports (I toggles)
+    // =====================================================================
+    // OpenPBR: the transmission colour is reached at the transmission depth (exported as the glTF volume
+    // colour and attenuation distance); the base colour does not tint transmitted light.
+    // glTF rule: the base colour also tints transmitted light, at every surface the light passes through.
+    // KeyShot exports the same colour into both, so read strictly by glTF the glass is tinted twice over.
+    const glassReading = { openPBR: CONFIG.keyshotGlassOpenPBR };
+    const WHITE = new THREE.Color(1, 1, 1);
+
+    function applyGlassReading(record) {
+      const { mat } = record;
+      mat.color.copy(record.color);
+      const dropMap = glassReading.openPBR && mat.transmission >= 0.999 && record.map;
+      if (glassReading.openPBR) mat.color.lerp(WHITE, THREE.MathUtils.clamp(mat.transmission, 0, 1));
+      const map = dropMap ? null : record.map;
+      if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
+    }
+
+    function keyshotGlassCount() {
+      return models.reduce((n, m) => n + (m.glass ? m.glass.length : 0), 0);
+    }
+
+    function toggleGlassReading() {
+      const count = keyshotGlassCount();
+      if (!count) { showMessage('No KeyShot glass with a volume colour in the scene'); return; }
+      glassReading.openPBR = !glassReading.openPBR;
+      models.forEach(m => (m.glass || []).forEach(applyGlassReading));
+      markPT('materials');
+      showMessage(glassReading.openPBR
+        ? `KeyShot glass: OpenPBR reading — tinted by the volume colour only (${count} material${count > 1 ? 's' : ''})`
+        : `KeyShot glass: strict glTF reading — base colour tints the glass as well (${count} material${count > 1 ? 's' : ''})`,
+        { ms: 5000 });
+      updateStatus();
+    }
+
+    // =====================================================================
+    // Animations (GLB / USD clips)
+    // =====================================================================
+    const animation = { playing: CONFIG.autoplayAnimations };
+
+    function playClips(entry) {
+      entry.mixer.stopAllAction();
+      const list = entry.clipIndex < 0 ? entry.clips : [entry.clips[entry.clipIndex]];
+      list.forEach(clip => entry.mixer.clipAction(clip).reset().play());
+    }
+
+    function animatedModels() {
+      return models.filter(m => m.mixer);
+    }
+
+    function clipLabel(entry) {
+      if (entry.clipIndex < 0) return entry.clips.length > 1 ? `all ${entry.clips.length} clips` : (entry.clips[0].name || 'clip 1');
+      return entry.clips[entry.clipIndex].name || `clip ${entry.clipIndex + 1}`;
+    }
+
+    function cycleClip(list) {
+      if (!list.length) { showMessage('No animations in the selected model(s)'); return; }
+      list.forEach((m) => {
+        m.clipIndex = m.clipIndex + 1 >= m.clips.length ? -1 : m.clipIndex + 1;
+        playClips(m);
+      });
+      animation.playing = true;
+      showMessage(list.length === 1 ? `${list[0].name}: ${clipLabel(list[0])}` : 'Next clip on every animated model');
+      updateStatus();
+    }
+
+    function removeModel(entry) {
+      if (!entry) return;
+      if (selected === entry) deselect();
+      if (entry.mixer) entry.mixer.stopAllAction();
+      if (entry.body && physics.world) physics.world.removeRigidBody(entry.body);
+      scene.remove(entry.root);
+      scene.remove(entry.boxHelper);
+      entry.boxHelper.geometry.dispose();
+      disposeObject(entry.root);
+      models.splice(models.indexOf(entry), 1);
+      entryByRoot.delete(entry.root);
+      wakeAllBodies();
+      shadowFrameDirty = true;
+      markPT('structure');
+      showMessage(`Removed ${entry.name}`);
+      refreshSceneTree();
+      updateStatus();
+    }
+
+    // Lift and drop again; `tumble` gives a random orientation for a natural resting pose
+    function dropAgain(entry, tumble) {
+      if (tumble) {
+        entry.root.quaternion.setFromEuler(new THREE.Euler(
+          Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2
+        ));
+      }
+      const bottom = lowestPointOffset(entry, entry.root.quaternion);
+      entry.root.position.y = -bottom + entry.radius * 1.5;
+
+      if (physics.state === 'ready') syncBodyToModel(entry);
+      else snapToGround(entry);
+    }
+
+    // Center and size of everything in the scene (for placing lights, fades, shadows)
+    function sceneBounds() {
+      const box = new THREE.Box3();
+      models.forEach((m) => { if (m.root.visible) box.expandByObject(m.root); });
+      if (box.isEmpty()) box.setFromCenterAndSize(new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(1, 1, 1));
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      return { box, center: sphere.center, radius: Math.max(sphere.radius, 0.5) };
+    }
+
+    // =====================================================================
+    // Physical lights (point / spot / area) + IES profiles
+    // =====================================================================
+    const sceneLights = [];                 // { kind:'light', type, name, root (the light), light, proxy, iesName }
+    const lightByProxy = new Map();
+    let lightCounter = 0;
+    const LIGHT_UNITS = { point: 'cd', spot: 'cd', area: 'nits', directional: 'lux' };
+    const LIGHT_LABEL = { point: 'Point', spot: 'Spot', area: 'Area', directional: 'Directional' };
+
+    // --- Light colour: colour temperature in kelvin, or any colour ---
+    // Blackbody colour (Kim et al. Planckian-locus fit, 1667-25000 K) -> linear sRGB, white-balanced so
+    // 6500 K is pure white, and scaled to the same luminance so changing colour doesn't change brightness.
+    const LIGHT_PRESETS = { warm: 3200, neutral: 6500, cool: 9000 };
+    const KELVIN_RANGE = [1800, 12000];
+
+    function blackbodyLinear(kelvin) {
+      const T = THREE.MathUtils.clamp(kelvin, 1667, 25000);
+      const t1 = 1e3 / T, t2 = t1 * t1, t3 = t2 * t1;
+      const x = T <= 4000
+        ? -0.2661239 * t3 - 0.2343589 * t2 + 0.8776956 * t1 + 0.179910
+        : -3.0258469 * t3 + 2.1070379 * t2 + 0.2226347 * t1 + 0.240390;
+      const y = T <= 2222
+        ? -1.1063814 * x ** 3 - 1.34811020 * x ** 2 + 2.18555832 * x - 0.20219683
+        : T <= 4000
+          ? -0.9549476 * x ** 3 - 1.37418593 * x ** 2 + 2.09137015 * x - 0.16748867
+          : 3.0817580 * x ** 3 - 5.87338670 * x ** 2 + 3.75112997 * x - 0.37001483;
+      const X = x / y, Y = 1, Z = (1 - x - y) / y;
+      return [
+        Math.max(0, 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z),
+        Math.max(0, -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z),
+        Math.max(0, 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z)
+      ];
+    }
+    const WHITE_POINT = blackbodyLinear(6500);
+
+    function equalLuminance(color) {
+      const l = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+      if (l > 1e-6) color.multiplyScalar(1 / l);
+      return color;
+    }
+
+    function kelvinColor(kelvin, target = new THREE.Color()) {
+      const c = blackbodyLinear(kelvin);
+      target.setRGB(c[0] / WHITE_POINT[0], c[1] / WHITE_POINT[1], c[2] / WHITE_POINT[2]);   // linear
+      return equalLuminance(target);
+    }
+
+    // The proxy shows the light's tint at display brightness
+    function updateProxyColor(entry) {
+      const c = entry.light.color;
+      const m = Math.max(c.r, c.g, c.b, 1e-6);
+      entry.proxy.material.color.setRGB(c.r / m, c.g / m, c.b / m);
+    }
+
+    // { kelvin } or { hex } (any colour; only its tint is used)
+    function setLightColor(entry, { kelvin, hex }) {
+      if (hex) {
+        entry.kelvin = null;
+        entry.light.color.set(hex);
+        equalLuminance(entry.light.color);
+      } else {
+        entry.kelvin = Math.round(THREE.MathUtils.clamp(kelvin, KELVIN_RANGE[0], KELVIN_RANGE[1]));
+        kelvinColor(entry.kelvin, entry.light.color);
+      }
+      updateProxyColor(entry);
+      markPT('lights');
+      syncLightUI();
+      updateStatus();
+    }
+
+    function lightColorLabel(entry) {
+      if (entry.kelvin == null) return 'custom colour';
+      const preset = Object.keys(LIGHT_PRESETS).find(k => LIGHT_PRESETS[k] === entry.kelvin);
+      return preset ? `${preset[0].toUpperCase()}${preset.slice(1)}, ${entry.kelvin} K` : `${entry.kelvin} K`;
+    }
+
+    // Arrow + disc pointing down -Z: the direction a directional light shines
+    function sunProxyGeometry(size) {
+      const disc = new THREE.CircleGeometry(0.05 * size, 28);
+      const shaft = new THREE.CylinderGeometry(0.006 * size, 0.006 * size, 0.12 * size, 10);
+      shaft.rotateX(-Math.PI / 2);
+      shaft.translate(0, 0, -0.06 * size);
+      const head = new THREE.ConeGeometry(0.02 * size, 0.045 * size, 16);
+      head.rotateX(-Math.PI / 2);
+      head.translate(0, 0, -0.14 * size);
+      const merged = mergeGeometries([disc, shaft, head]);
+      [disc, shaft, head].forEach(g => g.dispose());
+      return merged;
+    }
+
+    // A directional light's shadow only covers what its shadow camera sees: fit it to the scene
+    const shadowFitter = new THREE.Camera();   // a camera, so lookAt matches the shadow camera exactly
+    const fitCenter = new THREE.Vector3();
+    const lightWorld = new THREE.Vector3();
+    const targetWorld = new THREE.Vector3();
+    function fitDirectionalShadows() {
+      const dirs = sceneLights.filter(l => l.type === 'directional' && l.light.castShadow);
+      if (!dirs.length) return;
+      const { center, radius } = sceneBounds();
+      const reach = radius * 2 + 0.05;   // room for shadows that fall away from the models
+      for (const entry of dirs) {
+        const light = entry.light;
+        light.updateMatrixWorld(true);
+        lightWorld.setFromMatrixPosition(light.matrixWorld);
+        targetWorld.setFromMatrixPosition(light.target.matrixWorld);
+        // Same orientation three.js gives the shadow camera: at the light, looking at its target
+        shadowFitter.position.copy(lightWorld);
+        shadowFitter.up.set(0, 1, 0);
+        shadowFitter.lookAt(targetWorld);
+        shadowFitter.updateMatrixWorld(true);
+        fitCenter.copy(center).applyMatrix4(shadowFitter.matrixWorld.clone().invert());
+        const cam = light.shadow.camera;
+        cam.left = fitCenter.x - reach; cam.right = fitCenter.x + reach;
+        cam.bottom = fitCenter.y - reach; cam.top = fitCenter.y + reach;
+        cam.near = Math.max(0.001, -fitCenter.z - reach * 1.5);
+        cam.far = -fitCenter.z + reach * 1.5;
+        cam.updateProjectionMatrix();
+        const texel = (reach * 2) / light.shadow.mapSize.x;
+        light.shadow.normalBias = texel * 1.5;
+        light.shadow.bias = -0.0002;
+      }
+    }
+
+    function addLight(type) {
+      const { center, radius } = sceneBounds();
+      const size = radius;
+      const proxyMaterial = new THREE.MeshBasicMaterial({ color: 0xfff1d0, toneMapped: false, side: THREE.DoubleSide });
+      let light, proxy;
+
+      if (type === 'point') {
+        light = new THREE.PointLight(0xffffff, 15 * size * size, 0, 2);
+        light.castShadow = true;
+        light.shadow.mapSize.set(1024, 1024);
+        proxy = new THREE.Mesh(new THREE.SphereGeometry(0.035 * size, 20, 14), proxyMaterial);
+      } else if (type === 'spot') {
+        light = new THREE.SpotLight(0xffffff, 40 * size * size, 0, THREE.MathUtils.degToRad(30), 0.4, 2);
+        light.radius = 0.03 * size;     // soft shadows + caustics in path-traced mode
+        light.iesMap = null;
+        light.castShadow = true;
+        light.shadow.mapSize.set(1024, 1024);
+        light.add(light.target);        // aim with the rotate tool
+        light.target.position.set(0, 0, -1);
+        const cone = new THREE.ConeGeometry(0.04 * size, 0.08 * size, 20, 1, true);
+        cone.rotateX(-Math.PI / 2);     // open end faces -Z, the beam direction
+        proxy = new THREE.Mesh(cone, proxyMaterial);
+      } else if (type === 'directional') {
+        // Sunlight: parallel rays, so only its direction matters (aim it with E). Where you put it only
+        // places the arrow. In path-traced mode its shadows are crisp (the path tracer has no sun size).
+        light = new THREE.DirectionalLight(0xffffff, 3);
+        light.castShadow = true;
+        light.shadow.mapSize.set(2048, 2048);
+        light.add(light.target);
+        light.target.position.set(0, 0, -1);
+        proxy = new THREE.Mesh(sunProxyGeometry(size), proxyMaterial);
+      } else {
+        light = new THREE.RectAreaLight(0xffffff, 30, 0.6 * size, 0.6 * size);
+        proxy = new THREE.Mesh(new THREE.PlaneGeometry(light.width, light.height), proxyMaterial);
+      }
+
+      // Place it above and in front of the scene, spread around for each new light (the sun higher up)
+      const camDir = camera.position.clone().sub(center).setY(0);
+      if (camDir.lengthSq() < 1e-6) camDir.set(0, 0, 1);
+      camDir.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6 + lightCounter * 1.1);
+      const height = type === 'directional' ? 2.2 : 1.4;
+      light.position.copy(center).addScaledVector(camDir, 1.6 * size).add(new THREE.Vector3(0, height * size, 0));
+      light.lookAt(center);
+
+      lightCounter++;
+      const entry = {
+        kind: 'light',
+        type,
+        name: `${LIGHT_LABEL[type]} light ${lightCounter}`,
+        root: light,
+        light,
+        proxy,
+        iesName: '',
+        kelvin: LIGHT_PRESETS.neutral
+      };
+      light.name = entry.name;
+      light.add(proxy);
+      scene.add(light);
+      sceneLights.push(entry);
+      lightByProxy.set(proxy, entry);
+      kelvinColor(entry.kelvin, light.color);
+      updateProxyColor(entry);
+      if (type === 'directional') fitDirectionalShadows();
+
+      markPT('lights');
+      select(entry);
+      showMessage(type === 'directional'
+        ? `${entry.name} added — E aims it (only its direction matters) · = / - intensity · colour in the panel`
+        : `${entry.name} added — W move · E aim · = / - intensity · colour in the panel`);
+      updateStatus();
+      return entry;
+    }
+
+    function removeLight(entry) {
+      if (selected === entry) deselect();
+      scene.remove(entry.light);
+      entry.light.dispose();
+      entry.proxy.geometry.dispose();
+      entry.proxy.material.dispose();
+      if (entry.light.iesMap) entry.light.iesMap.dispose();
+      sceneLights.splice(sceneLights.indexOf(entry), 1);
+      lightByProxy.delete(entry.proxy);
+      markPT('lights');
+      showMessage(`Removed ${entry.name}`);
+      refreshSceneTree();
+      updateStatus();
+    }
+
+    function scaleLightIntensity(entry, factor) {
+      entry.light.intensity *= factor;
+      markPT('lights');
+      showMessage(`${entry.name}: ${entry.light.intensity.toFixed(2)} ${LIGHT_UNITS[entry.type]}`);
+    }
+
+    async function applyIES(record) {
+      let profile;
+      try {
+        profile = new IESLoader().parse(await record.file.text());
+      } catch (error) {
+        console.error('IES failed:', error);
+        showMessage(`Could not read ${record.file.name}`, { error: true });
+        return;
+      }
+      const entry = (selected && selected.kind === 'light' && selected.type === 'spot') ? selected : addLight('spot');
+      if (entry.light.iesMap) entry.light.iesMap.dispose();
+      entry.light.iesMap = profile;
+      entry.light.angle = THREE.MathUtils.degToRad(85);   // let the profile shape the beam
+      entry.light.penumbra = 0;
+      entry.iesName = record.file.name;
+      markPT('lights');
+      showMessage(`IES ${record.file.name} on ${entry.name} — the profile shows in path-traced mode (M)`, { ms: 5000 });
+      updateStatus();
+    }
+
+    // =====================================================================
+    // Ground reflections
+    // =====================================================================
+    const ground = {
+      reflections: CONFIG.groundReflections,
+      strength: CONFIG.groundReflectionStrength,
+      reflectEnvironment: CONFIG.groundReflectsEnvironment,   // false = models only (like KeyShot ground reflections)
+      roughness: CONFIG.groundRoughness
+    };
+    const REFLECTION_STRENGTHS = [0.2, 0.35, 0.6, 1.0];
+
+    // Reflection shader, shared by the normal view (three.js Reflector, projective lookup) and the
+    // path-traced view (path-traced mirror image, screen-space lookup: SCREEN_SPACE).
+    // Roughness blurs the reflection by how high the reflected point is above the floor, as a glossy
+    // floor does: sharp where a model touches the ground, softer further up (contact hardening).
+    const REFLECTION_FRAGMENT = /* glsl */`
+      uniform sampler2D tDiffuse;    // reflection, rgb premultiplied by coverage (a)
+      uniform sampler2D tHeight;     // r = height of the reflected surface above the floor, a = coverage
+      uniform float strength;
+      uniform vec2 fadeCenter;
+      uniform float fadeRadius;
+      uniform float roughness;
+      uniform vec3 cameraPos;
+      uniform float tanHalfFov;
+      uniform float aspect;
+      uniform vec2 texSize;
+      uniform vec2 bufferSize;
+      varying vec4 vUv;
+      varying vec3 vWorld;
+      #include <logdepthbuf_pars_fragment>
+      // Smooth (cubic B-spline) lookup of one mip level from 4 bilinear fetches. Reading a coarse
+      // mip this way gives a soft, Gaussian-like blur without the blocky look of plain bilinear.
+      vec4 bsplineWeights( float v ) {
+        vec4 n = vec4( 1.0, 2.0, 3.0, 4.0 ) - v;
+        vec4 s = n * n * n;
+        float x = s.x;
+        float y = s.y - 4.0 * s.x;
+        float z = s.z - 4.0 * s.y + 6.0 * s.x;
+        return vec4( x, y, z, 6.0 - x - y - z ) / 6.0;
+      }
+      vec4 textureSmoothLevel( sampler2D tex, vec2 uv, int level ) {
+        vec2 size = vec2( textureSize( tex, level ) );
+        vec2 st = uv * size - 0.5;
+        vec2 f = fract( st );
+        st -= f;
+        vec4 wx = bsplineWeights( f.x );
+        vec4 wy = bsplineWeights( f.y );
+        vec4 c = st.xxyy + vec2( -0.5, 1.5 ).xyxy;
+        vec4 s = vec4( wx.xz + wx.yw, wy.xz + wy.yw );
+        vec4 o = ( c + vec4( wx.yw, wy.yw ) / s ) / size.xxyy;
+        float lod = float( level );
+        vec4 s0 = textureLod( tex, o.xz, lod );
+        vec4 s1 = textureLod( tex, o.yz, lod );
+        vec4 s2 = textureLod( tex, o.xw, lod );
+        vec4 s3 = textureLod( tex, o.yw, lod );
+        float sx = s.x / ( s.x + s.y );
+        float sy = s.z / ( s.z + s.w );
+        return mix( mix( s3, s2, sx ), mix( s1, s0, sx ), sy );
+      }
+      int textureMaxLevel( sampler2D tex ) {
+        return int( log2( float( min( textureSize( tex, 0 ).x, textureSize( tex, 0 ).y ) ) ) ) - 1;
+      }
+      // Blur with a standard deviation of about 0.7 * 2^lod texels
+      vec4 textureBlur( sampler2D tex, vec2 uv, float lod ) {
+        lod = clamp( lod, 0.0, float( textureMaxLevel( tex ) ) );
+        int l0 = int( floor( lod ) );
+        float f = lod - float( l0 );
+        vec4 a = textureSmoothLevel( tex, uv, l0 );
+        if ( f < 0.01 ) return a;
+        return mix( a, textureSmoothLevel( tex, uv, l0 + 1 ), f );
+      }
+      // Mip level for the blur of a point at height h above the floor, seen from floorDist away
+      float blurLod( float h, float floorDist ) {
+        float d = floorDist + h;
+        float spread = 0.45 * roughness * roughness;                 // blur cone, radians
+        float rWorld = 2.0 * h * spread + 0.004 * roughness * d;      // + a little at the contact
+        float sigmaPx = rWorld / ( 2.0 * d * tanHalfFov ) * texSize.y * 0.5;
+        return log2( max( sigmaPx, 0.35 ) / 0.7 );
+      }
+      void main() {
+        #include <logdepthbuf_fragment>
+        #ifdef SCREEN_SPACE
+          vec2 uv = gl_FragCoord.xy / bufferSize;
+        #else
+          vec2 uv = vUv.xy / vUv.w;
+        #endif
+        vec4 acc;
+        if ( roughness <= 0.001 ) {
+          acc = texture2D( tDiffuse, uv );
+        } else {
+          // Blur size from the height of what is reflected here: first a coarse guess from the
+          // average height nearby, then the average height of what that blur gathers. Smooth, so
+          // the blur never jumps at the edge of a reflection.
+          vec4 h4 = textureSmoothLevel( tHeight, uv, min( 4, textureMaxLevel( tHeight ) ) );
+          vec4 h7 = textureSmoothLevel( tHeight, uv, min( 7, textureMaxLevel( tHeight ) ) );
+          float hCoarse = mix( h7.r / max( h7.a, 1e-4 ), h4.r / max( h4.a, 1e-4 ), smoothstep( 0.0, 0.25, h4.a ) );
+          float floorDist = distance( cameraPos, vWorld );
+          vec4 hb = textureBlur( tHeight, uv, blurLod( hCoarse, floorDist ) );
+          float h = mix( hCoarse, hb.r / max( hb.a, 1e-4 ), smoothstep( 0.0, 0.1, hb.a ) );
+          float lod = blurLod( h, floorDist );
+          // A glossy lobe has a long tail: a main blur plus a wider, fainter one
+          acc = mix( textureBlur( tDiffuse, uv, lod ), textureBlur( tDiffuse, uv, lod + 1.5 ), 0.3 );
+        }
+        vec3 reflected = acc.a > 0.0 ? acc.rgb / acc.a : vec3( 0.0 );
+        #ifdef TONE_MAPPING
+          reflected = toneMapping( reflected );
+        #endif
+        vec4 display = linearToOutputTexel( vec4( reflected, 1.0 ) );
+        float fade = 1.0 - smoothstep( 0.0, fadeRadius, distance( vWorld.xz, fadeCenter ) );
+        gl_FragColor = vec4( display.rgb, clamp( acc.a, 0.0, 1.0 ) * strength * fade );
+      }`;
+
+    const reflectionUniforms = () => ({
+      color: { value: null },
+      tDiffuse: { value: null },
+      tHeight: { value: null },
+      textureMatrix: { value: new THREE.Matrix4() },
+      strength: { value: 0.35 },
+      fadeCenter: { value: new THREE.Vector2() },
+      fadeRadius: { value: 4 },
+      roughness: { value: 0 },
+      cameraPos: { value: new THREE.Vector3() },
+      tanHalfFov: { value: 0.47 },
+      aspect: { value: 1 },
+      texSize: { value: new THREE.Vector2(1, 1) },
+      bufferSize: { value: new THREE.Vector2(1, 1) }
+    });
+
+    const GroundReflectionShader = {
+      name: 'GroundReflectionShader',
+      uniforms: reflectionUniforms(),
+      vertexShader: /* glsl */`
+        uniform mat4 textureMatrix;
+        varying vec4 vUv;
+        varying vec3 vWorld;
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        void main() {
+          vUv = textureMatrix * vec4( position, 1.0 );
+          vWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+          #include <logdepthbuf_vertex>
+        }`,
+      fragmentShader: REFLECTION_FRAGMENT
+    };
+
+    // Height of every surface above the floor, for the roughness blur
+    const heightMaterial = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */`
+        varying float vY;
+        void main() {
+          vec4 w = modelMatrix * vec4( position, 1.0 );
+          vY = w.y;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: /* glsl */`
+        varying float vY;
+        void main() { gl_FragColor = vec4( max( vY, 0.0 ), 0.0, 0.0, 1.0 ); }`,
+      side: THREE.DoubleSide
+    });
+    const mipmappedTarget = () => new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType, generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter
+    });
+
+    // Draws only the models (and nothing else) with the height material from the given camera
+    const heightClear = new THREE.Color();
+    function renderHeightPass(activeRenderer, target, viewCamera) {
+      const hidden = [];
+      scene.children.forEach((c) => { if (c.visible && !entryByRoot.has(c)) { hidden.push(c); c.visible = false; } });
+      const background = scene.background;
+      scene.background = null;
+      const oldTarget = activeRenderer.getRenderTarget();
+      activeRenderer.getClearColor(heightClear);
+      const oldAlpha = activeRenderer.getClearAlpha();
+      activeRenderer.setRenderTarget(target);
+      activeRenderer.setClearColor(0x000000, 0);
+      activeRenderer.clear();
+      scene.overrideMaterial = heightMaterial;
+      activeRenderer.render(scene, viewCamera);
+      scene.overrideMaterial = null;
+      activeRenderer.setRenderTarget(oldTarget);
+      activeRenderer.setClearColor(heightClear, oldAlpha);
+      scene.background = background;
+      hidden.forEach((c) => { c.visible = true; });
+    }
+
+    function updateReflectionUniforms(material, texWidth, texHeight) {
+      const u = material.uniforms;
+      u.strength.value = ground.strength;
+      u.roughness.value = ground.roughness;
+      u.cameraPos.value.setFromMatrixPosition(camera.matrixWorld);
+      u.tanHalfFov.value = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      u.aspect.value = camera.aspect;
+      u.texSize.value.set(texWidth, texHeight);
+      renderer.getDrawingBufferSize(u.bufferSize.value);
+    }
+
+    const reflectionScale = () => Math.min(window.devicePixelRatio, 1.5);
+    const reflector = new Reflector(new THREE.PlaneGeometry(400, 400), {
+      clipBias: 0.003,
+      textureWidth: window.innerWidth * reflectionScale(),
+      textureHeight: window.innerHeight * reflectionScale(),
+      color: 0xffffff,
+      shader: GroundReflectionShader,
+      multisample: 4
+    });
+    reflector.rotation.x = -Math.PI / 2;
+    reflector.position.y = -0.0008;
+    reflector.renderOrder = 1;
+    reflector.material.transparent = true;
+    reflector.material.depthWrite = false;
+    scene.add(reflector);
+    // Mipmaps let the roughness blur reach far with few samples
+    {
+      const tex = reflector.getRenderTarget().texture;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+    }
+    const reflectorHeight = mipmappedTarget();
+    reflector.material.uniforms.tHeight.value = reflectorHeight.texture;
+
+    // Render the mirror pass without helpers, floor overlays or background, so only the
+    // models (and lights) are reflected and the result blends over any background.
+    const renderMirrorPass = reflector.onBeforeRender;
+    const clearColorTemp = new THREE.Color();
+    // The mirror always renders the main scene, even when the reflector is drawn on its own as an
+    // overlay on top of the path-traced image.
+    reflector.onBeforeRender = function (activeRenderer, activeScene, activeCamera) {
+      const hidden = helperObjects().filter(o => o.visible);
+      hidden.forEach(o => { o.visible = false; });
+      const background = scene.background;
+      // Models only: no background in the mirror. Models + HDR: the environment is mirrored too.
+      scene.background = (ground.reflectEnvironment && env.equirect) ? env.equirect : null;
+      activeRenderer.getClearColor(clearColorTemp);
+      const clearAlpha = activeRenderer.getClearAlpha();
+      activeRenderer.setClearColor(0x000000, 0);
+
+      renderMirrorPass.call(this, activeRenderer, scene, activeCamera);
+
+      activeRenderer.setClearColor(clearColorTemp, clearAlpha);
+      scene.background = background;
+      hidden.forEach(o => { o.visible = true; });
+
+      const rt = reflector.getRenderTarget();
+      updateReflectionUniforms(reflector.material, rt.width, rt.height);
+      if (ground.roughness > 0.001) {
+        if (reflectorHeight.width !== rt.width || reflectorHeight.height !== rt.height) reflectorHeight.setSize(rt.width, rt.height);
+        const wasVisible = reflector.visible;
+        reflector.visible = false;
+        renderHeightPass(activeRenderer, reflectorHeight, reflector.getReflectionCamera(activeCamera));
+        reflector.visible = wasVisible;
+      }
+    };
+
+    // ----- Path-traced reflections (models only) -----
+    // A second path-traced view from a camera mirrored under the floor. It shares the main path
+    // tracer's scene, BVH and materials, so the reflection has the same lights, shadows, glass and
+    // colours as the image itself (no light leaking through models, as the normal renderer's lights
+    // would). Misses are made transparent, so only the models end up in the reflection.
+    const MIRROR_Y = new THREE.Matrix4().makeScale(1, -1, 1);   // the floor is the plane y = 0
+    const ptMirror = {
+      renderer: null,
+      camera: new THREE.PerspectiveCamera(),
+      color: mipmappedTarget(),
+      height: mipmappedTarget(),
+      lastMainSamples: 0,
+      heightDirty: true,
+      stale: true
+    };
+    ptMirror.camera.matrixAutoUpdate = false;
+    ptMirror.camera.matrixWorldAutoUpdate = false;
+    const mirrorCopy = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { map: { value: null } },
+      vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+      fragmentShader: /* glsl */`uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = texture2D( map, vUv ); }`,
+      depthTest: false, depthWrite: false, blending: THREE.NoBlending
+    }));
+    const ptReflectionMaterial = new THREE.ShaderMaterial({
+      uniforms: reflectionUniforms(),
+      defines: { SCREEN_SPACE: '' },
+      vertexShader: GroundReflectionShader.vertexShader,
+      fragmentShader: REFLECTION_FRAGMENT,
+      transparent: true,
+      depthWrite: false
+    });
+    ptReflectionMaterial.uniforms.tDiffuse.value = ptMirror.color.texture;
+    ptReflectionMaterial.uniforms.tHeight.value = ptMirror.height.texture;
+    const ptReflection = new THREE.Mesh(reflector.geometry, ptReflectionMaterial);
+    ptReflection.rotation.x = -Math.PI / 2;
+    ptReflection.position.y = -0.0008;
+    ptReflection.renderOrder = 1;
+
+    // The mirrored camera is taken from the camera the path tracer is actually rendering with (not the
+    // live camera, which keeps drifting by tiny amounts while orbit damping settles), so the two views
+    // always belong together and the reflection only starts over when the main image does.
+    const mirrorSaved = { world: new THREE.Matrix4(), invProjection: new THREE.Matrix4() };
+    function updateMirrorCamera(material) {
+      const mc = ptMirror.camera;
+      mc.matrixWorld.multiplyMatrices(MIRROR_Y, material.cameraWorldMatrix);
+      mc.matrix.copy(mc.matrixWorld);
+      mc.matrixWorldInverse.copy(mc.matrixWorld).invert();
+      mc.projectionMatrixInverse.copy(material.invProjectionMatrix);
+      mc.projectionMatrix.copy(material.invProjectionMatrix).invert();
+      mc.fov = camera.fov; mc.aspect = camera.aspect; mc.near = camera.near; mc.far = camera.far;
+    }
+
+    // One sample of the mirrored view, after the main sample of the frame
+    function renderMirrorSample(tracer) {
+      if (!pt.lib || !pt.lib.PathTracingRenderer) return;
+      const main = tracer._pathTracer;
+      const material = main.material;
+      if (!ptMirror.renderer) {
+        ptMirror.renderer = new pt.lib.PathTracingRenderer(renderer);
+        ptMirror.renderer.tiles.set(1, 1);
+        ptMirror.renderer.alpha = true;   // misses become transparent: only the models are kept
+      }
+      const mirror = ptMirror.renderer;
+      if (mirror.material !== material) mirror.material = material;
+
+      const w = Math.max(1, Math.ceil(main.target.width * CONFIG.ptMirrorScale));
+      const h = Math.max(1, Math.ceil(main.target.height * CONFIG.ptMirrorScale));
+      mirror.setSize(w, h);
+      if (ptMirror.color.width !== w || ptMirror.color.height !== h) {
+        ptMirror.color.setSize(w, h);
+        ptMirror.height.setSize(w, h);
+        ptMirror.heightDirty = true;
+      }
+
+      // Start over only when the main image started over (camera, scene, lights or materials changed)
+      if (ptMirror.stale || main.samples < ptMirror.lastMainSamples) {
+        mirror.reset();
+        ptMirror.stale = false;
+        ptMirror.heightDirty = true;
+      }
+      updateMirrorCamera(material);
+      ptMirror.lastMainSamples = main.samples;
+      if (mirror.samples > main.samples + 2) return;   // keep the two views roughly in step
+
+      // The material is shared with the main view: borrow it for one sample, then put it back
+      const saved = {
+        opacity: material.opacity, blending: material.blending, resolution: material.resolution.clone(),
+        backgroundAlpha: material.backgroundAlpha, backgroundIntensity: material.backgroundIntensity
+      };
+      mirrorSaved.world.copy(material.cameraWorldMatrix);
+      mirrorSaved.invProjection.copy(material.invProjectionMatrix);
+      mirror.setCamera(ptMirror.camera);
+      material.backgroundAlpha = 0;
+      material.backgroundIntensity = 0;
+      mirror.update();
+      material.opacity = saved.opacity;
+      material.blending = saved.blending;
+      material.resolution.copy(saved.resolution);
+      material.backgroundAlpha = saved.backgroundAlpha;
+      material.backgroundIntensity = saved.backgroundIntensity;
+      material.cameraWorldMatrix.copy(mirrorSaved.world);
+      material.invProjectionMatrix.copy(mirrorSaved.invProjection);
+
+      // Copy into a mipmapped texture for the roughness blur
+      mirrorCopy.material.uniforms.map.value = mirror.target.texture;
+      const oldTarget = renderer.getRenderTarget();
+      renderer.setRenderTarget(ptMirror.color);
+      mirrorCopy.render(renderer);
+      renderer.setRenderTarget(oldTarget);
+
+      if (ptMirror.heightDirty && ground.roughness > 0.001) {
+        renderHeightPass(renderer, ptMirror.height, ptMirror.camera);
+        ptMirror.heightDirty = false;
+      }
+    }
+
+    // Path-traced view, models-only reflections: the floor stays matte and the reflection is drawn over
+    // the path-traced image, hidden behind the models where they stand in front.
+    const depthOnlyMaterial = new THREE.MeshBasicMaterial({ colorWrite: false });
+    function drawReflectionOverlay(activeRenderer) {
+      const usePathTraced = ptMirror.renderer && !ptMirror.stale && ptMirror.renderer.samples >= 1;
+      if (!usePathTraced) return;   // the path-traced reflection arrives with the next sample
+
+      const hidden = [];
+      scene.children.forEach((c) => { if (c.visible && !entryByRoot.has(c)) { hidden.push(c); c.visible = false; } });
+      const background = scene.background;
+      scene.background = null;
+      activeRenderer.clearDepth();
+      scene.overrideMaterial = depthOnlyMaterial;
+      activeRenderer.render(scene, camera);
+      scene.overrideMaterial = null;
+      scene.background = background;
+      hidden.forEach((c) => { c.visible = true; });
+
+      updateReflectionUniforms(ptReflectionMaterial, ptMirror.color.width, ptMirror.color.height);
+      ptReflectionMaterial.uniforms.fadeCenter.value.copy(reflector.material.uniforms.fadeCenter.value);
+      ptReflectionMaterial.uniforms.fadeRadius.value = reflector.material.uniforms.fadeRadius.value;
+      activeRenderer.render(ptReflection, camera);
+    }
+
+    // Path-traced view: a real floor (matched to the background) that catches shadows and,
+    // with reflections on, reflects like a glossy studio floor.
+    const ptFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 128),
+      new THREE.MeshPhysicalMaterial({ color: 0x808080, roughness: 1, metalness: 0, specularIntensity: 0, ior: 1.5 })
+    );
+    ptFloor.rotation.x = -Math.PI / 2;
+    ptFloor.position.y = -0.001;
+    ptFloor.visible = false;   // only visible to the path tracer
+    scene.add(ptFloor);
+
+    function applyGround() {
+      reflector.visible = ground.reflections;
+      reflector.material.uniforms.strength.value = ground.strength;
+      const mat = ptFloor.material;
+      // Glossy path-traced floor only when the HDR should show in the reflection; otherwise the
+      // models-only overlay supplies the reflection.
+      if (ground.reflections && ground.reflectEnvironment) {
+        mat.roughness = Math.max(0.04, ground.roughness);
+        mat.specularIntensity = 1;
+        mat.specularColor.setScalar(ground.strength / 0.04);   // F0 = strength
+      } else {
+        mat.roughness = 1;
+        mat.specularIntensity = 0;
+        mat.specularColor.setScalar(1);
+      }
+      markPT('materials');
+      syncGroundUI();
+      updateStatus();
+    }
+
+    // Objects that are only for the normal view: hidden from the mirror pass and the path tracer
+    let gizmoHelper = null;
+    function helperObjects() {
+      const list = [gridHelper, axesHelper, selectionHelper, shadowFloor, ptFloor];
+      if (gizmoHelper) list.push(gizmoHelper);
+      models.forEach(m => list.push(m.boxHelper));
+      return list;
+    }
+
+    // =====================================================================
+    // Path-traced mode (three-gpu-pathtracer, loaded on first use)
+    // =====================================================================
+    const pt = {
+      tracer: null,
+      enabled: false,
+      loading: false,
+      sceneDirty: true,
+      structureDirty: true,   // models added / removed: full rebuild rather than a quick update
+      noticeShown: false,
+      lightsDirty: false,
+      envDirty: false,
+      materialsDirty: false,
+      cameraDirty: false
+    };
+
+    // Firefly filter: shows the path-traced image like the library's own display step (tone-mapped,
+    // then stretched), but first limits each pixel to `ratio` times its brightest neighbour. Isolated
+    // hot pixels are pulled down; caustics and highlights, which are bright in clusters, are kept.
+    // Display only: the accumulated samples are never changed.
+    const FIREFLY_RATIOS = [6, 4, 2];   // light, medium, strong
+    const fireflyQuad = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { map: { value: null }, opacity: { value: 1 }, ratio: { value: CONFIG.fireflyRatio } },
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map;
+        uniform float opacity;
+        uniform float ratio;
+        varying vec2 vUv;
+
+        float luma( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
+
+        vec4 filteredTexel( ivec2 px ) {
+          ivec2 size = textureSize( map, 0 );
+          vec4 c = texelFetch( map, px, 0 );
+          float neighbourMax = 0.0;
+          for ( int y = - 1; y <= 1; y ++ ) {
+            for ( int x = - 1; x <= 1; x ++ ) {
+              if ( x == 0 && y == 0 ) continue;
+              ivec2 q = clamp( px + ivec2( x, y ), ivec2( 0 ), size - 1 );
+              neighbourMax = max( neighbourMax, luma( texelFetch( map, q, 0 ).rgb ) );
+            }
+          }
+          float l = luma( c.rgb );
+          float limit = neighbourMax * ratio;
+          if ( l > limit && l > 0.0 ) c.rgb *= limit / l;
+          #if defined( TONE_MAPPING )
+            c.rgb = toneMapping( c.rgb );
+          #endif
+          return linearToOutputTexel( c );
+        }
+
+        void main() {
+          vec2 size = vec2( textureSize( map, 0 ) );
+          vec2 pxUv = vUv * size;
+          vec2 pxCurr = floor( pxUv );
+          vec2 pxFrac = fract( pxUv ) - 0.5;
+          vec2 pxOffset = vec2( pxFrac.x > 0.0 ? 1.0 : - 1.0, pxFrac.y > 0.0 ? 1.0 : - 1.0 );
+          vec2 pxNext = clamp( pxOffset + pxCurr, vec2( 0.0 ), size - 1.0 );
+          vec2 a = abs( pxFrac );
+          vec4 p1 = mix( filteredTexel( ivec2( pxCurr ) ), filteredTexel( ivec2( pxNext.x, pxCurr.y ) ), a.x );
+          vec4 p2 = mix( filteredTexel( ivec2( pxCurr.x, pxNext.y ) ), filteredTexel( ivec2( pxNext ) ), a.x );
+          gl_FragColor = mix( p1, p2, a.y );
+          gl_FragColor.a *= opacity;
+          #include <premultiplied_alpha_fragment>
+        }`,
+      transparent: true,
+      blending: THREE.NoBlending,
+      depthTest: false,
+      depthWrite: false,
+      premultipliedAlpha: renderer.getContextAttributes().premultipliedAlpha
+    }));
+
+    // =====================================================================
+    // Light colour row in the panel (shown while a light is selected)
+    // =====================================================================
+    const lightUI = {
+      row: document.getElementById('lightRow'),
+      name: document.getElementById('lightRowName'),
+      presets: [...document.querySelectorAll('#lightRow button.preset')],
+      kelvin: document.getElementById('lightKelvin'),
+      kelvinOut: document.getElementById('lightKelvinOut'),
+      color: document.getElementById('lightColor')
+    };
+    lightUI.presets.forEach((button) => {
+      const chip = button.querySelector('.chip');
+      const c = kelvinColor(Number(button.dataset.kelvin));
+      const m = Math.max(c.r, c.g, c.b);
+      chip.style.background = '#' + new THREE.Color(c.r / m, c.g / m, c.b / m).getHexString();
+      button.addEventListener('click', () => {
+        if (selected && selected.kind === 'light') setLightColor(selected, { kelvin: Number(button.dataset.kelvin) });
+        button.blur();
+      });
+    });
+    lightUI.kelvin.addEventListener('input', () => {
+      if (selected && selected.kind === 'light') setLightColor(selected, { kelvin: Number(lightUI.kelvin.value) });
+    });
+    lightUI.kelvin.addEventListener('change', () => lightUI.kelvin.blur());
+    lightUI.color.addEventListener('input', () => {
+      if (selected && selected.kind === 'light') setLightColor(selected, { hex: lightUI.color.value });
+    });
+    lightUI.color.addEventListener('change', () => lightUI.color.blur());
+
+    function syncLightUI() {
+      const entry = selected && selected.kind === 'light' ? selected : null;
+      lightUI.row.hidden = !entry;
+      if (!entry) return;
+      lightUI.name.textContent = `${LIGHT_LABEL[entry.type]} colour`;
+      lightUI.presets.forEach(b => b.classList.toggle('current', Number(b.dataset.kelvin) === entry.kelvin));
+      lightUI.kelvin.value = entry.kelvin ?? LIGHT_PRESETS.neutral;
+      lightUI.kelvinOut.textContent = entry.kelvin == null ? 'custom' : `${entry.kelvin} K`;
+      lightUI.row.classList.toggle('off', entry.kelvin == null);
+      const c = entry.light.color, m = Math.max(c.r, c.g, c.b, 1e-6);
+      lightUI.color.value = '#' + new THREE.Color(c.r / m, c.g / m, c.b / m).getHexString();
+    }
+
+    // =====================================================================
+    // Bloom (L toggles; strength, size and threshold in the panel at top left)
+    // =====================================================================
+    // With bloom on, both render modes draw into an HDR buffer. The glow is added around everything
+    // brighter than the threshold, measured before tone mapping, so only genuinely bright things glow:
+    // lights, emissive parts, sun and softbox glints. Tone mapping (T) is applied on the way to the
+    // screen. In path-traced mode the glow comes after the firefly filter, so lone hot pixels don't bloom.
+    const bloom = {
+      enabled: CONFIG.bloom,
+      strength: CONFIG.bloomStrength,
+      radius: CONFIG.bloomRadius,
+      threshold: CONFIG.bloomThreshold
+    };
+    const BLOOM_STORAGE_KEY = 'gltfViewer.bloom.v2';   // v2: recalibrated sliders, old settings don't carry over
+    const hdrTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), bloom.strength, 0, bloom.threshold);
+
+    // Our own bright-pass instead of three.js's: three.js passes a pixel's full brightness on once it is
+    // over the threshold, so a light seen directly (thousands of times brighter than white) swamps the
+    // image at any strength, and the threshold barely matters. Here only the part above the threshold
+    // glows (with a soft knee), and that part is compressed so even the hottest source saturates at a
+    // modest level. Strength then really scales the glow and the threshold really holds things back.
+    const bloomPrefilter = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        luminosityThreshold: { value: 1 },   // set by the pass every frame from bloomPass.threshold
+        exposure: { value: 1 },
+        maxGlow: { value: 1.5 }
+      },
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float luminosityThreshold;
+        uniform float exposure;
+        uniform float maxGlow;
+        varying vec2 vUv;
+        void main() {
+          vec3 c = texture2D( tDiffuse, vUv ).rgb * exposure;   // brightness as shown, before tone mapping
+          float br = max( c.r, max( c.g, c.b ) );
+          float t = luminosityThreshold;
+          float knee = max( 0.1, 0.5 * t );
+          float soft = clamp( br - t + knee, 0.0, 2.0 * knee );
+          soft = soft * soft / ( 4.0 * knee );
+          float excess = max( soft, br - t );
+          float glow = maxGlow * ( 1.0 - exp( - excess / maxGlow ) );   // saturates at maxGlow
+          gl_FragColor = vec4( c * ( glow / max( br, 1e-4 ) ) / exposure, 0.0 );
+        }`,
+      depthTest: false,
+      depthWrite: false
+    });
+    bloomPass.materialHighPassFilter = bloomPrefilter;
+    bloomPass.highPassUniforms = bloomPrefilter.uniforms;
+
+    // Size picks which of the five blur levels carry the glow (each level is twice as wide as the one
+    // before): 0 = the finest level only (a tight halo), 1 = the widest (a soft haze). The weights add
+    // up to 1, so changing the size spreads the same amount of glow rather than adding more.
+    function bloomWeights(size) {
+      const centre = THREE.MathUtils.clamp(size, 0, 1) * 4;
+      const w = [0, 1, 2, 3, 4].map(i => Math.exp(-((i - centre) ** 2) / (2 * 0.8 * 0.8)));
+      const sum = w.reduce((a, b) => a + b, 0);
+      return w.map(x => x / sum);
+    }
+    const outputPass = new OutputPass();   // tone mapping + sRGB, as the renderer does without bloom
+    outputPass.renderToScreen = true;
+
+    function sizeBloomTargets() {
+      const ratio = renderer.getPixelRatio();
+      const w = Math.max(1, Math.floor(window.innerWidth * ratio));
+      const h = Math.max(1, Math.floor(window.innerHeight * ratio));
+      hdrTarget.setSize(w, h);
+      bloomPass.setSize(w, h);
+    }
+    sizeBloomTargets();
+
+    // Normal view
+    function renderRaster() {
+      if (!bloom.enabled) {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+        return;
+      }
+      renderer.setRenderTarget(hdrTarget);
+      renderer.render(scene, camera);
+      finishBloom();
+    }
+
+    // HDR buffer -> glow -> tone mapping -> screen
+    function finishBloom() {
+      bloomPass.strength = bloom.strength;
+      bloomPass.radius = 0;   // weights below are used as they are
+      bloomPass.compositeMaterial.uniforms.bloomFactors.value = bloomWeights(bloom.radius);
+      bloomPass.threshold = bloom.threshold;   // compared after exposure, in the bright-pass
+      bloomPrefilter.uniforms.exposure.value = renderer.toneMappingExposure;
+      bloomPass.render(renderer, null, hdrTarget, 0, false);
+      outputPass.render(renderer, null, hdrTarget, 0, false);
+    }
+
+    // --- Panel controls ---
+    const bloomUI = {
+      row: document.getElementById('bloomRow'),
+      on: document.getElementById('bloomOn'),
+      strength: document.getElementById('bloomStrength'),
+      radius: document.getElementById('bloomRadius'),
+      threshold: document.getElementById('bloomThreshold'),
+      strengthOut: document.getElementById('bloomStrengthOut'),
+      radiusOut: document.getElementById('bloomRadiusOut'),
+      thresholdOut: document.getElementById('bloomThresholdOut')
+    };
+
+    function syncBloomUI() {
+      bloomUI.on.checked = bloom.enabled;
+      bloomUI.row.classList.toggle('off', !bloom.enabled);
+      bloomUI.strength.value = bloom.strength;
+      bloomUI.radius.value = bloom.radius;
+      bloomUI.threshold.value = bloom.threshold;
+      bloomUI.strengthOut.textContent = bloom.strength.toFixed(2);
+      bloomUI.radiusOut.textContent = bloom.radius.toFixed(2);
+      bloomUI.thresholdOut.textContent = bloom.threshold.toFixed(1);
+    }
+
+    function setBloom(changes, { save = true } = {}) {
+      const wasEnabled = bloom.enabled;
+      Object.assign(bloom, changes);
+      bloom.strength = THREE.MathUtils.clamp(Number(bloom.strength) || 0, 0, 1);
+      bloom.radius = THREE.MathUtils.clamp(Number(bloom.radius) || 0, 0, 1);
+      bloom.threshold = THREE.MathUtils.clamp(Number(bloom.threshold) || 0.5, 0.5, 10);
+      bloom.enabled = !!bloom.enabled;
+      syncBloomUI();
+      if (bloom.enabled !== wasEnabled) applyBackground({ pathTracer: false });   // background colour depends on the pipeline
+      if (save) {
+        try { localStorage.setItem(BLOOM_STORAGE_KEY, JSON.stringify(bloom)); } catch (e) { /* storage unavailable */ }
+      }
+      updateStatus();
+    }
+
+    function restoreBloom() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(BLOOM_STORAGE_KEY) || 'null'); } catch (e) { saved = null; }
+      setBloom(saved && typeof saved === 'object' ? saved : {}, { save: false });
+    }
+
+    bloomUI.on.addEventListener('change', () => { setBloom({ enabled: bloomUI.on.checked }); bloomUI.on.blur(); });
+    bloomUI.strength.addEventListener('input', () => setBloom({ strength: bloomUI.strength.value, enabled: true }));
+    bloomUI.radius.addEventListener('input', () => setBloom({ radius: bloomUI.radius.value, enabled: true }));
+    bloomUI.threshold.addEventListener('input', () => setBloom({ threshold: bloomUI.threshold.value, enabled: true }));
+    [bloomUI.strength, bloomUI.radius, bloomUI.threshold].forEach(el => el.addEventListener('change', () => el.blur()));
+
+    // =====================================================================
+    // Ground reflection row in the panel (J, Shift+J and K still work)
+    // =====================================================================
+    const groundUI = {
+      row: document.getElementById('groundRow'),
+      on: document.getElementById('groundOn'),
+      strength: document.getElementById('groundStrength'),
+      roughness: document.getElementById('groundRoughness'),
+      hdr: document.getElementById('groundHDR'),
+      strengthOut: document.getElementById('groundStrengthOut'),
+      roughnessOut: document.getElementById('groundRoughnessOut')
+    };
+
+    function syncGroundUI() {
+      groundUI.on.checked = ground.reflections;
+      groundUI.hdr.checked = ground.reflectEnvironment;
+      groundUI.row.classList.toggle('off', !ground.reflections);
+      groundUI.strength.value = ground.strength;
+      groundUI.roughness.value = ground.roughness;
+      groundUI.strengthOut.textContent = ground.strength.toFixed(2);
+      groundUI.roughnessOut.textContent = ground.roughness.toFixed(2);
+    }
+
+    // Models only: strength and roughness only change the overlay, so the path tracer keeps going.
+    // Models + HDR: they are the path-traced floor's own settings, so it restarts.
+    function setGroundLook(changes) {
+      Object.assign(ground, changes);
+      ground.reflections = true;
+      ptMirror.heightDirty = true;
+      if (ground.reflectEnvironment) applyGround();
+      else {
+        reflector.visible = true;
+        syncGroundUI();
+        updateStatus();
+      }
+    }
+
+    groundUI.on.addEventListener('change', () => { ground.reflections = groundUI.on.checked; applyGround(); groundUI.on.blur(); });
+    groundUI.hdr.addEventListener('change', () => { ground.reflectEnvironment = groundUI.hdr.checked; ground.reflections = true; applyGround(); groundUI.hdr.blur(); });
+    groundUI.strength.addEventListener('input', () => setGroundLook({ strength: Number(groundUI.strength.value) }));
+    groundUI.roughness.addEventListener('input', () => setGroundLook({ roughness: Number(groundUI.roughness.value) }));
+    [groundUI.strength, groundUI.roughness].forEach(el => el.addEventListener('change', () => el.blur()));
+
+    function markPT(what) {
+      if (what === 'scene') pt.sceneDirty = true;
+      else if (what === 'structure') { pt.sceneDirty = true; pt.structureDirty = true; }
+      else if (what === 'lights') pt.lightsDirty = true;
+      else if (what === 'env') pt.envDirty = true;
+      else if (what === 'materials') pt.materialsDirty = true;
+      else if (what === 'camera') pt.cameraDirty = true;
+    }
+
+    async function togglePathTracing() {
+      if (pt.loading) return;
+      if (!pt.tracer) {
+        pt.loading = true;
+        updateStatus();
+        showMessage('Loading path tracer…', { ms: 0 });
+        try {
+          pt.lib = await import('three-gpu-pathtracer');
+          const { WebGLPathTracer } = pt.lib;
+          const tracer = new WebGLPathTracer(renderer);
+          tracer.bounces = CONFIG.ptBounces;
+          tracer.transmissiveBounces = CONFIG.ptTransmissiveBounces;
+          tracer.filterGlossyFactor = 0;          // keep caustics (filtering would smooth them away)
+          tracer.minSamples = CONFIG.ptMinSamples;
+          tracer.renderDelay = 150;
+          tracer.fadeDuration = 300;
+          tracer.renderScale = Math.min(1, 1.25 / renderer.getPixelRatio());
+          tracer.tiles.set(2, 2);
+          // Our own display step: optional firefly filter, then models-only ground reflections
+          // With bloom, both the fallback view and the path-traced image go to the HDR buffer first
+          tracer.rasterizeSceneCallback = (s, c) => {
+            renderer.setRenderTarget(bloom.enabled ? hdrTarget : null);
+            renderer.render(s, c);
+          };
+          tracer.renderToCanvasCallback = (target, activeRenderer, quad) => {
+            activeRenderer.setRenderTarget(bloom.enabled ? hdrTarget : null);
+            const autoClear = activeRenderer.autoClear;
+            activeRenderer.autoClear = false;
+            if (CONFIG.fireflyFilter) {
+              const m = fireflyQuad.material;
+              m.uniforms.map.value = quad.material.map;
+              m.uniforms.opacity.value = quad.material.opacity;
+              m.uniforms.ratio.value = CONFIG.fireflyRatio;
+              m.blending = quad.material.blending;
+              fireflyQuad.render(activeRenderer);
+            } else {
+              quad.render(activeRenderer);
+            }
+            if (ground.reflections && !ground.reflectEnvironment) drawReflectionOverlay(activeRenderer);
+            activeRenderer.autoClear = autoClear;
+          };
+          pt.tracer = tracer;
+        } catch (error) {
+          console.error('Path tracer failed to load:', error);
+          pt.loading = false;
+          showMessage(`Path tracer failed to load: ${error.message}`, { error: true, ms: 8000 });
+          updateStatus();
+          return;
+        }
+        pt.loading = false;
+      }
+
+      pt.enabled = !pt.enabled;
+      markPT('structure');
+      const waitingForAnimation = pt.enabled && animation.playing && models.some(m => m.mixer);
+      showMessage(!pt.enabled
+        ? 'Normal (raster) mode'
+        : waitingForAnimation
+          ? 'Path-traced mode waits while animations play — press Space to pause them'
+          : 'Path-traced mode — the image refines while the camera is still', { ms: waitingForAnimation ? 6000 : 3500 });
+      updateStatus();
+    }
+
+    // --- Background: a solid colour is shown without tone mapping in the normal view, but the
+    // path tracer tone-maps everything. Solve for the colour that tone-maps back to the same grey.
+    function toneMapGray(x, mode, exposure) {
+      const clamp01 = v => Math.min(1, Math.max(0, v));
+      switch (mode) {
+        case THREE.NoToneMapping: return clamp01(x);
+        case THREE.LinearToneMapping: return clamp01(exposure * x);
+        case THREE.ReinhardToneMapping: { const c = exposure * x; return clamp01(c / (1 + c)); }
+        case THREE.CineonToneMapping: {
+          const c = Math.max(0, exposure * x - 0.004);
+          return Math.pow((c * (6.2 * c + 0.5)) / (c * (6.2 * c + 1.7) + 0.06), 2.2);
+        }
+        case THREE.ACESFilmicToneMapping: {
+          const v = (x * exposure) / 0.6;
+          return clamp01((v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081));
+        }
+        case THREE.AgXToneMapping: {
+          let c = Math.log2(Math.max(x * exposure, 1e-10));
+          c = clamp01((c + 12.47393) / (4.026069 + 12.47393));
+          const c2 = c * c, c4 = c2 * c2;
+          c = 15.5 * c4 * c2 - 40.14 * c4 * c + 31.96 * c4 - 6.868 * c2 * c + 0.4298 * c2 + 0.1191 * c - 0.00232;
+          return clamp01(Math.pow(Math.max(c, 0), 2.2));
+        }
+        case THREE.NeutralToneMapping: {
+          let c = x * exposure;
+          c -= c < 0.08 ? c - 6.25 * c * c : 0.04;
+          const start = 0.76;
+          if (c < start) return clamp01(c);
+          const d = 1 - start;
+          return clamp01(1 - (d * d) / (c + d - start));
+        }
+      }
+      return clamp01(x);
+    }
+
+    function linearToSRGB(v) { return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+
+    function invertToneMapping(linearTarget) {
+      const target = linearToSRGB(linearTarget);
+      let lo = 0, hi = 64;
+      for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if (linearToSRGB(toneMapGray(mid, renderer.toneMapping, renderer.toneMappingExposure)) < target) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    }
+
+    function ptBackgroundColor() {
+      return new THREE.Color(
+        invertToneMapping(backgroundColor.r),
+        invertToneMapping(backgroundColor.g),
+        invertToneMapping(backgroundColor.b)
+      );
+    }
+
+    // Irradiance reaching an upward-facing floor, per colour channel: the environment plus every
+    // directional light (the built-in key light, suns you add, suns inside files). Local lights (point,
+    // spot, area) are left out on purpose: their pools of light on the floor are part of the picture.
+    const _lightPos = new THREE.Vector3();
+    const _targetPos = new THREE.Vector3();
+    function floorIrradiance() {
+      const E = { r: 0, g: 0, b: 0 };
+      const tex = env.equirect;
+      if (tex && tex.image && tex.image.data) {
+        const { data, width, height } = tex.image;
+        const isHalf = data instanceof Uint16Array;
+        const read = i => (isHalf ? THREE.DataUtils.fromHalfFloat(data[i]) : data[i]);
+        const steps = { u: 64, v: 32 };
+        for (let j = 0; j < steps.v; j++) {
+          const theta = ((j + 0.5) / steps.v) * (Math.PI / 2);   // angle from straight up
+          let row = Math.min(height - 1, Math.floor((theta / Math.PI) * height));
+          if (!tex.flipY) row = height - 1 - row;
+          const w = Math.cos(theta) * Math.sin(theta);
+          for (let i = 0; i < steps.u; i++) {
+            const col = Math.min(width - 1, Math.floor(((i + 0.5) / steps.u) * width));
+            const idx = (row * width + col) * 4;
+            E.r += read(idx) * w; E.g += read(idx + 1) * w; E.b += read(idx + 2) * w;
+          }
+        }
+        const k = ((Math.PI / 2) / steps.v) * ((Math.PI * 2) / steps.u) * (scene.environmentIntensity ?? 1);
+        E.r *= k; E.g *= k; E.b *= k;
+      }
+      scene.traverseVisible((o) => {
+        if (!o.isDirectionalLight) return;
+        o.updateMatrixWorld();
+        _lightPos.setFromMatrixPosition(o.matrixWorld);
+        _targetPos.setFromMatrixPosition(o.target.matrixWorld);
+        const up = Math.max(0, _lightPos.sub(_targetPos).normalize().y);   // cosine on a flat floor
+        E.r += o.intensity * o.color.r * up;
+        E.g += o.intensity * o.color.g * up;
+        E.b += o.intensity * o.color.b * up;
+      });
+      E.r = Math.max(E.r, 1e-3); E.g = Math.max(E.g, 1e-3); E.b = Math.max(E.b, 1e-3);
+      return E;
+    }
+
+    // Returns true when the floor colour changed (the path tracer then needs its materials updated)
+    function updatePTFloor() {
+      const { center, radius } = sceneBounds();
+      ptFloor.scale.setScalar(Math.max(60, radius * 40));
+      ptFloor.position.x = center.x;
+      ptFloor.position.z = center.z;
+      // Albedo so the lit, unshadowed floor shows the same colour as the background. Worked out per
+      // channel, so a warm or cool sun doesn't tint the floor: only its shadows show, like a shadow
+      // catcher. 0..1: a floor can't reflect more light than it receives, so near-white backgrounds
+      // under a dim HDR can't be matched exactly (a faint horizon shows).
+      const bg = ptBackgroundColor();
+      const E = floorIrradiance();
+      const toAlbedo = (v, e) => THREE.MathUtils.clamp((v * Math.PI) / e, 0, 1);
+      const before = ptFloor.material.color.clone();
+      ptFloor.material.color.setRGB(toAlbedo(bg.r, E.r), toAlbedo(bg.g, E.g), toAlbedo(bg.b, E.b));
+      return !before.equals(ptFloor.material.color);
+    }
+
+    // Swap in the path-tracer-only setup, run fn, then restore the normal view
+    function withPathTracerScene(fn) {
+      const hidden = helperObjects().filter(o => o.visible);
+      hidden.push(reflector);
+      sceneLights.forEach(l => hidden.push(l.proxy));
+      const wasVisible = hidden.map(o => o.visible);
+      hidden.forEach(o => { o.visible = false; });
+      ptFloor.visible = true;
+      const background = scene.background;
+      scene.background = (env.showBackground && env.equirect) ? env.equirect : ptBackgroundColor();
+      try { fn(); } finally {
+        scene.background = background;
+        ptFloor.visible = false;
+        hidden.forEach((o, i) => { o.visible = wasVisible[i]; });
+      }
+    }
+
+    function renderPathTraced() {
+      // Moving things can't be path traced: show the normal view until everything is still
+      const animating = animation.playing && models.some(m => m.mixer);
+      const busy = !!dragEntry || physicsBusy() || importing > 0 || animating;
+      if (busy) {
+        pt.sceneDirty = true;
+        renderRaster();
+        return;
+      }
+
+      const tracer = pt.tracer;
+      if (pt.sceneDirty) {
+        // A full rebuild can take a moment on CAD-density models: show a notice first
+        if (pt.structureDirty && !pt.noticeShown) {
+          pt.noticeShown = true;
+          showMessage('Preparing path-traced scene…', { ms: 0 });
+          renderRaster();
+          return;
+        }
+        updatePTFloor();
+        withPathTracerScene(() => tracer.setScene(scene, camera));
+        pt.sceneDirty = pt.lightsDirty = pt.envDirty = pt.materialsDirty = pt.cameraDirty = false;
+        if (pt.noticeShown) showMessage('Path-traced mode — the image refines while the camera is still');
+        pt.structureDirty = false;
+        pt.noticeShown = false;
+      } else {
+        if (pt.envDirty) {
+          updatePTFloor();
+          withPathTracerScene(() => { tracer.updateEnvironment(); tracer.updateMaterials(); });
+          pt.envDirty = false;
+          pt.materialsDirty = false;
+        }
+        if (pt.materialsDirty) { tracer.updateMaterials(); pt.materialsDirty = false; }
+        if (pt.lightsDirty) {
+          tracer.updateLights();
+          // A sun changed (colour, strength, angle): keep the floor matched to the background
+          if (updatePTFloor()) withPathTracerScene(() => tracer.updateMaterials());
+          pt.lightsDirty = false;
+        }
+        if (pt.cameraDirty) { tracer.updateCamera(); pt.cameraDirty = false; }
+      }
+      tracer.renderSample();
+      if (ground.reflections && !ground.reflectEnvironment && !tracer.isCompiling && tracer.samples >= 1) renderMirrorSample(tracer);
+      else ptMirror.stale = true;   // the scene may change while the mirror is idle: start it over next time
+      if (bloom.enabled) finishBloom();
+    }
+
+    // =====================================================================
+    // Loading: default files, drag and drop, file picker
+    // =====================================================================
+    const MODEL_EXT = /\.(glb|gltf|usd|usda|usdc|usdz)$/i;
+    const USD_EXT = /\.(usd|usda|usdc|usdz)$/i;
+    const ENV_EXT = /\.(hdr|exr)$/i;
+    const IES_EXT = /\.ies$/i;
+    let importing = 0;
+
+    function loadDefaultModel() {
+      const loader = createGLTFLoader();
+      loader.load(CONFIG.defaultModel, (gltf) => {
+        addModel(gltf.scene, CONFIG.defaultModel, undefined, gltf.animations, { generator: gltf.asset && gltf.asset.generator });
+      }, undefined, (error) => {
+        console.warn('Default model not loaded:', CONFIG.defaultModel, error);
+        if (models.length === 0) showMessage('Drag a GLB / glTF into the window to begin.', { ms: 6000 });
+      });
+    }
+
+    function normalizePath(path) {
+      const parts = [];
+      path.replace(/\\/g, '/').split('/').forEach((part) => {
+        if (part === '' || part === '.') return;
+        if (part === '..') parts.pop(); else parts.push(part);
+      });
+      return parts.join('/').toLowerCase();
+    }
+
+    function baseName(path) {
+      const clean = path.replace(/\\/g, '/');
+      return clean.slice(clean.lastIndexOf('/') + 1).toLowerCase();
+    }
+
+    // Lets a dropped .gltf find its .bin and textures among the other dropped files
+    function createResourceManager(rootPath, records, missing, blobURLs) {
+      const byPath = new Map();
+      const byName = new Map();
+      records.forEach((r) => {
+        byPath.set(normalizePath(r.path), r.file);
+        if (!byName.has(baseName(r.path))) byName.set(baseName(r.path), r.file);
+      });
+      const clean = rootPath.replace(/\\/g, '/');
+      const rootDir = clean.includes('/') ? clean.slice(0, clean.lastIndexOf('/') + 1) : '';
+
+      const manager = new THREE.LoadingManager();
+      manager.setURLModifier((url) => {
+        if (/^(data:|blob:|https?:)/i.test(url)) return url;
+        let relative = url;
+        try { relative = decodeURIComponent(url); } catch (e) { /* keep as-is */ }
+        const file = byPath.get(normalizePath(rootDir + relative)) || byName.get(baseName(relative));
+        if (!file) { missing.push(relative); return url; }
+        const blobURL = URL.createObjectURL(file);
+        blobURLs.push(blobURL);
+        return blobURL;
+      });
+      return manager;
+    }
+
+    async function loadModelRecord(record, records) {
+      const missing = [];
+      const blobURLs = [];
+      const buffer = await record.file.arrayBuffer();
+      const manager = createResourceManager(record.path, records, missing, blobURLs);
+      const isUSD = USD_EXT.test(record.file.name);
+
+      try {
+        let result;
+        if (isUSD) {
+          // USD / USDA / USDC / USDZ: the loader handles Z-up and metersPerUnit itself
+          const loader = new USDLoader(manager);
+          const group = await new Promise((resolve, reject) => {
+            try {
+              const parsed = loader.parse(buffer, '', resolve, reject);
+              if (parsed) resolve(parsed);
+            } catch (e) { reject(e); }
+          });
+          result = { scene: group, animations: group.animations || [] };
+        } else {
+          const loader = createGLTFLoader(manager);
+          result = await new Promise((resolve, reject) => loader.parse(buffer, '', resolve, reject));
+        }
+        if (missing.length) {
+          showMessage(`${record.file.name}: missing ${[...new Set(missing)].join(', ')}`, { error: true, ms: 7000 });
+        }
+        return result;
+      } catch (error) {
+        console.error(record.file.name, error);
+        const hint = missing.length
+          ? ` — drop it together with: ${[...new Set(missing)].join(', ')} (or drop its folder)`
+          : (isUSD ? ` (${error && error.message ? error.message : 'unsupported USD content'})` : '');
+        throw new Error(`${record.file.name} failed to load${hint}`);
+      } finally {
+        // USD textures finish loading after parse returns, so keep their files available a while longer
+        const revoke = () => blobURLs.forEach(u => URL.revokeObjectURL(u));
+        if (isUSD) setTimeout(revoke, 60000); else revoke();
+      }
+    }
+
+    function groundPointFromScreen(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.ray.intersectPlane(groundPlane, new THREE.Vector3());
+      const center = new THREE.Vector2(controls.target.x, controls.target.z);
+      if (!hit) return center;
+
+      // A drop near the horizon would land far out of view; keep it close to what you're looking at
+      const point = new THREE.Vector2(hit.x, hit.z);
+      const maxReach = Math.max(1.5, camera.position.distanceTo(controls.target) * 0.6);
+      const offset = point.clone().sub(center);
+      if (offset.length() > maxReach) offset.setLength(maxReach);
+      return center.add(offset);
+    }
+
+    let importBusy = Promise.resolve();
+
+    // records: [{ file: File, path: 'folder/name.ext' }]
+    function handleFiles(records, clientX = window.innerWidth / 2, clientY = window.innerHeight / 2) {
+      const job = importBusy.then(() => importRecords(records, clientX, clientY));
+      importBusy = job.catch(() => {});
+      return job;
+    }
+
+    async function importRecords(records, clientX, clientY) {
+      const modelRecords = records.filter(r => MODEL_EXT.test(r.file.name));
+      const envRecords = records.filter(r => ENV_EXT.test(r.file.name));
+      const iesRecords = records.filter(r => IES_EXT.test(r.file.name));
+      const hdz = records.filter(r => /\.hdz$/i.test(r.file.name));
+
+      if (!modelRecords.length && !envRecords.length && !iesRecords.length) {
+        const names = records.map(r => r.file.name).slice(0, 4).join(', ');
+        const extra = hdz.length ? ' KeyShot .hdz files can\'t be read in a browser — export the environment as .hdr.' : '';
+        showMessage(records.length
+          ? `Nothing to import from: ${names}. Drop .glb, .gltf, .usd, .usdz, .hdr, .exr or .ies files.${extra}`
+          : 'The drop contained no readable files.', { error: true, ms: 7000 });
+        return;
+      }
+
+      importing++;
+      try {
+        if (envRecords.length) {
+          const r = envRecords[0];
+          const url = URL.createObjectURL(r.file);
+          await loadEnvironment(url, r.file.name);
+          URL.revokeObjectURL(url);
+        }
+
+        for (const r of iesRecords) await applyIES(r);
+
+        if (!modelRecords.length) return;
+
+        // Place the first model under the cursor, the rest in a row along screen-right
+        const start = groundPointFromScreen(clientX, clientY);
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        right.y = 0;
+        if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+        right.normalize();
+
+        let offset = 0;
+        let previousHalfWidth = 0;
+        const errors = [];
+
+        for (let i = 0; i < modelRecords.length; i++) {
+          const record = modelRecords[i];
+          showMessage(`Loading ${record.file.name} (${i + 1}/${modelRecords.length})`, { ms: 0 });
+          try {
+            const gltf = await loadModelRecord(record, records);
+            // Add at the start point first, then shift along the row using its real width
+            const entry = addModel(gltf.scene, record.file.name, start.clone(), gltf.animations, { generator: gltf.asset && gltf.asset.generator });
+            if (!entry) continue;
+            const halfWidth = Math.max(entry.halfExtents.x, entry.halfExtents.z);
+            if (i > 0) offset += previousHalfWidth + halfWidth + 0.1 * (previousHalfWidth + halfWidth);
+            previousHalfWidth = halfWidth;
+            if (offset > 0) {
+              const x = start.x + right.x * offset;
+              const z = start.y + right.z * offset;
+              entry.root.position.set(x, 0, z);
+              entry.root.position.y = spawnHeight(entry, x, z);
+              if (entry.body) syncBodyToModel(entry);
+              else if (physics.state === 'unavailable') snapToGround(entry);
+            }
+          } catch (error) {
+            console.error('Error loading model:', error);
+            errors.push(error.message);
+          }
+        }
+
+        if (errors.length) showMessage(errors.join('  |  '), { error: true, ms: 8000 });
+        else showMessage(`Imported ${modelRecords.length} model${modelRecords.length > 1 ? 's' : ''}`);
+      } finally {
+        importing--;
+      }
+    }
+
+    // Read dropped files and folders (folders are walked recursively).
+    // Files are taken directly from the drop (the most reliable route on every browser and
+    // file source); the folder API is only used for folders.
+    function readDroppedItems(dataTransfer) {
+      const folders = [];
+      const plain = [];
+      const items = dataTransfer.items;
+
+      if (items && items.length) {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.kind !== 'file') continue;
+          const entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+          if (entry && entry.isDirectory) { folders.push(entry); continue; }
+          const f = item.getAsFile();
+          if (f) plain.push({ file: f, path: f.name });
+        }
+      }
+      if (!plain.length && !folders.length && dataTransfer.files) {
+        for (let i = 0; i < dataTransfer.files.length; i++) {
+          const f = dataTransfer.files[i];
+          plain.push({ file: f, path: f.name });
+        }
+      }
+
+      const walk = (entry) => {
+        if (entry.isFile) {
+          return new Promise((resolve) => entry.file(
+            f => resolve([{ file: f, path: entry.fullPath.replace(/^\//, '') }]),
+            () => resolve([])
+          ));
+        }
+        if (entry.isDirectory) {
+          const reader = entry.createReader();
+          const children = [];
+          return new Promise((resolve) => {
+            const readBatch = () => reader.readEntries((batch) => {
+              if (batch.length) { children.push(...batch); readBatch(); }
+              else Promise.all(children.map(walk)).then(lists => resolve([].concat(...lists)));
+            }, () => resolve([]));
+            readBatch();
+          });
+        }
+        return Promise.resolve([]);
+      };
+
+      return Promise.all(folders.map(walk)).then(lists => plain.concat(...lists));
+    }
+
+    let dragDepth = 0;
+    const isFileDrag = (e) => {
+      const types = e.dataTransfer && e.dataTransfer.types;
+      if (!types) return false;
+      for (let i = 0; i < types.length; i++) if (types[i] === 'Files') return true;
+      return false;
+    };
+
+    // Accept the drop with whatever effect the source allows (some apps only allow move or link)
+    function acceptDrop(e) {
+      e.preventDefault();
+      const allowed = (e.dataTransfer.effectAllowed || 'all').toLowerCase();
+      if (allowed === 'all' || allowed === 'uninitialized' || allowed.includes('copy')) e.dataTransfer.dropEffect = 'copy';
+      else if (allowed.includes('move')) e.dataTransfer.dropEffect = 'move';
+      else if (allowed.includes('link')) e.dataTransfer.dropEffect = 'link';
+    }
+
+    document.addEventListener('dragenter', (e) => {
+      if (!isFileDrag(e)) return;
+      acceptDrop(e);
+      dragDepth++;
+      dropOverlay.classList.add('active');
+    });
+    document.addEventListener('dragover', (e) => {
+      if (!isFileDrag(e)) return;
+      acceptDrop(e);
+      dropOverlay.classList.add('active');
+    });
+    document.addEventListener('dragleave', (e) => {
+      if (!isFileDrag(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dropOverlay.classList.remove('active');
+    });
+    document.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropOverlay.classList.remove('active');
+      const { clientX, clientY } = e;
+      let pending;
+      try {
+        pending = readDroppedItems(e.dataTransfer);
+      } catch (error) {
+        console.error('Drop could not be read:', error);
+        showMessage(`Drop could not be read: ${error.message}`, { error: true, ms: 8000 });
+        return;
+      }
+      pending
+        .then(records => handleFiles(records, clientX, clientY))
+        .catch((error) => {
+          console.error('Drop import failed:', error);
+          showMessage(`Import failed: ${error.message}`, { error: true, ms: 8000 });
+        });
+    });
+    // Safety net: never let the browser open or download a file dropped on the page
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+
+    fileInput.addEventListener('change', () => {
+      const records = Array.from(fileInput.files).map(f => ({ file: f, path: f.name }));
+      fileInput.value = '';
+      if (records.length) handleFiles(records);
+    });
+
+    // =====================================================================
+    // Selection + move / rotate tool (models and lights)
+    // =====================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    const gizmo = new TransformControls(camera, renderer.domElement);
+    gizmo.setSize(0.9);
+    gizmoHelper = gizmo.getHelper();
+    scene.add(gizmoHelper);
+
+    let selected = null;     // a model entry or a light entry
+    let highlightPart = null;
+    let dragEntry = null;
+    let toolMode = 'translate';  // select | translate | rotate
+    const TOOL_LABEL = { select: 'Select', translate: 'Move', rotate: 'Rotate' };
+
+    gizmo.addEventListener('dragging-changed', (event) => {
+      controls.enabled = !event.value;
+      if (event.value) beginDrag(); else endDrag();
+    });
+    gizmo.addEventListener('objectChange', () => {
+      if (!dragEntry) return;
+      if (dragEntry.kind === 'model') keepAboveGround(dragEntry);
+      else markPT('lights');
+    });
+
+    // While a model is being dragged it has no physics body, so it passes through the
+    // others instead of knocking them away; it becomes solid again when released.
+    function beginDrag() {
+      dragEntry = selected;
+      if (!dragEntry || dragEntry.kind !== 'model' || !dragEntry.body) return;
+      physics.world.removeRigidBody(dragEntry.body);
+      dragEntry.body = null;
+      wakeAllBodies();
+    }
+
+    function endDrag() {
+      const entry = dragEntry;
+      dragEntry = null;
+      if (!entry) return;
+      if (entry.kind === 'light') { markPT('lights'); return; }
+      keepAboveGround(entry);
+      if (physics.state === 'ready') {
+        createBody(entry);
+        wakeAllBodies();
+      }
+      shadowFrameDirty = true;
+      markPT('scene');
+    }
+
+    // part: a part of the model picked in the Scene panel; the model is selected, the box shows the part
+    function select(entry, part = null) {
+      selected = entry;
+      highlightPart = part;
+      if (toolMode === 'select') gizmo.detach();
+      else { gizmo.setMode(toolMode); gizmo.attach(entry.root); }
+      selectionHelper.setFromObject(selectionTarget());
+      selectionHelper.visible = true;
+      syncLightUI();
+      refreshSceneTree();
+      updateStatus();
+    }
+
+    function selectionTarget() {
+      return highlightPart || (selected.kind === 'light' ? selected.proxy : selected.root);
+    }
+
+    function deselect() {
+      gizmo.detach();
+      selected = null;
+      highlightPart = null;
+      selectionHelper.visible = false;
+      syncLightUI();
+      refreshSceneTree();
+      updateStatus();
+    }
+
+    function setTool(mode) {
+      toolMode = mode;
+      if (selected) select(selected, highlightPart);
+      updateStatus();
+    }
+
+    function pickEntry(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      // Hidden models, parts and lights can't be clicked
+      const targets = models.filter(m => m.root.visible).map(m => m.root)
+        .concat(sceneLights.filter(l => l.light.visible).map(l => l.proxy));
+      const hits = raycaster.intersectObjects(targets, true);
+      for (const hit of hits) {
+        let shown = true;
+        for (let o = hit.object; o && shown; o = o.parent) shown = o.visible;
+        if (!shown) continue;
+        if (lightByProxy.has(hit.object)) return lightByProxy.get(hit.object);
+        let o = hit.object;
+        while (o) { if (entryByRoot.has(o)) return entryByRoot.get(o); o = o.parent; }
+      }
+      return null;
+    }
+
+    // A click (not an orbit drag, not a gizmo grab) selects; clicking empty space deselects
+    let pointerDown = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      pointerDown = { x: e.clientX, y: e.clientY, onGizmo: !!(gizmo.object && gizmo.axis) };
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (e.button !== 0 || !pointerDown) return;
+      const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+      const onGizmo = pointerDown.onGizmo;
+      pointerDown = null;
+      if (moved > 5 || onGizmo) return;
+      const hit = pickEntry(e.clientX, e.clientY);
+      if (hit) select(hit); else deselect();
+    });
+
+    // =====================================================================
+    // Camera framing
+    // =====================================================================
+    function frameEntries(list) {
+      const box = new THREE.Box3();
+      list.forEach(m => box.expandByObject(m.kind === 'light' ? m.proxy : m.root));
+      if (box.isEmpty()) return;
+
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const fov = THREE.MathUtils.degToRad(camera.fov);
+      const distance = (Math.max(sphere.radius, 0.05) / Math.sin(fov / 2)) * 1.15;
+      const direction = camera.position.clone().sub(controls.target);
+      if (direction.lengthSq() < 1e-9) direction.set(0, 1, 3);
+      direction.normalize();
+
+      controls.target.copy(sphere.center);
+      camera.position.copy(sphere.center).addScaledVector(direction, distance);
+      camera.near = Math.min(0.1, distance / 50);
+      camera.far = Math.max(100, distance * 50);
+      camera.updateProjectionMatrix();
+      controls.update();
+      markPT('camera');
+    }
+
+    controls.addEventListener('change', () => markPT('camera'));
+    controls.addEventListener('start', () => clearActiveCamera());
+
+    // =====================================================================
+    // Shadows + reflection fade follow the models
+    // =====================================================================
+    let shadowFrameDirty = true;
+    let shadowFrameCounter = 0;
+
+    function updateShadowFrame() {
+      const { box, center, radius: r } = sceneBounds();
+      const reach = Math.max(r, box.max.y) * 1.2 + 0.05;
+      const cam = directionalLight.shadow.camera;
+
+      directionalLight.target.position.copy(center);
+      directionalLight.position.copy(center).addScaledVector(lightDirection, reach * 2);
+      cam.left = -reach; cam.right = reach; cam.top = reach; cam.bottom = -reach;
+      cam.near = 0.01; cam.far = reach * 4;
+      cam.updateProjectionMatrix();
+
+      const texel = (reach * 2) / directionalLight.shadow.mapSize.x;
+      directionalLight.shadow.normalBias = texel * 1.5;
+      directionalLight.shadow.bias = -0.0002;
+
+      reflector.material.uniforms.fadeCenter.value.set(center.x, center.z);
+      reflector.material.uniforms.fadeRadius.value = r * 3 + 1;
+    }
+
+    // =====================================================================
+    // Scene panel: tree of models and lights (select, show / hide) + saved cameras
+    // =====================================================================
+    const sceneTreeEl = document.getElementById('sceneTree');
+    const treeExpanded = new WeakSet();   // models and parts whose children are shown
+    const TREE_MAX_CHILDREN = 200;         // rows shown per level (CAD files can have thousands of parts)
+
+    function treeButton(text, title, onClick, className = '') {
+      const button = document.createElement('button');
+      button.textContent = text;
+      button.title = title;
+      if (className) button.className = className;
+      button.addEventListener('click', (e) => { e.stopPropagation(); onClick(e); button.blur(); });   // blur: keys stay with the viewer
+      return button;
+    }
+
+    function treeHead(text, button = null) {
+      const head = document.createElement('div');
+      head.className = 'head';
+      head.appendChild(document.createTextNode(text));
+      if (button) head.appendChild(button);
+      sceneTreeEl.appendChild(head);
+    }
+
+    function treeNote(text) {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = text;
+      sceneTreeEl.appendChild(note);
+    }
+
+    function treeItem({ depth = 0, label, title, dim = false, isSelected = false, expandable = false, expanded = false,
+                        onExpand, eyeOn = true, onEye, onClick, onDblClick, buttons = [] }) {
+      const row = document.createElement('div');
+      row.className = 'item' + (isSelected ? ' selected' : '') + (dim ? ' dim' : '');
+      row.style.paddingLeft = `${depth * 12}px`;
+      if (expandable) row.appendChild(treeButton(expanded ? '▾' : '▸', expanded ? 'Collapse' : 'Show the parts', onExpand, 'twisty'));
+      else { const spacer = document.createElement('span'); spacer.className = 'twisty'; row.appendChild(spacer); }
+      if (onEye) row.appendChild(treeButton(eyeOn ? '●' : '○', eyeOn ? 'Visible — click to hide' : 'Hidden — click to show', onEye));
+      const text = document.createElement('span');
+      text.className = 'label';
+      text.textContent = label;
+      text.title = title || label;
+      if (onClick) text.addEventListener('click', onClick);
+      if (onDblClick) text.addEventListener('dblclick', onDblClick);
+      row.appendChild(text);
+      buttons.forEach(b => row.appendChild(b));
+      sceneTreeEl.appendChild(row);
+      return row;
+    }
+
+    // Parts worth a row: meshes, lights, and groups that contain something
+    const partNodes = node => node.children.filter(c => c.isMesh || c.isLight || c.children.length > 0);
+    const partLabel = node => node.name || (node.isMesh ? 'Mesh' : node.isLight ? 'Light' : 'Group');
+    const toggleExpanded = (key) => { if (treeExpanded.has(key)) treeExpanded.delete(key); else treeExpanded.add(key); refreshSceneTree(); };
+
+    function addPartRows(entry, node, depth) {
+      const parts = partNodes(node);
+      parts.slice(0, TREE_MAX_CHILDREN).forEach((part) => {
+        const expandable = partNodes(part).length > 0;
+        const expanded = expandable && treeExpanded.has(part);
+        treeItem({
+          depth, label: partLabel(part), dim: !part.visible || !entry.root.visible,
+          isSelected: selected === entry && highlightPart === part,
+          expandable, expanded, onExpand: () => toggleExpanded(part),
+          eyeOn: part.visible, onEye: () => setPartVisible(part, !part.visible),
+          onClick: () => select(entry, part),
+          onDblClick: () => frameEntries([{ kind: 'model', root: part }])
+        });
+        if (expanded) addPartRows(entry, part, depth + 1);
+      });
+      if (parts.length > TREE_MAX_CHILDREN) treeNote(`… ${parts.length - TREE_MAX_CHILDREN} more parts`);
+    }
+
+    function refreshSceneTree() {
+      sceneTreeEl.textContent = '';
+
+      treeHead('Models');
+      if (!models.length) treeNote('Drag a GLB, glTF or USD in');
+      models.forEach((entry) => {
+        const expandable = partNodes(entry.inner).length > 0;
+        const expanded = expandable && treeExpanded.has(entry.root);
+        treeItem({
+          label: entry.name, dim: !entry.root.visible,
+          isSelected: selected === entry && !highlightPart,
+          expandable, expanded, onExpand: () => toggleExpanded(entry.root),
+          eyeOn: entry.root.visible, onEye: () => setEntryVisible(entry, !entry.root.visible),
+          onClick: () => select(entry),
+          onDblClick: () => frameEntries([entry])
+        });
+        if (expanded) addPartRows(entry, entry.inner, 1);
+      });
+
+      treeHead('Lights');
+      sceneLights.forEach((entry) => {
+        treeItem({
+          label: entry.name, title: `${entry.name} (${lightColorLabel(entry)})`, dim: !entry.light.visible,
+          isSelected: selected === entry,
+          eyeOn: entry.light.visible, onEye: () => setEntryVisible(entry, !entry.light.visible),
+          onClick: () => select(entry),
+          onDblClick: () => frameEntries([entry])
+        });
+      });
+      // The viewer's own two lights: they can be switched off, not selected or moved
+      [[directionalLight, 'Key light (built-in)'], [ambientLight, 'Ambient (built-in, normal view)']].forEach(([light, label]) => {
+        treeItem({
+          label, title: `${label} — part of the viewer; it can be switched off`, dim: !light.visible,
+          eyeOn: light.visible,
+          onEye: () => { light.visible = !light.visible; markPT('lights'); refreshSceneTree(); }
+        });
+      });
+
+      treeHead('Cameras', treeButton('+ Save view', 'Save the current view as a camera', saveCamera, 'add'));
+      if (!savedCameras.length) treeNote('No saved cameras yet');
+      savedCameras.forEach((cam) => {
+        const row = treeItem({
+          label: cam.name, title: `${cam.name} — click to look through it`,
+          isSelected: cam.id === activeCameraId,
+          onClick: () => applyCamera(cam),
+          buttons: [
+            treeButton('⟳', 'Update this camera to the current view', () => updateSavedCamera(cam)),
+            treeButton('✎', 'Rename', () => renameCamera(cam, row)),
+            treeButton('×', 'Delete this camera', () => deleteCamera(cam))
+          ]
+        });
+      });
+    }
+
+    // Show / hide a model or one of the lights you added
+    function setEntryVisible(entry, visible) {
+      entry.root.visible = visible;
+      if (entry.kind === 'model') {
+        entry.boxHelper.visible = boxHelpersVisible && visible;
+        // A hidden model takes no part in physics, so nothing rests on something you can't see
+        if (physics.state === 'ready') {
+          if (!visible && entry.body) { physics.world.removeRigidBody(entry.body); entry.body = null; }
+          else if (visible && entry !== dragEntry) createBody(entry);
+          wakeAllBodies();
+        }
+        shadowFrameDirty = true;
+        markPT('structure');
+      } else {
+        markPT('lights');
+      }
+      if (!visible && selected === entry) deselect();
+      refreshSceneTree();
+      updateStatus();
+    }
+
+    // Show / hide one part of a model. The model's physics shape stays as it was at import.
+    function setPartVisible(part, visible) {
+      part.visible = visible;
+      shadowFrameDirty = true;
+      markPT('structure');
+      refreshSceneTree();
+    }
+
+    // ----- Saved cameras (kept in the browser, so they are still there next time) -----
+    const CAMERA_STORAGE_KEY = 'gltfViewer.cameras';
+    const savedCameras = [];   // { id, name, position: [x, y, z], target: [x, y, z], fov, near, far }
+    let activeCameraId = null;
+
+    function cameraState() {
+      return {
+        position: camera.position.toArray(), target: controls.target.toArray(),
+        fov: camera.fov, near: camera.near, far: camera.far
+      };
+    }
+
+    function storeCameras() {
+      try { localStorage.setItem(CAMERA_STORAGE_KEY, JSON.stringify(savedCameras)); } catch (e) { /* storage unavailable */ }
+    }
+
+    function restoreCameras() {
+      let list = null;
+      try { list = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || 'null'); } catch (e) { list = null; }
+      const numbers = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+      if (!Array.isArray(list)) return;
+      list.forEach((c) => {
+        if (!c || !numbers(c.position, 3) || !numbers(c.target, 3) || !numbers([c.fov, c.near, c.far], 3)) return;
+        savedCameras.push({
+          id: String(c.id ?? savedCameras.length), name: String(c.name || `Camera ${savedCameras.length + 1}`).slice(0, 60),
+          position: c.position, target: c.target, fov: c.fov, near: c.near, far: c.far
+        });
+      });
+    }
+
+    function saveCamera() {
+      let n = 1;
+      while (savedCameras.some(c => c.name === `Camera ${n}`)) n++;
+      const cam = { id: `${Date.now()}-${n}`, name: `Camera ${n}`, ...cameraState() };
+      savedCameras.push(cam);
+      activeCameraId = cam.id;
+      storeCameras();
+      refreshSceneTree();
+      showMessage(`${cam.name} saved`);
+      return cam;
+    }
+
+    function applyCamera(cam) {
+      // Let any leftover orbit glide finish first, so it doesn't carry the saved view off
+      controls.enableDamping = false;
+      controls.update();
+      camera.position.fromArray(cam.position);
+      controls.target.fromArray(cam.target);
+      fovSettings.current = THREE.MathUtils.clamp(cam.fov, fovSettings.min, fovSettings.max);
+      camera.fov = fovSettings.current;
+      camera.near = cam.near;
+      camera.far = cam.far;
+      camera.updateProjectionMatrix();
+      controls.update();
+      controls.enableDamping = true;
+      markPT('camera');
+      activeCameraId = cam.id;
+      refreshSceneTree();
+      showMessage(cam.name);
+    }
+
+    function updateSavedCamera(cam) {
+      Object.assign(cam, cameraState());
+      activeCameraId = cam.id;
+      storeCameras();
+      refreshSceneTree();
+      showMessage(`${cam.name} updated to the current view`);
+    }
+
+    function deleteCamera(cam) {
+      savedCameras.splice(savedCameras.indexOf(cam), 1);
+      if (activeCameraId === cam.id) activeCameraId = null;
+      storeCameras();
+      refreshSceneTree();
+      showMessage(`${cam.name} deleted`);
+    }
+
+    function renameCamera(cam, row) {
+      const label = row.querySelector('.label');
+      const input = document.createElement('input');
+      input.className = 'rename';
+      input.value = cam.name;
+      input.maxLength = 60;
+      let done = false;
+      const finish = (keep) => {
+        if (done) return;
+        done = true;
+        const name = input.value.trim();
+        if (keep && name) { cam.name = name; storeCameras(); }
+        refreshSceneTree();
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') finish(true);
+        else if (e.key === 'Escape') finish(false);
+      });
+      input.addEventListener('blur', () => finish(true));
+      label.replaceWith(input);
+      input.focus();
+      input.select();
+    }
+
+    // Orbiting, framing or resetting leaves the saved camera
+    function clearActiveCamera() {
+      if (activeCameraId === null) return;
+      activeCameraId = null;
+      refreshSceneTree();
+    }
+
+    // =====================================================================
+    // Status line + Keyboard Shortcuts UI
+    // =====================================================================
+    function updateStatus() {
+      const physicsLabel = {
+        loading: 'Loading…',
+        unavailable: 'Unavailable',
+        ready: physics.enabled ? 'On' : 'Paused'
+      }[physics.state];
+      let renderLabel = 'Normal';
+      if (pt.loading) renderLabel = 'Loading path tracer…';
+      else if (pt.enabled && pt.tracer) renderLabel = `Path traced · ${Math.floor(pt.tracer.samples)} samples`;
+      const parts = [
+        `<b>Render</b> ${renderLabel}`,
+        `<b>Models</b> ${models.length}`,
+        `<b>Lights</b> ${sceneLights.length}`,
+        `<b>Selected</b> ${selected ? escapeHTML(selected.name) + (selected.kind === 'light' ? ` (${lightColorLabel(selected)})` : '') : '—'}`,
+        `<b>Tool</b> ${TOOL_LABEL[toolMode]}`,
+        `<b>Physics</b> ${physicsLabel}`,
+        `<b>HDR</b> ${env.name ? escapeHTML(env.name) : 'none'}`,
+        `<b>Ground reflections</b> ${ground.reflections ? `${Math.round(ground.strength * 100)}%, ${ground.reflectEnvironment ? 'models + HDR' : 'models only'}${ground.roughness > 0.001 ? `, roughness ${ground.roughness.toFixed(2)}` : ''}` : 'Off'}`,
+        `<b>Import scale</b> ${CONFIG.normalizeImports ? 'Normalized' : 'Real-world'}`
+      ];
+      if (animatedModels().length) parts.splice(3, 0, `<b>Animation</b> ${animation.playing ? 'Playing' : 'Paused'}`);
+      if (bloom.enabled) parts.splice(1, 0, `<b>Bloom</b> ${bloom.strength.toFixed(2)}`);
+      if (keyshotGlassCount()) parts.push(`<b>KeyShot glass</b> ${glassReading.openPBR ? 'OpenPBR' : 'glTF rule'}`);
+      if (pt.enabled) parts.splice(1, 0, `<b>Firefly filter</b> ${CONFIG.fireflyFilter ? ['Light', 'Medium', 'Strong'][FIREFLY_RATIOS.indexOf(CONFIG.fireflyRatio)] : 'Off'}`);
+      statusEl.innerHTML = parts.join('<span class="sep">·</span>');
+    }
+
+    const helpText = document.createElement("div");
+    helpText.id = "helpText";
+    helpText.className = "panel";
+    helpText.style.display = "block";
+    helpText.innerHTML = `
+      <b>Keyboard Shortcuts:</b>
+      <div class="group"><span class="title">Mouse</span><br>
+        Left drag: Orbit · Middle drag: Pan<br>
+        Wheel: Zoom
+      </div>
+      <div class="group"><span class="title">View</span><br>
+        <kbd>M</kbd> Path-traced mode on / off<br>
+        <kbd>T</kbd> Toggle Tone Mapping<br>
+        <kbd>[</kbd> <kbd>]</kbd> Adjust FOV<br>
+        <kbd>R</kbd> Reset Camera<br>
+        <kbd>F</kbd> Frame selected / all<br>
+        <kbd>V</kbd> Show HDR as background<br>
+        <kbd>J</kbd> Ground reflections · <kbd>Shift</kbd>+<kbd>J</kbd> strength (roughness in the panel, top left)<br>
+        <kbd>K</kbd> Ground reflects models only / models + HDR<br>
+        <kbd>X</kbd> Firefly filter · <kbd>Shift</kbd>+<kbd>X</kbd> strength<br>
+        <kbd>Z</kbd> Next background colour (or use the panel, top left)<br>
+        <kbd>L</kbd> Bloom on / off (settings in the panel, top left)<br>
+        <kbd>I</kbd> KeyShot glass: OpenPBR / strict glTF reading<br>
+        <kbd>S</kbd> Toggle shadows
+      </div>
+      <div class="group"><span class="title">Lights</span><br>
+        <kbd>1</kbd> Point · <kbd>2</kbd> Spot · <kbd>3</kbd> Area · <kbd>4</kbd> Directional (sun)<br>
+        <kbd>=</kbd> / <kbd>-</kbd> Brighter / dimmer (selected light)<br>
+        <kbd>,</kbd> / <kbd>.</kbd> Warmer / cooler · Warm, Neutral, Cool in the panel<br>
+        Drop an .ies file onto a selected spot light
+      </div>
+      <div class="group"><span class="title">Models</span><br>
+        Drag files in (GLB, glTF, USD, USDZ), or <kbd>O</kbd> to open<br>
+        Click to select · <kbd>Esc</kbd> deselect<br>
+        Scene panel (left): select, show / hide, saved cameras<br>
+        <kbd>Q</kbd> Select · <kbd>W</kbd> Move · <kbd>E</kbd> Rotate<br>
+        <kbd>D</kbd> Drop again · <kbd>Shift</kbd>+<kbd>D</kbd> Tumble drop<br>
+        <kbd>Space</kbd> Play / pause animations · <kbd>C</kbd> Next clip<br>
+        <kbd>P</kbd> Pause / resume physics<br>
+        <kbd>N</kbd> Import scale: normalized / real-world<br>
+        <kbd>Del</kbd> Remove selected
+      </div>
+      <div class="group"><span class="title">Helpers</span><br>
+        <kbd>G</kbd> Toggle Grid Helper<br>
+        <kbd>A</kbd> Toggle Axes Helper<br>
+        <kbd>B</kbd> Toggle Bounding Box Helper<br>
+        <kbd>H</kbd> Hide/Show Help and the panels
+      </div>
+    `;
+    document.body.appendChild(helpText);
+
+    // =====================================================================
+    // 🎛️ Tone Mapping Options
+    // =====================================================================
+    const toneMappingOptions = [
+      THREE.NoToneMapping,
+      THREE.LinearToneMapping,
+      THREE.ReinhardToneMapping,
+      THREE.ACESFilmicToneMapping,
+      THREE.CineonToneMapping,
+      THREE.AgXToneMapping,       // new in current three.js
+      THREE.NeutralToneMapping    // Khronos PBR Neutral, made for product viewing
+    ];
+    const TONE_NAMES = ['None', 'Linear', 'Reinhard', 'ACES Filmic', 'Cineon', 'AgX', 'Khronos PBR Neutral'];
+
+    let index = 3; // Start with ACESFilmic (recommended)
+    renderer.toneMapping = toneMappingOptions[index];
+    renderer.toneMappingExposure = 1.2; // Default exposure
+
+    // =====================================================================
+    // Keyboard Controls
+    // =====================================================================
+    window.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target instanceof HTMLInputElement) return;   // keys belong to a panel control while it has focus
+      const modelTargets = selected ? (selected.kind === 'model' ? [selected] : []) : models;
+      if (['r', 'f', '[', ']'].includes(event.key.toLowerCase())) clearActiveCamera();
+
+      switch (event.key.toLowerCase()) {
+        case 't': // Toggle tone mapping
+          index = (index + 1) % toneMappingOptions.length;
+          renderer.toneMapping = toneMappingOptions[index];
+          renderer.toneMappingExposure = (index === 3) ? 1.2 : (index >= 5 ? 1.0 : 2.0); // Adjust exposure
+          renderer.compile(scene, camera); // Ensure proper updates
+          renderer.render(scene, camera); // Force a refresh
+          applyBackground();   // also marks the path tracer's environment
+          showMessage(`Tone mapping: ${TONE_NAMES[index]}`);
+          console.log("Switched to:", toneMappingOptions[index]);
+          break;
+        case '[': // Zoom In (Decrease FOV)
+          fovSettings.current = Math.max(fovSettings.min, fovSettings.current - 5);
+          camera.fov = fovSettings.current;
+          camera.updateProjectionMatrix();
+          markPT('camera');
+          break;
+        case ']': // Zoom Out (Increase FOV)
+          fovSettings.current = Math.min(fovSettings.max, fovSettings.current + 5);
+          camera.fov = fovSettings.current;
+          camera.updateProjectionMatrix();
+          markPT('camera');
+          break;
+        case 'r': // Reset Camera
+          camera.position.set(0, 1, 3); // Reset position
+          camera.near = 0.1;            // Undo any change made by F
+          camera.far = 100;
+          camera.updateProjectionMatrix();
+          camera.lookAt(0, 0, 0); // Ensure it looks at the origin
+          controls.target.set(0, 0, 0); // Reset OrbitControls target
+          controls.update(); // Apply changes
+          markPT('camera');
+          console.log("Camera reset to origin.");
+          break;
+        case 'g': // Toggle Grid Helper
+          gridHelper.visible = !gridHelper.visible;
+          break;
+        case 'a': // Toggle Axes Helper
+          axesHelper.visible = !axesHelper.visible;
+          break;
+        case 'b': // Toggle Bounding Box Helpers
+          boxHelpersVisible = !boxHelpersVisible;
+          models.forEach(m => { m.boxHelper.visible = boxHelpersVisible && m.root.visible; });
+          break;
+        case 'h': // Toggle Help UI
+          helpText.style.display = (helpText.style.display === "none") ? "block" : "none";
+          document.getElementById('leftColumn').style.display = helpText.style.display === "none" ? "none" : "flex";
+          break;
+
+        // ----- Models / tools -----
+        case 'q': setTool('select'); break;
+        case 'w': setTool('translate'); break;
+        case 'e': setTool('rotate'); break;
+        case 'escape': deselect(); break;
+        case 'f':
+          frameEntries(selected ? [selected] : models);
+          break;
+        case 'd':
+          if (dragEntry) break;
+          modelTargets.forEach(m => dropAgain(m, event.shiftKey));
+          wakeAllBodies();
+          markPT('scene');
+          break;
+        case 'p':
+          if (physics.state !== 'ready') { showMessage(`Physics is ${physics.state}`); break; }
+          physics.enabled = !physics.enabled;
+          physics.accumulator = 0;
+          if (physics.enabled) wakeAllBodies();
+          showMessage(physics.enabled ? 'Physics on' : 'Physics paused — moved models stay where you put them');
+          updateStatus();
+          break;
+        case 'n':
+          CONFIG.normalizeImports = !CONFIG.normalizeImports;
+          showMessage(CONFIG.normalizeImports
+            ? 'New imports: normalized (largest side = 1 unit)'
+            : 'New imports: real-world size (glTF meters)');
+          updateStatus();
+          break;
+        case 'o':
+          fileInput.click();
+          break;
+        case 'delete':
+        case 'backspace':
+          event.preventDefault();
+          if (!selected || dragEntry) break;
+          if (selected.kind === 'light') removeLight(selected); else removeModel(selected);
+          break;
+
+        // ----- View / render -----
+        case 'm':
+          togglePathTracing();
+          break;
+        case 'v':
+          if (!env.equirect) { showMessage('Drop an .hdr / .exr first'); break; }
+          env.showBackground = !env.showBackground;
+          applyBackground();
+          break;
+        case 'j':
+          if (event.shiftKey) {
+            const i = REFLECTION_STRENGTHS.indexOf(ground.strength);
+            ground.strength = REFLECTION_STRENGTHS[(i + 1) % REFLECTION_STRENGTHS.length];
+            ground.reflections = true;
+          } else {
+            ground.reflections = !ground.reflections;
+          }
+          applyGround();
+          showMessage(ground.reflections ? `Ground reflections ${Math.round(ground.strength * 100)}%` : 'Ground reflections off');
+          break;
+        case 'k':
+          ground.reflectEnvironment = !ground.reflectEnvironment;
+          ground.reflections = true;
+          applyGround();
+          showMessage(ground.reflectEnvironment ? 'Ground reflects the models and the HDR' : 'Ground reflects the models only (HDR hidden)');
+          break;
+        case 'x':
+          if (event.shiftKey) {
+            const i = FIREFLY_RATIOS.indexOf(CONFIG.fireflyRatio);
+            CONFIG.fireflyRatio = FIREFLY_RATIOS[(i + 1) % FIREFLY_RATIOS.length];
+            CONFIG.fireflyFilter = true;
+          } else {
+            CONFIG.fireflyFilter = !CONFIG.fireflyFilter;
+          }
+          showMessage(CONFIG.fireflyFilter
+            ? `Firefly filter: ${['light', 'medium', 'strong'][FIREFLY_RATIOS.indexOf(CONFIG.fireflyRatio)]}`
+            : 'Firefly filter off');
+          updateStatus();
+          break;
+        case ' ':
+          event.preventDefault();
+          if (!animatedModels().length) { showMessage('No animations in the scene'); break; }
+          animation.playing = !animation.playing;
+          if (!animation.playing) markPT('scene');
+          showMessage(animation.playing ? 'Animations playing' : 'Animations paused');
+          updateStatus();
+          break;
+        case 'c':
+          cycleClip(selected ? (selected.kind === 'model' && selected.mixer ? [selected] : []) : animatedModels());
+          break;
+        case 'z':
+          cycleBackgroundPreset(event.shiftKey ? -1 : 1);
+          break;
+        case 'l':
+          setBloom({ enabled: !bloom.enabled });
+          showMessage(bloom.enabled ? 'Bloom on — strength, size and threshold in the panel (top left)' : 'Bloom off');
+          break;
+        case 'i':
+          toggleGlassReading();
+          break;
+        case 's':
+          shadowsOn = !shadowsOn;
+          directionalLight.castShadow = shadowsOn;
+          shadowFloor.visible = shadowsOn;
+          break;
+
+        // ----- Lights -----
+        case '1': addLight('point'); break;
+        case '2': addLight('spot'); break;
+        case '3': addLight('area'); break;
+        case '4': addLight('directional'); break;
+        case ',':
+        case '.':
+          if (!selected || selected.kind !== 'light') { showMessage('Select a light first'); break; }
+          setLightColor(selected, { kelvin: (selected.kelvin ?? LIGHT_PRESETS.neutral) + (event.key === ',' ? -250 : 250) });
+          showMessage(`${selected.name}: ${lightColorLabel(selected)}`);
+          break;
+        case '=':
+        case '+':
+          if (selected && selected.kind === 'light') scaleLightIntensity(selected, 1.25);
+          break;
+        case '-':
+        case '_':
+          if (selected && selected.kind === 'light') scaleLightIntensity(selected, 0.8);
+          break;
+      }
+    });
+
+    // =====================================================================
+    // Animation Loop
+    // =====================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+    let frame = 0;
+
+    function animate(timestamp) {
+      requestAnimationFrame(animate);
+      timer.update(timestamp);
+      const dt = timer.getDelta();
+
+      stepPhysics(dt);
+      if (animation.playing) models.forEach(m => { if (m.mixer) m.mixer.update(dt); });
+
+      if (boxHelpersVisible) models.forEach(m => m.boxHelper.update());
+      if (selected) selectionHelper.setFromObject(selectionTarget());
+
+      if (shadowsOn && (shadowFrameDirty || ++shadowFrameCounter % 20 === 0)) {
+        updateShadowFrame();
+        shadowFrameDirty = false;
+      }
+      fitDirectionalShadows();
+
+      controls.update();
+
+      if (pt.enabled && pt.tracer) renderPathTraced();
+      else renderRaster();
+
+      if (pt.enabled && ++frame % 15 === 0) updateStatus();
+    }
+
+    // Handle Window Resizing
+    window.addEventListener('resize', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      reflector.getRenderTarget().setSize(window.innerWidth * reflectionScale(), window.innerHeight * reflectionScale());
+      sizeBloomTargets();
+      markPT('camera');
+    });
+
+    // =====================================================================
+    // Start
+    // =====================================================================
+    restoreBloom();
+    restoreBackgroundColor();
+    restoreCameras();
+    refreshSceneTree();
+    applyGround();
+    updateStatus();
+    animate();
+    initPhysics();
+    loadEnvironment(CONFIG.defaultHDR, CONFIG.defaultHDR, { quiet: true }).then((ok) => {
+      if (!ok) useFallbackEnvironment();
+    });
+    loadDefaultModel();
+
+    // Handy from the browser console, e.g. viewer.models, viewer.handleFiles([...])
+    window.viewer = {
+      renderFrame: () => { if (pt.enabled && pt.tracer) renderPathTraced(); else renderRaster(); },
+      THREE, scene, camera, renderer, controls, gizmo, models, sceneLights, physics, env, pt, ground, CONFIG,
+      handleFiles, addModel, removeModel, frameEntries, select, deselect, setTool,
+      addLight, removeLight, togglePathTracing, applyGround, stepPhysics, lowestPointOffset,
+      readDroppedItems, ptBackgroundColor, floorIrradiance,
+      setBackgroundColor, backgroundColor, toggleGlassReading, glassReading, bloom, setBloom,
+      setEntryVisible, setPartVisible, refreshSceneTree, savedCameras, saveCamera, applyCamera
+    };
+  </script>
+</body>
+</html>
