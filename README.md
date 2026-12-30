@@ -1,5 +1,7 @@
 # Export Viewer
 
+**[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · The demo loads the Locator model and its 8K studio environment automatically.
+
 **By Don Tuttle** · [Download the viewer and samples](https://github.com/donaldtuttle/Export-Viewer-Web/archive/refs/heads/main.zip) · [Viewer guide](docs/guide.md) · [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts)
 
 ## What it is
