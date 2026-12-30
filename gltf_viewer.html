@@ -1791,7 +1791,7 @@
       const material = main.material;
       if (!ptMirror.renderer) {
         ptMirror.renderer = new pt.lib.PathTracingRenderer(renderer);
-        ptMirror.renderer.tiles.set(1, 1);
+        ptMirror.renderer.tiles.setScalar(touchMode ? 2 : 1);
         ptMirror.renderer.alpha = true;   // misses become transparent: only the models are kept
       }
       const mirror = ptMirror.renderer;
@@ -2234,13 +2234,15 @@
     }
 
     async function togglePathTracing() {
-      if (pt.loading) return;
+      if (pt.loading || graphicsLost) return;
       if (!pt.tracer) {
         pt.loading = true;
         updateStatus();
         showMessage('Loading path tracer…', { ms: 0 });
         try {
+          const epoch = graphicsEpoch;
           pt.lib = await import('three-gpu-pathtracer');
+          if (graphicsLost || epoch !== graphicsEpoch) return;
           const { WebGLPathTracer } = pt.lib;
           const tracer = new WebGLPathTracer(renderer);
           tracer.bounces = CONFIG.ptBounces;
@@ -2249,8 +2251,8 @@
           tracer.minSamples = CONFIG.ptMinSamples;
           tracer.renderDelay = 150;
           tracer.fadeDuration = 300;
-          tracer.renderScale = Math.min(1, (touchMode ? 0.85 : 1.25) / renderer.getPixelRatio());
-          tracer.tiles.setScalar(touchMode ? 3 : 2);
+          tracer.renderScale = Math.min(1, (touchMode ? 0.7 : 1.25) / renderer.getPixelRatio());
+          tracer.tiles.setScalar(touchMode ? 4 : 2);
           // Our own display step: optional firefly filter, then models-only ground reflections
           // With bloom, both the fallback view and the path-traced image go to the HDR buffer first
           tracer.rasterizeSceneCallback = (s, c) => {
@@ -3739,7 +3741,7 @@
         const light=selected?.kind==='light', anim=animatedModels(), hasModel=!!models.length;
         const sel=highlightPart?partLabel(highlightPart):selected?.name;
         const samples=pt.tracer?Math.floor(pt.tracer.samples):0;
-        const tracing=pt.loading?'Preparing…':pt.enabled?
+        const tracing=graphicsLost?'Graphics paused':pt.loading?'Preparing…':pt.enabled?
           (samples ? `Tracing · ${samples} spp` : 'Path tracing'):'Real-time';
         write(modeText,tracing);
         const first=models.find(m=>m.root.visible)||models[0];
@@ -3767,7 +3769,7 @@
           x:CONFIG.fireflyFilter,l:bloom.enabled,m:pt.enabled};
         const disabled={escape:!selected,delete:!selected||!!dragEntry,d:!hasModel||light,'shift+d':!hasModel||light,
           p:physics.state!=='ready',c:!anim.length||!!(selected&&!selected.mixer),space:!anim.length,
-          '[':camera.fov<=fovSettings.min,']':camera.fov>=fovSettings.max,m:pt.loading,
+          '[':camera.fov<=fovSettings.min,']':camera.fov>=fovSettings.max,m:pt.loading||graphicsLost,
           f:!selected&&!hasModel,v:!env.equirect};
         for (const b of commands) {
           const k=b.dataset.key;
@@ -3816,8 +3818,19 @@
     timer.connect(document);
     let frame = 0;
 
+    let graphicsLost = false, graphicsEpoch = 0, traceFence = null;
+    // Let a phone finish its previous tile before queuing another. Never block touch input.
+    function canSubmitTile(gl) {
+      if (!traceFence) return true;
+      if (gl.clientWaitSync(traceFence, 0, 0) === gl.TIMEOUT_EXPIRED) return false;
+      gl.deleteSync(traceFence);
+      traceFence = null;
+      return true;
+    }
+
     function animate(timestamp) {
       requestAnimationFrame(animate);
+      if (graphicsLost) return;
       timer.update(timestamp);
       const dt = timer.getDelta();
 
@@ -3845,8 +3858,23 @@
 
       controls.update();
 
-      if (pt.enabled && pt.tracer) renderPathTraced();
-      else renderRaster();
+      if (pt.enabled && pt.tracer) {
+        if (touchMode) {
+          const gl = renderer.getContext();
+          if (!canSubmitTile(gl)) return;
+          try {
+            renderPathTraced();
+            traceFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+            gl.flush();
+          } catch (err) {
+            console.warn('Path tracing interrupted', err);
+            pt.enabled = false;
+            renderer.resetState();
+            updateStatus();
+            showMessage('Path tracing stopped. Switched to real-time mode.', {error:true,ms:4500});
+          }
+        } else renderPathTraced();
+      } else renderRaster();
 
       if (pt.enabled && ++frame % 15 === 0) updateStatus();
     }
@@ -3874,8 +3902,25 @@
       phoneUI = buildPhoneUI();
       resizeStage();
       new ResizeObserver(resizeStage).observe(phoneStage);
-      canvas.addEventListener('webglcontextlost', () => {
-        showMessage('Graphics memory interrupted. Reload if the scene does not recover.',{error:true,ms:7000});
+      canvas.addEventListener('webglcontextlost', event => {
+        event.preventDefault();
+        graphicsLost = true;
+        ++graphicsEpoch;
+        traceFence = null;
+        pt.enabled = pt.loading = pt.noticeShown = false;
+        pt.tracer = ptMirror.renderer = null;
+        ptMirror.stale = ptMirror.heightDirty = true;
+        updateStatus();
+        showMessage('Graphics paused. Waiting for the browser to reconnect. Reload if the image stays blank.',{error:true,ms:0});
+      });
+      canvas.addEventListener('webglcontextrestored', () => {
+        graphicsLost = false;
+        if (env.equirect) env.equirect.needsUpdate = true;
+        shadowFrameDirty = true;
+        resizeStage();
+        markPT('structure');
+        updateStatus();
+        showMessage('Graphics restored in real-time mode.');
       });
     } else {
       window.addEventListener('resize',resizeStage);
