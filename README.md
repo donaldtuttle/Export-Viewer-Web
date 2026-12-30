@@ -1,6 +1,6 @@
 # Export Viewer
 
-**[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · The demo loads the Locator model and its 8K studio environment automatically.
+**[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · **[Open phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1)**
 
 **By Don Tuttle** · [Download the viewer and samples](https://github.com/donaldtuttle/Export-Viewer-Web/archive/refs/heads/main.zip) · [Viewer guide](docs/guide.md) · [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts)
 
@@ -19,6 +19,14 @@ For tinted glass, load a KeyShot GLB with a volume color and press `I`. If both 
 - **Product visualization artists** comparing a render with an exported model.
 - **Designers and web developers** checking textures, lighting and scale before a handoff.
 - **Webinar attendees** following the GLB and USD export exercises with the Locator or their own files.
+
+## On your phone
+
+Open the [touch viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1) in Safari or Chrome. Drag with one finger to orbit, pinch to zoom and drag with two fingers to pan. Tap a model for Move and Rotate. Tap **Open** to add files from your device.
+
+**Scene**, **View**, **Lights**, **Ground** and **Render** contain the keyboard commands as buttons. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
+
+Phones start with a lighter 2K copy of the studio lighting. Desktop keeps the original 8K environment and keyboard controls.
 
 ## Run it locally
 
@@ -45,7 +53,8 @@ The Locator has opaque materials. For the glass exercise, use a [KeyShot export 
 | File | Use | Created by |
 | --- | --- | --- |
 | [Locator_OpenPBR.glb](Locator_OpenPBR.glb) | Startup model with colored X, Y and Z axes | Don Tuttle |
-| [FlashLight_ENV.hdr](FlashLight_ENV.hdr) | Startup environment, 8000 × 4000 | Don Tuttle |
+| [FlashLight_ENV.hdr](FlashLight_ENV.hdr) | Desktop startup environment, 8000 × 4000 | Don Tuttle |
+| [FlashLight_ENV_2K.hdr](FlashLight_ENV_2K.hdr) | Touch startup environment, 2048 × 1024 | Downsampled from Don Tuttle’s original |
 | [Studio-Three-Point-4K.hdr](Studio-Three-Point-4K.hdr) | Alternate three-point studio, 4096 × 2048 | AI-generated |
 
 ## Credits
