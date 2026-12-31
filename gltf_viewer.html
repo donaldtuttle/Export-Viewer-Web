@@ -346,6 +346,16 @@
     #scenePanel button.add.examples {background:#224941;color:#a3eedc;border-color:#478574;border-radius:7px;padding:4px 10px;font-weight:600}
     #exampleDialog {box-sizing:border-box;width:min(360px,92vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #ffffff26;border-radius:18px;background:#171c21;color:#f2f5f7;padding:12px 16px 16px;font-size:14px}
     #exampleDialog::backdrop {background:#05090db3}
+    #motionMount .row {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:8px 0 14px}
+    #motionMount .row[hidden],#motionMount .name {display:none}
+    #motionMount :is(select,button,input) {box-sizing:border-box;width:100%;min-height:46px;margin:0;grid-column:span 3}
+    #motionMount :is(select,input) {font:inherit;font-size:16px;color:#f3f5f7;background:var(--raised);border:1px solid #69717d;border-radius:10px;padding:6px 10px}
+    #motionMount button {display:flex;align-items:center;justify-content:center;background:var(--raised);color:#f3f5f7;border:0;border-radius:10px}
+    #motionMount label {display:flex;align-items:center;gap:7px;font-size:13px;grid-column:span 3}
+    #motionMount label input {flex:1;min-width:0}
+    #motionMount [data-fps] {grid-column:span 1}
+    #motionMount [data-fps].current {outline:2px solid var(--mint);outline-offset:-2px}
+    #motionMount :disabled {opacity:.45}
     #exampleDialog header {display:flex;align-items:center;justify-content:space-between}
     #exampleDialog h2 {margin:0;font-size:18px}
     #exampleDialog p {margin:3px 0 14px;color:#bbc8d1;line-height:1.4;font-size:13px}
@@ -1085,6 +1095,7 @@
         .setAngularDamping(CONFIG.angularDamping)
         .setCcdEnabled(true);
       const body = physics.world.createRigidBody(bodyDesc);
+      entry.lastStep = null;
       entry.settling = false;   // fresh body: normal damping (see settleAssist)
       entry.slowTime = 0;
       entry.reversals = 0;
@@ -1136,6 +1147,7 @@
 
     function syncBodyToModel(entry) {
       if (!entry.body) return;
+      entry.lastStep = null;   // a jump, not a movement to smooth
       const p = entry.root.position;
       const q = entry.root.quaternion;
       entry.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
@@ -1149,6 +1161,7 @@
 
       physics.accumulator += Math.min(dt, 0.1);
       while (physics.accumulator >= physics.step) {
+        models.forEach(m => { if (m.body) m.lastStep = { p: m.body.translation(), r: m.body.rotation() }; });
         physics.world.step();
         physics.accumulator -= physics.step;
         settleAssist(physics.step);
@@ -1161,6 +1174,13 @@
         const r = entry.body.rotation();
         entry.root.position.set(t.x, t.y, t.z);
         entry.root.quaternion.set(r.x, r.y, r.z, r.w);
+        // Screens rarely refresh in time with the fixed steps. Drawing between the last two avoids judder.
+        const last = entry.lastStep;
+        if (last && !entry.body.isSleeping()) {
+          const blend = physics.accumulator / physics.step;
+          entry.root.position.lerpVectors(last.p, t, blend);
+          entry.root.quaternion.slerpQuaternions(new THREE.Quaternion().copy(last.r), new THREE.Quaternion().copy(r), blend);
+        }
 
         // Safety net if something slips off the edge of the world
         if (t.y < -50) {
@@ -1419,6 +1439,9 @@
         if (child.distance > 0) child.distance *= distanceScale;
       });
 
+      const cameras = [];
+      inner.traverse(child => { if (child.isPerspectiveCamera) cameras.push(child); });
+
       const root = new THREE.Group();
       root.name = name;
       root.add(inner);
@@ -1433,12 +1456,14 @@
         halfExtents,
         fileOffset: center.clone(),
         example: !!source.example,
-        held: source.held || !physics.autoDrop,
+        // Gravity must not tip a model while its own clip plays, or move a scene saved with its cameras.
+        held: source.held || !physics.autoDrop || clips.length > 0 || !!inner.userData.arranged,
         freeHeight: false,
         radius: halfExtents.length(),
         body: null,
         boxHelper: null,
         clips: clips || [],
+        cameras,
         clipIndex: -1,        // -1 = all clips together
         mixer: null,
         file: source.file,    // the original File or URL, for the scene GLB export
@@ -1557,6 +1582,7 @@
     function removeModel(entry) {
       if (!entry) return;
       if (selected === entry) deselect();
+      if (entry.cameras.includes(fileCamera?.cam)) clearActiveCamera();
       if (entry.mixer) entry.mixer.stopAllAction();
       if (entry.body && physics.world) physics.world.removeRigidBody(entry.body);
       scene.remove(entry.root);
@@ -3126,7 +3152,7 @@
       showMessage(!pt.enabled
         ? 'Normal (raster) mode'
         : waitingForAnimation
-          ? (touchMode ? 'Pause playback in Scene to start path tracing' : 'Path-traced mode waits while animations play — press Space to pause them')
+          ? (touchMode ? 'Pause playback in Motion to start path tracing' : 'Path-traced mode waits while animations play — press Space to pause them')
           : 'Path-traced mode — the image refines while the camera is still', { ms: waitingForAnimation ? 6000 : 3500 });
       updateStatus();
     }
@@ -3607,8 +3633,10 @@
           clearActiveCamera();
           frameEntries(models.filter(m => m.root.visible));
         }
+        const moving = models.slice(previousCount).flatMap(m => m.cameras.map(cam => [m, cam])).find(pair => cameraMoves(...pair));
+        if (moving) viewFileCamera(...moving);
         if (errors.length) showMessage(errors.join('  |  '), { error: true, ms: 8000 });
-        else showMessage(`Imported ${modelRecords.length} model${modelRecords.length > 1 ? 's' : ''}`);
+        else if (!moving) showMessage(`Imported ${modelRecords.length} model${modelRecords.length > 1 ? 's' : ''}`);
       } finally {
         importing--;
       }
@@ -3867,7 +3895,7 @@
     // Camera framing
     // =====================================================================
     function frameEntries(list, box = new THREE.Box3()) {
-      followDemo = false;
+      clearActiveCamera();
       list.forEach(m => box.expandByObject(m.kind === 'light' ? m.proxy : m.root));
       if (box.isEmpty()) return;
 
@@ -4052,6 +4080,14 @@
 
       treeHead('Cameras', treeButton('+ Save view', 'Save the current view as a camera', saveCamera, 'add'));
       if (!savedCameras.length) treeNote('No saved cameras yet');
+      models.filter(m => m.cameras.length).forEach((entry) => {
+        treeNote(`From ${entry.name}`);
+        entry.cameras.forEach((cam, i) => treeItem({
+          label: fileCameraName(cam, i), title: 'View through this camera', isSelected: fileCamera?.cam === cam,
+          onClick: () => viewFileCamera(entry, cam)
+        }));
+      });
+      if (savedCameras.length && models.some(m => m.cameras.length)) treeNote('Saved in this browser');
       savedCameras.forEach((cam) => {
         const row = treeItem({
           label: cam.name, title: cam.look ? cam.name + ' · Recall camera and ' + cam.look.name : cam.name + ' · Recall camera',
@@ -4455,6 +4491,7 @@
       followDemo = false;
       recorder = null;
       motion.kind = motionUI.motionKind.value;
+      if (motion.kind !== 'clips') clearActiveCamera();   // a camera inside a turning model would turn along
       motion.seconds = motionSeconds(motion.kind);
       motion.base = {
         center: sceneBounds().center, camera: camera.position.clone(), target: controls.target.clone(),
@@ -4485,6 +4522,7 @@
           m.root.quaternion.fromArray(poses, i * POSE + 3).slerp(new THREE.Quaternion().fromArray(poses, next * POSE + 3), at - i);
         }
       }
+      if (fileCamera) followFileCamera();
       groundFrame.dirty = true;
     }
 
@@ -4516,7 +4554,7 @@
     }
 
     function motionReady() {
-      if (pt.enabled || pt.loading) { showMessage('Animation needs normal mode. Press M to leave path tracing.'); return false; }
+      if (pt.enabled || pt.loading) { showMessage('Animation needs normal mode. ' + (touchMode ? 'Turn off path tracing in Render.' : 'Press M to leave path tracing.')); return false; }
       if (graphicsLost || importing || loadingDemo || !env.equirect || dragEntry || physicsBusy()) {
         showMessage('Wait for the scene to finish loading and settle, then try again.'); return false;
       }
@@ -4558,7 +4596,7 @@
       if (physics.state !== 'ready') { showMessage(`Physics is ${physics.state}`); return; }
       if (!physics.enabled) { showMessage('Physics is paused. Press P to turn it on, then record.'); return; }
       recorder = { count: 0, tracks: new Map() };
-      showMessage('Recording. Select a model, then press D to drop it or Shift+D to tumble it. It stops when everything settles.', { ms: 9000 });
+      showMessage('Recording. ' + (touchMode ? 'Tap Drop or Tumble.' : 'Select a model, then press D to drop it or Shift+D to tumble it.') + ' It stops when everything settles.', { ms: 9000 });
       updateStatus();
     }
 
@@ -4579,7 +4617,7 @@
       recording = { tracks, count: Math.min(count, last + 1 + Math.round(0.5 / physics.step)) };
       motionUI.motionKind.value = 'physics';
       updateStatus();
-      showMessage(`Recorded ${motionSeconds('physics').toFixed(1)} s. Preview or export it from the Animation row.`, { ms: 6000 });
+      showMessage(`Recorded ${motionSeconds('physics').toFixed(1)} s. Preview or export it ${touchMode ? 'here' : 'from the Animation row'}.`, { ms: 6000 });
     }
 
     const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -4772,7 +4810,7 @@
     function mergeGLB(out, { doc, bin }, name) {
       const start = packGLB(out, bin), shown = doc.scenes[doc.scene ?? 0];
       if (!out.doc) {
-        out.doc = { ...doc, scene: 0, scenes: [{ ...shown, nodes: [] }] };
+        out.doc = { ...doc, scene: 0, scenes: [{ ...shown, nodes: [], extras: { ...shown.extras, arranged: true } }] };
         return shown.nodes;
       }
       const unknown = (doc.extensionsUsed ?? []).find(extension => !MERGEABLE.test(extension));
@@ -4988,6 +5026,7 @@
 
     function applyCamera(cam) {
       followDemo = false;
+      fileCamera = null;
       // Let any leftover orbit glide finish first, so it doesn't carry the saved view off
       controls.enableDamping = false;
       controls.update();
@@ -5007,6 +5046,48 @@
       phoneUI?.sync();
       if (cam.look) return restoreShot(cam);
       showMessage(cam.name);
+    }
+
+    // ----- Cameras inside a GLB. The view follows the active one, also while its clip plays -----
+    let fileCamera = null;   // { cam, reach }, reach is how far ahead the orbit center sits
+    const fileCameraName = (cam, i) => cam.userData.name || cam.name || `File camera ${i + 1}`;
+
+    function viewFileCamera(entry, cam) {
+      clearActiveCamera();
+      controls.enableDamping = false;   // drop any leftover orbit glide
+      controls.update();
+      controls.enableDamping = true;
+      fileCamera = { cam, reach: 1 };
+      followFileCamera();
+      const { center, radius } = sceneBounds();
+      fileCamera.reach = Math.max(center.sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())), radius * 0.1);
+      followFileCamera();
+      markPT('camera');
+      refreshSceneTree();
+      phoneUI?.sync();
+      showMessage(`${fileCameraName(cam, entry.cameras.indexOf(cam))} · Drag to take over`);
+    }
+
+    function followFileCamera() {
+      const { cam, reach } = fileCamera, size = new THREE.Vector3();
+      cam.updateWorldMatrix(true, false);
+      cam.matrixWorld.decompose(camera.position, camera.quaternion, size);
+      controls.target.set(0, 0, -reach).applyQuaternion(camera.quaternion).add(camera.position);
+      // On a narrow screen, widen the lens so the middle of the picture stays in view.
+      const fit = Math.max(1, Math.min(1, cam.aspect) / Math.min(1, camera.aspect));
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * fit));
+      fovSettings.current = THREE.MathUtils.clamp(Math.round(camera.fov), fovSettings.min, fovSettings.max);
+      camera.near = THREE.MathUtils.clamp(cam.near * size.x, reach / 1000, 0.1);
+      camera.far = Math.max(100, reach * 50);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+    }
+
+    // True when a clip moves the camera or a group that holds it
+    function cameraMoves(entry, cam) {
+      const names = new Set(entry.clips.flatMap(clip => clip.tracks.map(t => THREE.PropertyBinding.parseTrackName(t.name).nodeName)));
+      for (let node = cam; node && node !== entry.root; node = node.parent) if (names.has(node.name) || names.has(node.uuid)) return true;
+      return false;
     }
 
     function updateSavedCamera(cam) {
@@ -5057,8 +5138,8 @@
     // Orbiting, framing or resetting leaves the saved camera
     function clearActiveCamera() {
       followDemo = false;
-      if (activeCameraId === null) return;
-      activeCameraId = null;
+      if (activeCameraId === null && !fileCamera) return;
+      activeCameraId = fileCamera = null;
       refreshSceneTree();
     }
 
@@ -5372,6 +5453,7 @@
         cube:'M12 2 3 7v10l9 5 9-5V7L12 2Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
         scene:'M12 3 2 8l10 5 10-5-10-5Z M2 12l10 5 10-5 M2 16l10 5 10-5',
         view:'M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+        motion:'M3 5h18v14H3Z M10 9v6l5-3Z',
         lights:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
         ground:'M5 10a7 7 0 0 1 14 0M2 13h20M5 16h14M8 19h8M11 22h2',
         render:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M14 8h7 M9.5 8h5l2.5 4-2.5 4h-5L7 12Z M9.5 8 13 2 M7 12 3.5 6.7 M9.5 16H3 M14.5 16 11 22 M17 12l3.5 5.5',
@@ -5397,7 +5479,7 @@
       const svg = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
       const el = id => document.getElementById(id);
       const app = el('phoneApp'), sheet = el('phoneSheet'), dock = el('phoneDock');
-      const names = {scene:'Scene',view:'View',lights:'Lights',ground:'Ground',render:'Render',guide:'Touch guide'};
+      const names = {scene:'Scene',view:'View',motion:'Motion',lights:'Lights',ground:'Ground',render:'Render',guide:'Touch guide'};
       const button = (key, label, icon='', cls='') =>
         `<button type="button" data-key="${key}" class="${cls}">${icon ? svg(icon) : ''}<span>${label}</span></button>`;
       const toggle = (key,label) =>
@@ -5431,11 +5513,6 @@
           <div class="trio">${tools()}</div>
           <div class="pair" id="selectionActions">${button('escape','Deselect','close')}${remove()}</div>
           <div id="sceneMount"></div>
-          <h3>Motion</h3>
-          ${toggle('p','Physics')}
-          <div class="pair">${button('d','Drop','drop')}${button('shift+d','Tumble','rotate')}</div>
-          <div class="pair">${button('space','Play clips','play')}${button('c','Next clip','next')}</div>
-          <p id="clipInfo"></p>
           <h3>New files</h3>
           ${cycle('n','Import scale','scaleValue')}
           <p>Open adds files to the scene. Choose real-world size before opening models to compare dimensions.</p>`,
@@ -5452,6 +5529,15 @@
           <h3>Helpers</h3>
           <div class="trio">${button('g','Grid')}${button('a','Axes')}${button('b','Bounds')}</div>
           ${button('h','Hide controls','expand','rowButton')}`,
+        motion:`
+          <h3>Turntable, orbit and recording</h3>
+          <div id="motionMount"></div>
+          <p>Exports use the size of the view beside this panel. Keep the panel open and the phone still until saving finishes.</p>
+          <h3>Clips and physics</h3>
+          ${toggle('p','Physics')}
+          <div class="pair">${button('d','Drop','drop')}${button('shift+d','Tumble','rotate')}</div>
+          <div class="pair">${button('space','Play clips','play')}${button('c','Next clip','next')}</div>
+          <p id="clipInfo"></p>`,
         lights:`
           <h3>Add a light</h3>
           <div class="quad">${button('1','Point','point')}${button('2','Spot','spot')}${button('3','Area','area')}${button('4','Sun','lights')}</div>
@@ -5488,7 +5574,8 @@
           ['frame','Frame','The corner brackets fit the selection, or the full scene when nothing is selected.'],
           ['open','Open files','Choose a GLB or USDZ, or select a glTF and its supporting files together. Open adds to the scene.'],
           ['scene','Manage the scene','Tap a name to select it, the eye to hide it, or the arrow to inspect parts. Select a model and tap Remove to take it out.'],
-          ['render','Render','Switch on path tracing and hold still. Pause clips in Scene. Performance depends on your phone.'],
+          ['motion','Animate','Open Motion for turntables, camera orbits and recorded drops. Cameras inside a GLB are listed in Scene.'],
+          ['render','Render','Switch on path tracing and hold still. Pause clips in Motion. Performance depends on your phone.'],
           ['expand','Clear the screen','Tap the expand icon to hide tools. Tap it again to restore them.']
         ].map(([icon,name,text])=>`<div class="guideLine">${svg(icon)}<div><strong>${name}</strong><p>${text}</p></div></div>`).join('')
       };
@@ -5503,6 +5590,7 @@
       for(const [target,node] of Object.entries({sceneMount:el('scenePanel'),paletteMount:palette,lightMount:lightUI.row,domeMount:domePanel,groundMount:groundUI.row,bloomMount:bloomUI.row})) {
         el(target).appendChild(node);
       }
+      el('motionMount').append(motionUI.animRow, motionUI.exportRow);
       bgInput.setAttribute('aria-label','Background color');
       lightUI.color.setAttribute('aria-label','Light color');
       // Represent every 250 K button step, including half hundreds such as 6250 K.
@@ -5547,7 +5635,7 @@
         el('selectionActions').hidden=!selected;
         el('lightSettings').hidden=!light;
         el('lightHint').hidden=light;
-        const summary={scene:sel||`${models.length} model${models.length===1?'':'s'}`,view:camera.fov+'°',lights:`${sceneLights.length} added`,ground:groundName(),render:tracing,guide:''};
+        const summary={scene:sel||`${models.length} model${models.length===1?'':'s'}`,view:Math.round(camera.fov)+'°',lights:`${sceneLights.length} added`,ground:groundName(),render:tracing,guide:''};
         write(el('sheetMeta'),summary[active]||'');
         if(light)write(el('lightName'),selected.name+' · '+selected.light.intensity.toFixed(2)+' '+LIGHT_UNITS[selected.type]);
         write(el('lightFile'),env.name||'Loading environment…');
@@ -5555,8 +5643,8 @@
         write(el('filterValue'),['Light','Medium','Strong'][FIREFLY_RATIOS.indexOf(CONFIG.fireflyRatio)]);
         write(el('glassValue'),glassReading.openPBR?'OpenPBR':'Strict glTF');
         write(el('scaleValue'),CONFIG.normalizeImports?'Normalized':'Real-world');
-        write(el('phoneFov'),camera.fov+'°');
-        write(el('renderHint'),pt.enabled && anim.length && animation.playing?'Pause playback in Scene to start refining.':pt.enabled?'Hold the camera still to refine the image.':'Use real-time mode for smooth navigation. Path tracing uses more memory and battery.');
+        write(el('phoneFov'),Math.round(camera.fov)+'°');
+        write(el('renderHint'),pt.enabled && anim.length && animation.playing?'Pause playback in Motion to start refining.':pt.enabled?'Hold the camera still to refine the image.':'Use real-time mode for smooth navigation. Path tracing uses more memory and battery.');
         write(el('clipInfo'),anim.length?(selected?.mixer?clipLabel(selected):'Clips play on all animated models.'):'No animation clips in this scene.');
         const pressed={q:toolMode==='select',w:toolMode==='translate',e:toolMode==='rotate',
           v:env.showBackground,j:ground.reflections,k:ground.reflectEnvironment,s:shadowsOn,
@@ -5642,6 +5730,7 @@
       }
       if (animation.playing) models.forEach(m => { if (m.mixer) m.mixer.update(dt); });
       if (motion.playing) poseMotion((motion.time += dt) % motion.seconds);
+      if (fileCamera) followFileCamera();
 
       if (boxHelpersVisible) models.forEach(m => m.boxHelper.update());
       if (selected) selectionHelper.setFromObject(selectionTarget());
@@ -5655,7 +5744,7 @@
       movedLastFrame = movingModels;
       fitDirectionalShadows();
 
-      controls.update();
+      if (!fileCamera) controls.update();
       if (env.showBackground) updateDome();
 
       if (pt.enabled && pt.tracer) {
