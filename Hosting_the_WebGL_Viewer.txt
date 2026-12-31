@@ -93,7 +93,9 @@ Capture in normal mode (desktop rows, or Motion on a phone)
   When the models settle, preview the resulting Physics recording.
 - Choose a frame rate and export PNG frames, MP4 video or both. The browser must support
   H.264 encoding for MP4. Only PNG frames support transparency.
-- Scene GLB saves the visible embedded GLB models, every saved camera and the motion in one file.
+- Scene GLB combines visible self-contained GLBs and USDZ scans with your cameras and motion.
+  The browser converts the USDZ models one at a time when you choose Export scene.
+  It keeps existing Draco-compressed GLB geometry. It does not apply Draco to new geometry.
 
 Path-traced mode (M)
 
@@ -366,6 +368,7 @@ three.js add-ons used (same repository and licence as three.js, folder examples/
 
 - OrbitControls, TransformControls (camera and move / rotate gizmo)
 - GLTFLoader, DRACOLoader, KTX2Loader, USDLoader, HDRLoader, EXRLoader, IESLoader (importing)
+- GLTFExporter (converting USD models for Scene GLB)
 - Reflector (ground reflections in the normal view)
 - BufferGeometryUtils (mergeGeometries, for the sun light's arrow)
 - RectAreaLightUniformsLib (area lights in the normal view)
