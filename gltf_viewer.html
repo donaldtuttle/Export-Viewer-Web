@@ -346,6 +346,16 @@
     #scenePanel button.add.examples {background:#224941;color:#a3eedc;border-color:#478574;border-radius:7px;padding:4px 10px;font-weight:600}
     #exampleDialog {box-sizing:border-box;width:min(360px,92vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #ffffff26;border-radius:18px;background:#171c21;color:#f2f5f7;padding:12px 16px 16px;font-size:14px}
     #exampleDialog::backdrop {background:#05090db3}
+    #motionMount .row {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:8px 0 14px}
+    #motionMount .row[hidden],#motionMount .name {display:none}
+    #motionMount :is(select,button,input) {box-sizing:border-box;width:100%;min-height:46px;margin:0;grid-column:span 3}
+    #motionMount :is(select,input) {font:inherit;font-size:16px;color:#f3f5f7;background:var(--raised);border:1px solid #69717d;border-radius:10px;padding:6px 10px}
+    #motionMount button {display:flex;align-items:center;justify-content:center;background:var(--raised);color:#f3f5f7;border:0;border-radius:10px}
+    #motionMount label {display:flex;align-items:center;gap:7px;font-size:13px;grid-column:span 3}
+    #motionMount label input {flex:1;min-width:0}
+    #motionMount [data-fps] {grid-column:span 1}
+    #motionMount [data-fps].current {outline:2px solid var(--mint);outline-offset:-2px}
+    #motionMount :disabled {opacity:.45}
     #exampleDialog header {display:flex;align-items:center;justify-content:space-between}
     #exampleDialog h2 {margin:0;font-size:18px}
     #exampleDialog p {margin:3px 0 14px;color:#bbc8d1;line-height:1.4;font-size:13px}
@@ -441,6 +451,7 @@
         <option value="turntable">Turntable</option>
         <option value="orbit">Camera orbit</option>
         <option value="physics">Physics recording</option>
+        <option value="still">No motion</option>
       </select>
       <label title="Length of one turn. Clips and recordings set their own length"><input id="motionSeconds" type="number" min="1" max="120" step="0.5" value="4"> seconds</label>
       <button type="button" class="preset" id="motionPreview" title="Play the motion in a loop. Click the scene or press any key to stop">Preview</button>
@@ -452,11 +463,11 @@
       <button type="button" class="preset" data-fps="30">30</button>
       <button type="button" class="preset" data-fps="60">60</button>
       <label title="Frames saved for each second"><input id="animFps" type="number" min="1" max="120" step="1" value="15"> fps</label>
-      <select id="animFormat" aria-label="Animation format" title="Transparent PNG backgrounds apply to the frames. MP4 always shows the normal view">
+      <select id="animFormat" aria-label="Animation format" title="Transparent PNG backgrounds apply to the frames. MP4 always shows the normal view. Scene GLB holds the visible models, every saved camera and the motion">
         <option value="png">PNG frames</option>
         <option value="mp4">MP4 video</option>
         <option value="both">PNG frames + MP4</option>
-        <option value="glb">Animated GLB</option>
+        <option value="glb">Scene GLB</option>
       </select>
       <button type="button" class="preset" id="saveAnim" title="Save the motion shown above">Export animation</button>
     </div>
@@ -1084,6 +1095,7 @@
         .setAngularDamping(CONFIG.angularDamping)
         .setCcdEnabled(true);
       const body = physics.world.createRigidBody(bodyDesc);
+      entry.lastStep = null;
       entry.settling = false;   // fresh body: normal damping (see settleAssist)
       entry.slowTime = 0;
       entry.reversals = 0;
@@ -1135,6 +1147,7 @@
 
     function syncBodyToModel(entry) {
       if (!entry.body) return;
+      entry.lastStep = null;   // a jump, not a movement to smooth
       const p = entry.root.position;
       const q = entry.root.quaternion;
       entry.body.setTranslation({ x: p.x, y: p.y, z: p.z }, true);
@@ -1148,6 +1161,7 @@
 
       physics.accumulator += Math.min(dt, 0.1);
       while (physics.accumulator >= physics.step) {
+        models.forEach(m => { if (m.body) m.lastStep = { p: m.body.translation(), r: m.body.rotation() }; });
         physics.world.step();
         physics.accumulator -= physics.step;
         settleAssist(physics.step);
@@ -1160,6 +1174,13 @@
         const r = entry.body.rotation();
         entry.root.position.set(t.x, t.y, t.z);
         entry.root.quaternion.set(r.x, r.y, r.z, r.w);
+        // Screens rarely refresh in time with the fixed steps. Drawing between the last two avoids judder.
+        const last = entry.lastStep;
+        if (last && !entry.body.isSleeping()) {
+          const blend = physics.accumulator / physics.step;
+          entry.root.position.lerpVectors(last.p, t, blend);
+          entry.root.quaternion.slerpQuaternions(new THREE.Quaternion().copy(last.r), new THREE.Quaternion().copy(r), blend);
+        }
 
         // Safety net if something slips off the edge of the world
         if (t.y < -50) {
@@ -1418,6 +1439,9 @@
         if (child.distance > 0) child.distance *= distanceScale;
       });
 
+      const cameras = [];
+      inner.traverse(child => { if (child.isPerspectiveCamera) cameras.push(child); });
+
       const root = new THREE.Group();
       root.name = name;
       root.add(inner);
@@ -1432,15 +1456,17 @@
         halfExtents,
         fileOffset: center.clone(),
         example: !!source.example,
-        held: source.held || !physics.autoDrop,
+        // Gravity must not tip a model while its own clip plays, or move a scene saved with its cameras.
+        held: source.held || !physics.autoDrop || clips.length > 0 || !!inner.userData.arranged,
         freeHeight: false,
         radius: halfExtents.length(),
         body: null,
         boxHelper: null,
         clips: clips || [],
+        cameras,
         clipIndex: -1,        // -1 = all clips together
         mixer: null,
-        file: source.file,    // the original File or URL, for the animated GLB export
+        file: source.file,    // the original File or URL, for the scene GLB export
         glass: glassRecords   // KeyShot glass whose colour depends on the glass reading (I)
       };
 
@@ -1556,6 +1582,7 @@
     function removeModel(entry) {
       if (!entry) return;
       if (selected === entry) deselect();
+      if (entry.cameras.includes(fileCamera?.cam)) clearActiveCamera();
       if (entry.mixer) entry.mixer.stopAllAction();
       if (entry.body && physics.world) physics.world.removeRigidBody(entry.body);
       scene.remove(entry.root);
@@ -3125,7 +3152,7 @@
       showMessage(!pt.enabled
         ? 'Normal (raster) mode'
         : waitingForAnimation
-          ? (touchMode ? 'Pause playback in Scene to start path tracing' : 'Path-traced mode waits while animations play — press Space to pause them')
+          ? (touchMode ? 'Pause playback in Motion to start path tracing' : 'Path-traced mode waits while animations play — press Space to pause them')
           : 'Path-traced mode — the image refines while the camera is still', { ms: waitingForAnimation ? 6000 : 3500 });
       updateStatus();
     }
@@ -3606,8 +3633,10 @@
           clearActiveCamera();
           frameEntries(models.filter(m => m.root.visible));
         }
+        const moving = models.slice(previousCount).flatMap(m => m.cameras.map(cam => [m, cam])).find(pair => cameraMoves(...pair));
+        if (moving) viewFileCamera(...moving);
         if (errors.length) showMessage(errors.join('  |  '), { error: true, ms: 8000 });
-        else showMessage(`Imported ${modelRecords.length} model${modelRecords.length > 1 ? 's' : ''}`);
+        else if (!moving) showMessage(`Imported ${modelRecords.length} model${modelRecords.length > 1 ? 's' : ''}`);
       } finally {
         importing--;
       }
@@ -3866,7 +3895,7 @@
     // Camera framing
     // =====================================================================
     function frameEntries(list, box = new THREE.Box3()) {
-      followDemo = false;
+      clearActiveCamera();
       list.forEach(m => box.expandByObject(m.kind === 'light' ? m.proxy : m.root));
       if (box.isEmpty()) return;
 
@@ -4051,6 +4080,14 @@
 
       treeHead('Cameras', treeButton('+ Save view', 'Save the current view as a camera', saveCamera, 'add'));
       if (!savedCameras.length) treeNote('No saved cameras yet');
+      models.filter(m => m.cameras.length).forEach((entry) => {
+        treeNote(`From ${entry.name}`);
+        entry.cameras.forEach((cam, i) => treeItem({
+          label: fileCameraName(cam, i), title: 'View through this camera', isSelected: fileCamera?.cam === cam,
+          onClick: () => viewFileCamera(entry, cam)
+        }));
+      });
+      if (savedCameras.length && models.some(m => m.cameras.length)) treeNote('Saved in this browser');
       savedCameras.forEach((cam) => {
         const row = treeItem({
           label: cam.name, title: cam.look ? cam.name + ' · Recall camera and ' + cam.look.name : cam.name + ' · Recall camera',
@@ -4425,7 +4462,7 @@
     document.getElementById('saveShot').addEventListener('click',saveScreenshot);
 
     // =====================================================================
-    // Export animation: numbered PNGs, MP4 or an animated GLB
+    // Export animation: numbered PNGs, MP4 or a scene GLB
     // =====================================================================
     const motionUI = Object.fromEntries(['animRow', 'exportRow', 'motionKind', 'motionSeconds', 'motionPreview', 'recordPhysics',
       'animFps', 'animFormat', 'saveAnim'].map(id => [id, document.getElementById(id)]));
@@ -4445,6 +4482,7 @@
 
     function motionSeconds(kind) {
       if (kind === 'clips') return Math.max(0, ...animatedModels().flatMap(m => playedClips(m).map(clip => clip.duration)));
+      if (kind === 'still') return 0;
       if (kind === 'physics') return recording ? (recording.count - 1) * physics.step : 0;
       return motion.length;
     }
@@ -4453,6 +4491,7 @@
       followDemo = false;
       recorder = null;
       motion.kind = motionUI.motionKind.value;
+      if (motion.kind !== 'clips') clearActiveCamera();   // a camera inside a turning model would turn along
       motion.seconds = motionSeconds(motion.kind);
       motion.base = {
         center: sceneBounds().center, camera: camera.position.clone(), target: controls.target.clone(),
@@ -4483,6 +4522,7 @@
           m.root.quaternion.fromArray(poses, i * POSE + 3).slerp(new THREE.Quaternion().fromArray(poses, next * POSE + 3), at - i);
         }
       }
+      if (fileCamera) followFileCamera();
       groundFrame.dirty = true;
     }
 
@@ -4514,7 +4554,7 @@
     }
 
     function motionReady() {
-      if (pt.enabled || pt.loading) { showMessage('Animation needs normal mode. Press M to leave path tracing.'); return false; }
+      if (pt.enabled || pt.loading) { showMessage('Animation needs normal mode. ' + (touchMode ? 'Turn off path tracing in Render.' : 'Press M to leave path tracing.')); return false; }
       if (graphicsLost || importing || loadingDemo || !env.equirect || dragEntry || physicsBusy()) {
         showMessage('Wait for the scene to finish loading and settle, then try again.'); return false;
       }
@@ -4556,7 +4596,7 @@
       if (physics.state !== 'ready') { showMessage(`Physics is ${physics.state}`); return; }
       if (!physics.enabled) { showMessage('Physics is paused. Press P to turn it on, then record.'); return; }
       recorder = { count: 0, tracks: new Map() };
-      showMessage('Recording. Select a model, then press D to drop it or Shift+D to tumble it. It stops when everything settles.', { ms: 9000 });
+      showMessage('Recording. ' + (touchMode ? 'Tap Drop or Tumble.' : 'Select a model, then press D to drop it or Shift+D to tumble it.') + ' It stops when everything settles.', { ms: 9000 });
       updateStatus();
     }
 
@@ -4577,7 +4617,7 @@
       recording = { tracks, count: Math.min(count, last + 1 + Math.round(0.5 / physics.step)) };
       motionUI.motionKind.value = 'physics';
       updateStatus();
-      showMessage(`Recorded ${motionSeconds('physics').toFixed(1)} s. Preview or export it from the Animation row.`, { ms: 6000 });
+      showMessage(`Recorded ${motionSeconds('physics').toFixed(1)} s. Preview or export it ${touchMode ? 'here' : 'from the Animation row'}.`, { ms: 6000 });
     }
 
     const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -4626,19 +4666,21 @@
       const allow = (select, value, on) => { select.querySelector(`[value=${value}]`).disabled = !on; };
       allow(ui.motionKind, 'clips', clips);
       allow(ui.motionKind, 'physics', !!recording);
+      allow(ui.motionKind, 'still', !clips);   // models with clips always keep them
       if (clips && !motion.hadClips) ui.motionKind.value = 'clips';
       motion.hadClips = clips;
       if (ui.motionKind.selectedOptions[0].disabled) ui.motionKind.value = clips ? 'clips' : 'turntable';
-      const kind = ui.motionKind.value, fixed = kind === 'clips' || kind === 'physics';
-      allow(ui.animFormat, 'glb', kind === 'turntable' || kind === 'physics');
-      if (ui.animFormat.selectedOptions[0].disabled) ui.animFormat.value = 'png';
+      const kind = ui.motionKind.value, still = kind === 'still', fixed = still || kind === 'clips' || kind === 'physics';
+      ['png', 'mp4', 'both'].forEach(format => allow(ui.animFormat, format, !still));
+      if (still) ui.animFormat.value = 'glb';
       ui.motionSeconds.disabled = fixed;
       if (document.activeElement !== ui.motionSeconds) ui.motionSeconds.value = +motionSeconds(kind).toFixed(2);
       ui.animRow.hidden = ui.exportRow.hidden = !animExport && !models.length;
       ui.motionPreview.textContent = motion.playing ? 'Stop preview' : 'Preview';
       ui.recordPhysics.textContent = recorder ? 'Stop recording' : 'Record physics';
-      ui.saveAnim.textContent = animExport ? 'Cancel export' : 'Export animation';
+      ui.saveAnim.textContent = animExport ? 'Cancel export' : ui.animFormat.value === 'glb' ? 'Export scene' : 'Export animation';
       [ui.motionKind, ui.motionPreview, ui.recordPhysics, ui.animFormat].forEach(el => { el.disabled = !!animExport; });
+      if (still) ui.motionPreview.disabled = true;
       fpsPresets.forEach(b => b.classList.toggle('current', b.dataset.fps === ui.animFps.value));
     }
 
@@ -4674,64 +4716,216 @@
       };
     }
 
-    // Adds the motion to a copy of the original file, so its materials, textures and clips stay as exported.
-    function animateGLB(buffer, m, name, times, poses) {
+    // =====================================================================
+    // Scene GLB: visible models, saved cameras and the current motion
+    // =====================================================================
+    // Each source file is copied as it is, so materials, textures and clips stay as exported.
+    function readGLB(buffer, name) {
       const head = new DataView(buffer);
-      if (buffer.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) throw new Error(`${m.name} is not a GLB. Export frames or video instead`);
-      const jsonSize = head.getUint32(12, true), at = 20 + jsonSize;
-      const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonSize)));
-      if (buffer.byteLength < at + 8 || !doc.buffers?.length || doc.buffers[0].uri) throw new Error(`${m.name} keeps its data in other files. Export frames or video instead`);
-      // Reparenting a root shared by two scenes would invalidate the other scene.
-      const shown = doc.scenes?.[doc.scene ?? 0];
-      if (!shown?.nodes?.length) throw new Error(`${m.name} has no active scene with geometry`);
-      const roots = new Set(shown.nodes);
-      if (doc.scenes.some(scene => scene !== shown && scene.nodes?.some(i => roots.has(i)))) {
-        throw new Error(`${m.name} shares root nodes across scenes. Export a single scene first or save frames or video`);
+      if (buffer.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) throw new Error(`${name} is not a GLB. Hide it, or export frames or video instead`);
+      const at = 20 + head.getUint32(12, true);
+      const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, at - 20)));
+      const linked = [...(doc.buffers ?? []), ...(doc.images ?? [])].some(item => item.uri && !item.uri.startsWith('data:'));
+      if (linked || buffer.byteLength < at + 8 || !doc.buffers?.length || doc.buffers[0].uri) {
+        throw new Error(`${name} keeps its data in other files. Hide it, or export frames or video instead`);
       }
-      const source = new Uint8Array(buffer, at + 8, head.getUint32(at, true));
-      const start = Math.ceil(source.length / 4) * 4, count = times.length;
-      const keys = new Float32Array([...times, ...poses.flatMap(p => p.slice(0, 3)), ...poses.flatMap(p => p.slice(3))]);
-      const bin = new Uint8Array(start + keys.byteLength);
-      bin.set(source);
-      bin.set(new Uint8Array(keys.buffer), start);
-      doc.buffers[0].byteLength = bin.length;
-
-      const add = (list, item) => (doc[list] ??= []).push(item) - 1;
-      const bufferView = add('bufferViews', { buffer: 0, byteOffset: start, byteLength: keys.byteLength });
-      const track = (type, offset, extra) => add('accessors', { bufferView, byteOffset: offset * 4, componentType: 5126, count, type, ...extra });
-      const input = track('SCALAR', 0, { min: [keys[0]], max: [keys[count - 1]] });
-      const samplers = [track('VEC3', count), track('VEC4', count * 4)].map(output => ({ input, output, interpolation: 'LINEAR' }));
-      // The first node places the file as the viewer does. The second carries the motion and
-      // rests at its last pose, so a dropped model still imports on the floor.
-      const rest = poses[count - 1];
-      const placed = add('nodes', { name: 'Placement', children: shown.nodes, translation: m.inner.position.toArray(),
-        rotation: m.inner.quaternion.toArray(), scale: m.inner.scale.toArray() });
-      const node = add('nodes', { name, children: [placed], translation: rest.slice(0, 3), rotation: rest.slice(3) });
-      shown.nodes = [node];
-      add('animations', { name, samplers, channels: ['translation', 'rotation'].map((path, sampler) => ({ sampler, target: { node, path } })) });
-
-      const json = new TextEncoder().encode(JSON.stringify(doc)), pad = -json.length & 3;
-      const chunk = (size, type) => Uint32Array.of(size, type);
-      return new Blob([Uint32Array.of(0x46546c67, 2, 28 + json.length + pad + bin.length), chunk(json.length + pad, 0x4e4f534a),
-        json, ' '.repeat(pad), chunk(bin.length, 0x004e4942), bin], { type: 'model/gltf-binary' });
+      if (!doc.scenes?.[doc.scene ?? 0]?.nodes?.length) throw new Error(`${name} has no active scene with geometry`);
+      return { doc, bin: new Uint8Array(buffer, at + 8, head.getUint32(at, true)) };
     }
 
-    async function exportGLB(times, name, stem) {
-      const list = models.filter(m => m.root.visible), files = [];
+    // The viewer resizes models. Glass depth and light falloff are world distances, so they follow.
+    function scaleGLB(doc, scale) {
+      for (const material of doc.materials ?? []) {
+        const volume = material.extensions?.KHR_materials_volume;
+        if (volume?.attenuationDistance) volume.attenuationDistance *= scale;
+      }
+      for (const light of doc.extensions?.KHR_lights_punctual?.lights ?? []) {
+        if (light.type === 'directional') continue;
+        light.intensity = (light.intensity ?? 1) * scale * scale;
+        if (light.range) light.range *= scale;
+      }
+    }
+
+    // glTF links its parts by position in a list, so a second file has to be renumbered.
+    // Only extensions whose links are handled below can be merged.
+    const GLTF_LISTS = ['accessors', 'bufferViews', 'cameras', 'images', 'materials', 'meshes', 'nodes', 'samplers', 'skins', 'textures'];
+    const GLTF_EXTRAS = { KHR_lights_punctual: 'lights', KHR_materials_variants: 'variants' };
+    const MERGEABLE = /^(KHR_(materials_\w+|texture_\w+|lights_punctual|mesh_quantization|draco_mesh_compression|meshopt_compression|animation_pointer|node_visibility)|EXT_(texture_(webp|avif)|meshopt_compression|mesh_gpu_instancing))$/;
+
+    function renumberGLB(doc, shift, bufferStart) {
+      const move = (item, key, list) => { if (Number.isInteger(item?.[key])) item[key] += shift[list]; };
+      const moveAll = (item, list) => { for (const key in item) item[key] += shift[list]; };
+      const textures = item => {
+        for (const [key, value] of Object.entries(item)) {
+          if (!value || typeof value !== 'object') continue;
+          if (/texture$/i.test(key)) move(value, 'index', 'textures');
+          textures(value);
+        }
+      };
+      for (const node of doc.nodes ?? []) {
+        move(node, 'mesh', 'meshes'); move(node, 'camera', 'cameras'); move(node, 'skin', 'skins'); moveAll(node.children, 'nodes');
+        move(node.extensions?.KHR_lights_punctual, 'light', 'lights');
+        moveAll(node.extensions?.EXT_mesh_gpu_instancing?.attributes, 'accessors');
+      }
+      for (const part of (doc.meshes ?? []).flatMap(mesh => mesh.primitives)) {
+        moveAll(part.attributes, 'accessors'); part.targets?.forEach(target => moveAll(target, 'accessors'));
+        move(part, 'indices', 'accessors'); move(part, 'material', 'materials');
+        move(part.extensions?.KHR_draco_mesh_compression, 'bufferView', 'bufferViews');
+        part.extensions?.KHR_materials_variants?.mappings.forEach(map => { move(map, 'material', 'materials'); moveAll(map.variants, 'variants'); });
+      }
+      for (const skin of doc.skins ?? []) { moveAll(skin.joints, 'nodes'); move(skin, 'skeleton', 'nodes'); move(skin, 'inverseBindMatrices', 'accessors'); }
+      for (const item of doc.accessors ?? []) [item, item.sparse?.indices, item.sparse?.values].forEach(part => move(part, 'bufferView', 'bufferViews'));
+      for (const view of doc.bufferViews ?? []) {
+        for (const part of [view, view.extensions?.EXT_meshopt_compression, view.extensions?.KHR_meshopt_compression]) {
+          if (part?.buffer === 0) part.byteOffset = (part.byteOffset ?? 0) + bufferStart;
+          else move(part, 'buffer', 'buffers');
+        }
+      }
+      doc.images?.forEach(image => move(image, 'bufferView', 'bufferViews'));
+      for (const texture of doc.textures ?? []) {
+        move(texture, 'sampler', 'samplers');
+        [texture, ...Object.values(texture.extensions ?? {})].forEach(part => move(part, 'source', 'images'));
+      }
+      doc.materials?.forEach(textures);
+      for (const clip of doc.animations ?? []) {
+        clip.samplers.forEach(sampler => { move(sampler, 'input', 'accessors'); move(sampler, 'output', 'accessors'); });
+        for (const { target } of clip.channels) {
+          move(target, 'node', 'nodes');
+          const link = target.extensions?.KHR_animation_pointer;
+          if (link) link.pointer = link.pointer.replace(/^(\/(?:extensions\/KHR_lights_punctual\/)?(\w+)\/)(\d+)/, (all, path, list, i) => path + (Number(i) + (shift[list] ?? 0)));
+        }
+      }
+    }
+
+    // out: { doc, parts, size }. The parts become the binary chunk, each starting on a 4-byte boundary.
+    function packGLB(out, bytes) {
+      const start = out.size, pad = -bytes.byteLength & 3;
+      out.parts.push(bytes, new Uint8Array(pad));
+      out.size += bytes.byteLength + pad;
+      return start;
+    }
+
+    // Adds a file and returns its top nodes. The first file keeps its own numbering.
+    // Only the scene on screen is kept, so roots shared with another scene stay valid.
+    function mergeGLB(out, { doc, bin }, name) {
+      const start = packGLB(out, bin), shown = doc.scenes[doc.scene ?? 0];
+      if (!out.doc) {
+        out.doc = { ...doc, scene: 0, scenes: [{ ...shown, nodes: [], extras: { ...shown.extras, arranged: true } }] };
+        return shown.nodes;
+      }
+      const unknown = (doc.extensionsUsed ?? []).find(extension => !MERGEABLE.test(extension));
+      if (unknown) throw new Error(`${name} uses ${unknown}, which cannot be combined with other models. Hide the other models to export it alone`);
+      const to = out.doc, shift = { buffers: to.buffers.length - 1 };
+      GLTF_LISTS.forEach(list => { shift[list] = to[list]?.length ?? 0; });
+      for (const [extension, list] of Object.entries(GLTF_EXTRAS)) shift[list] = to.extensions?.[extension]?.[list].length ?? 0;
+      renumberGLB(doc, shift, start);
+      to.buffers.push(...doc.buffers.slice(1));
+      for (const list of [...GLTF_LISTS, 'animations']) if (doc[list]) to[list] = [...(to[list] ?? []), ...doc[list]];
+      for (const [extension, list] of Object.entries(GLTF_EXTRAS)) {
+        const more = doc.extensions?.[extension]?.[list];
+        if (more) to.extensions = { ...to.extensions, [extension]: { [list]: [...(to.extensions?.[extension]?.[list] ?? []), ...more] } };
+      }
+      for (const key of ['extensionsUsed', 'extensionsRequired']) if (doc[key]) to[key] = [...new Set([...(to[key] ?? []), ...doc[key]])];
+      return shown.nodes.map(node => node + shift.nodes);
+    }
+
+    // Takes the cameras out of a model that is about to turn or fall, so they stay where they are and show it move.
+    // Returns the remaining top nodes. Each group of cameras keeps its place through a parent of its own.
+    function releaseCameras(doc, nodes, world, groups) {
+      const clipped = new Set((doc.animations ?? []).flatMap(clip => clip.channels.map(channel => channel.target.node)));
+      const isCamera = i => doc.nodes[i].camera !== undefined && doc.nodes[i].mesh === undefined && !doc.nodes[i].children;
+      const visit = (list, at) => {
+        const cameras = list.filter(isCamera), others = list.filter(i => !isCamera(i));
+        if (cameras.length) groups.push({ cameras, at });
+        for (const node of others.filter(i => !clipped.has(i)).map(i => doc.nodes[i])) {
+          if (!node.children) continue;
+          const local = node.matrix ? new THREE.Matrix4().fromArray(node.matrix) : new THREE.Matrix4().compose(
+            new THREE.Vector3(...(node.translation ?? [0, 0, 0])), new THREE.Quaternion(...(node.rotation ?? [0, 0, 0, 1])), new THREE.Vector3(...(node.scale ?? [1, 1, 1])));
+          const kept = visit(node.children, at.clone().multiply(local));
+          if (kept.length) node.children = kept; else delete node.children;
+        }
+        return others;
+      };
+      return visit(nodes, world);
+    }
+
+    async function exportScene(kind, times) {
+      const list = models.filter(m => m.root.visible);
+      if (!list.length) throw new Error('Every model is hidden');
       if (list.some(m => !m.file)) throw new Error('A model has no GLB file. Export frames or video instead');
-      const poses = new Map(list.map(m => [m, []]));
+      const views = [{ name: 'Current view', ...cameraState() }, ...savedCameras];
+      const pose = o => [...o.position.toArray(), ...o.quaternion.toArray()];
+      // Models rest where they are, except that a recorded drop rests at its end, on the floor.
+      const rest = new Map([...list.map(m => m.root), camera].map(o => [o, pose(o)]));
+      list.forEach(m => m.inner.updateWorldMatrix(true, false));
+      const placements = new Map(list.map(m => [m, m.inner.matrixWorld.clone()]));
+      const tracks = new Map((kind === 'orbit' ? [camera] : times.length ? list.map(m => m.root) : []).map(o => [o, []]));
       times.forEach(t => {
         poseMotion(t);
-        list.forEach(m => poses.get(m).push([...m.root.position.toArray(), ...m.root.quaternion.toArray()]));
+        tracks.forEach((poses, o) => {
+          const now = pose(o), last = poses.at(-1);
+          // Both signs mean the same rotation. Matching neighbors keeps simple importers from spinning back.
+          if (last && now[3] * last[3] + now[4] * last[4] + now[5] * last[5] + now[6] * last[6] < 0) for (let i = 3; i < POSE; i++) now[i] *= -1;
+          poses.push(now);
+        });
       });
+      if (kind === 'physics') tracks.forEach((poses, o) => rest.set(o, poses.at(-1)));
+
+      const out = { doc: null, parts: [], size: 0 }, node = new Map(), top = [];
+      const add = (key, item) => (out.doc[key] ??= []).push(item) - 1;
+      const place = values => ({ translation: values.slice(0, 3), rotation: values.slice(3) });
       for (const m of list) {
-        const source = await (typeof m.file === 'string' ? await fetch(m.file) : m.file).arrayBuffer();
-        const label = m.name.replace(/\.[^.]+$/, '');
-        files.push({ name: `${list.length > 1 ? files.length + 1 + '_' : ''}${label}_${stem}.glb`, blob: animateGLB(source, m, name, times, poses.get(m)) });
+        const source = readGLB(await (typeof m.file === 'string' ? await fetch(m.file) : m.file).arrayBuffer(), m.name);
+        scaleGLB(source.doc, m.inner.scale.x);
+        const groups = [];
+        let children = mergeGLB(out, source, m.name);
+        if (tracks.has(m.root)) children = releaseCameras(out.doc, children, placements.get(m), groups);
+        // The inner node holds the viewer's size and centering, the outer one its place and motion.
+        const placed = add('nodes', { name: 'Placement', children, ...place(pose(m.inner)), scale: m.inner.scale.toArray() });
+        node.set(m.root, add('nodes', { name: m.name.replace(/\.[^.]+$/, ''), children: [placed], ...place(rest.get(m.root)) }));
+        top.push(node.get(m.root));
+        for (const { cameras, at } of groups) {
+          const [p, q, s] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
+          at.decompose(p, q, s);
+          top.push(add('nodes', { name: 'Cameras', children: cameras, ...place([...p.toArray(), ...q.toArray()]), scale: s.toArray() }));
+        }
       }
-      if (files.length === 1) saveBlob(files[0].blob, files[0].name);
-      else saveBlob(await zipFiles(files), `${list[0].name.replace(/\.[^.]+$/, '')}_${stem}_GLB.zip`);
-      return `Saved ${files.length === 1 ? files[0].name : files.length + ' animated GLB files in one ZIP'}`;
+      views.forEach((view, i) => {
+        const lens = new THREE.PerspectiveCamera();
+        lens.position.fromArray(view.position);
+        lens.lookAt(new THREE.Vector3().fromArray(view.target));
+        const item = add('cameras', { name: view.name, type: 'perspective', perspective: {
+          yfov: THREE.MathUtils.degToRad(view.fov), znear: view.near, zfar: view.far, ...(view.aspect > 0 && { aspectRatio: view.aspect }) } });
+        const at = add('nodes', { name: view.name, camera: item, ...place(i ? pose(lens) : rest.get(camera)) });
+        if (!i) node.set(camera, at);
+        top.push(at);
+      });
+      out.doc.scenes[0].nodes = top;
+
+      if (tracks.size) {
+        const count = times.length, clip = { name: motionUI.motionKind.selectedOptions[0].text, samplers: [], channels: [] };
+        const track = (type, rows, extra) => {
+          const data = new Float32Array(rows.flat());
+          const bufferView = add('bufferViews', { buffer: 0, byteOffset: packGLB(out, new Uint8Array(data.buffer)), byteLength: data.byteLength });
+          return add('accessors', { bufferView, componentType: 5126, count, type, ...extra });
+        };
+        const input = track('SCALAR', times, { min: [Math.fround(times[0])], max: [Math.fround(times.at(-1))] });
+        tracks.forEach((poses, o) => {
+          for (const [path, type, from, to] of [['translation', 'VEC3', 0, 3], ['rotation', 'VEC4', 3, POSE]]) {
+            const sampler = clip.samplers.push({ input, output: track(type, poses.map(p => p.slice(from, to))), interpolation: 'LINEAR' }) - 1;
+            clip.channels.push({ sampler, target: { node: node.get(o), path } });
+          }
+        });
+        add('animations', clip);
+      }
+
+      out.doc.buffers[0].byteLength = out.size;
+      const json = new TextEncoder().encode(JSON.stringify(out.doc)), pad = -json.length & 3;
+      const file = new Blob([Uint32Array.of(0x46546c67, 2, 28 + json.length + pad + out.size, json.length + pad, 0x4e4f534a),
+        json, ' '.repeat(pad), Uint32Array.of(out.size, 0x004e4942), ...out.parts], { type: 'model/gltf-binary' });
+      saveBlob(file, `${list[0].name.replace(/\.[^.]+$/, '')}${tracks.size ? '_' + kind : ''}_scene.glb`);
+      const several = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+      return `Saved a scene GLB with ${several(list.length, 'model')} and ${several(views.length, 'camera')}`;
     }
 
     // Draws exact times, so a slow computer still saves every frame. A loop's last key
@@ -4749,15 +4943,16 @@
       beginMotion();
       syncAnimationExport();
       try {
-        const { kind, seconds, base } = motion, stem = kind;
+        const { kind, seconds, base } = motion;
         const steps = Math.floor(seconds * fps + 1e-6);
         const label = models.find(m => m.root.visible && (kind !== 'clips' || m.mixer))?.name ?? models[0].name;
-        const name = `${label.replace(/\.[^.]+$/, '')}_${stem}_${fps}fps`;
+        const name = `${label.replace(/\.[^.]+$/, '')}_${kind}_${fps}fps`;
         if (format === 'glb') {
           // Slow key rates would let a player take the short way round, so keep at least 15.
-          const rate = Math.max(15, fps), times = Array.from({ length: Math.floor(seconds * rate + 1e-6) + 1 }, (_, i) => i / rate);
-          if (kind === 'turntable' && seconds - times.at(-1) > 1e-6) times.push(seconds);
-          showMessage(await exportGLB(times, kind === 'physics' ? 'Physics' : 'Turntable', stem));
+          const rate = Math.max(15, fps), loops = kind === 'turntable' || kind === 'orbit';
+          const times = loops || kind === 'physics' ? Array.from({ length: Math.floor(seconds * rate + 1e-6) + 1 }, (_, i) => i / rate) : [];
+          if (loops && seconds - times.at(-1) > 1e-6) times.push(seconds);
+          showMessage(await exportScene(kind, times), { ms: 5000 });
           return;
         }
         const count = kind === 'physics' ? steps + 1 : Math.max(1, Math.round(seconds * fps));
@@ -4784,7 +4979,7 @@
         showMessage(`Saved ${count} frames at ${fps} fps`);
       } catch (error) {
         console.warn('Animation export failed', error);
-        showMessage('Could not export the animation. ' + error.message.replace(/\.+$/, '') + '.', { error: true, ms: 7000 });
+        showMessage(`Could not export the ${format === 'glb' ? 'scene' : 'animation'}. ` + error.message.replace(/\.+$/, '') + '.', { error: true, ms: 7000 });
       } finally {
         video?.cancel().catch(() => {});
         endMotion();
@@ -4809,7 +5004,7 @@
       if (recorder) stopRecording(); else startRecording();
     });
     motionUI.motionKind.addEventListener('change', () => { stopPreview(); motionUI.motionKind.blur(); syncAnimationExport(); });
-    motionUI.animFormat.addEventListener('change', () => motionUI.animFormat.blur());   // keys stay with the viewer
+    motionUI.animFormat.addEventListener('change', () => { motionUI.animFormat.blur(); syncAnimationExport(); });   // keys stay with the viewer
     motionUI.motionSeconds.addEventListener('input', () => { motion.length = Math.min(120, Math.max(1, Number(motionUI.motionSeconds.value) || 4)); });
     motionUI.motionSeconds.addEventListener('change', () => { stopPreview(); motionUI.motionSeconds.value = motion.length; });
     motionUI.animFps.addEventListener('input', syncAnimationExport);
@@ -4860,6 +5055,7 @@
 
     function applyCamera(cam) {
       followDemo = false;
+      fileCamera = null;
       // Let any leftover orbit glide finish first, so it doesn't carry the saved view off
       controls.enableDamping = false;
       controls.update();
@@ -4879,6 +5075,54 @@
       phoneUI?.sync();
       if (cam.look) return restoreShot(cam);
       showMessage(cam.name);
+    }
+
+    // ----- Cameras inside a GLB. The view follows the active one, also while its clip plays -----
+    let fileCamera = null;   // { cam, reach }, reach is how far ahead the orbit center sits
+    const fileCameraName = (cam, i) => cam.userData.name || cam.name || `File camera ${i + 1}`;
+
+    function viewFileCamera(entry, cam) {
+      clearActiveCamera();
+      controls.enableDamping = false;   // drop any leftover orbit glide
+      controls.update();
+      controls.enableDamping = true;
+      fileCamera = { cam, reach: 1 };
+      followFileCamera();
+      const { center, radius } = sceneBounds();
+      fileCamera.reach = Math.max(center.sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())), radius * 0.1);
+      followFileCamera();
+      markPT('camera');
+      refreshSceneTree();
+      phoneUI?.sync();
+      showMessage(`${fileCameraName(cam, entry.cameras.indexOf(cam))} · Drag to take over`);
+    }
+
+    function followFileCamera() {
+      const { cam, reach } = fileCamera, size = new THREE.Vector3();
+      cam.updateWorldMatrix(true, false);
+      cam.matrixWorld.decompose(camera.position, camera.quaternion, size);
+      controls.target.set(0, 0, -reach).applyQuaternion(camera.quaternion).add(camera.position);
+      // On a narrow screen, widen the lens so the middle of the picture stays in view.
+      const fit = Math.max(1, Math.min(1, cam.aspect) / Math.min(1, camera.aspect));
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * fit));
+      fovSettings.current = THREE.MathUtils.clamp(Math.round(camera.fov), fovSettings.min, fovSettings.max);
+      camera.near = THREE.MathUtils.clamp(cam.near * size.x, reach / 1000, 0.1);
+      camera.far = Math.max(100, reach * 50);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+    }
+
+    // True when a clip moves the camera itself. A camera carried by a moving model does not count,
+    // because the model would look still through it.
+    function cameraMoves(entry, cam) {
+      const names = new Set(entry.clips.flatMap(clip => clip.tracks.map(t => THREE.PropertyBinding.parseTrackName(t.name).nodeName)));
+      for (let node = cam; node && node !== entry.root; node = node.parent) {
+        if (!names.has(node.name) && !names.has(node.uuid)) continue;
+        let carriesModel = false;
+        node.traverse(part => { carriesModel ||= !!part.isMesh; });
+        return !carriesModel;
+      }
+      return false;
     }
 
     function updateSavedCamera(cam) {
@@ -4929,8 +5173,8 @@
     // Orbiting, framing or resetting leaves the saved camera
     function clearActiveCamera() {
       followDemo = false;
-      if (activeCameraId === null) return;
-      activeCameraId = null;
+      if (activeCameraId === null && !fileCamera) return;
+      activeCameraId = fileCamera = null;
       refreshSceneTree();
     }
 
@@ -5244,6 +5488,7 @@
         cube:'M12 2 3 7v10l9 5 9-5V7L12 2Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
         scene:'M12 3 2 8l10 5 10-5-10-5Z M2 12l10 5 10-5 M2 16l10 5 10-5',
         view:'M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+        motion:'M3 5h18v14H3Z M10 9v6l5-3Z',
         lights:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
         ground:'M5 10a7 7 0 0 1 14 0M2 13h20M5 16h14M8 19h8M11 22h2',
         render:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M14 8h7 M9.5 8h5l2.5 4-2.5 4h-5L7 12Z M9.5 8 13 2 M7 12 3.5 6.7 M9.5 16H3 M14.5 16 11 22 M17 12l3.5 5.5',
@@ -5269,7 +5514,7 @@
       const svg = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
       const el = id => document.getElementById(id);
       const app = el('phoneApp'), sheet = el('phoneSheet'), dock = el('phoneDock');
-      const names = {scene:'Scene',view:'View',lights:'Lights',ground:'Ground',render:'Render',guide:'Touch guide'};
+      const names = {scene:'Scene',view:'View',motion:'Motion',lights:'Lights',ground:'Ground',render:'Render',guide:'Touch guide'};
       const button = (key, label, icon='', cls='') =>
         `<button type="button" data-key="${key}" class="${cls}">${icon ? svg(icon) : ''}<span>${label}</span></button>`;
       const toggle = (key,label) =>
@@ -5303,11 +5548,6 @@
           <div class="trio">${tools()}</div>
           <div class="pair" id="selectionActions">${button('escape','Deselect','close')}${remove()}</div>
           <div id="sceneMount"></div>
-          <h3>Motion</h3>
-          ${toggle('p','Physics')}
-          <div class="pair">${button('d','Drop','drop')}${button('shift+d','Tumble','rotate')}</div>
-          <div class="pair">${button('space','Play clips','play')}${button('c','Next clip','next')}</div>
-          <p id="clipInfo"></p>
           <h3>New files</h3>
           ${cycle('n','Import scale','scaleValue')}
           <p>Open adds files to the scene. Choose real-world size before opening models to compare dimensions.</p>`,
@@ -5324,6 +5564,15 @@
           <h3>Helpers</h3>
           <div class="trio">${button('g','Grid')}${button('a','Axes')}${button('b','Bounds')}</div>
           ${button('h','Hide controls','expand','rowButton')}`,
+        motion:`
+          <h3>Turntable, orbit and recording</h3>
+          <div id="motionMount"></div>
+          <p>Exports use the size of the view beside this panel. Keep the panel open and the phone still until saving finishes.</p>
+          <h3>Clips and physics</h3>
+          ${toggle('p','Physics')}
+          <div class="pair">${button('d','Drop','drop')}${button('shift+d','Tumble','rotate')}</div>
+          <div class="pair">${button('space','Play clips','play')}${button('c','Next clip','next')}</div>
+          <p id="clipInfo"></p>`,
         lights:`
           <h3>Add a light</h3>
           <div class="quad">${button('1','Point','point')}${button('2','Spot','spot')}${button('3','Area','area')}${button('4','Sun','lights')}</div>
@@ -5360,7 +5609,8 @@
           ['frame','Frame','The corner brackets fit the selection, or the full scene when nothing is selected.'],
           ['open','Open files','Choose a GLB or USDZ, or select a glTF and its supporting files together. Open adds to the scene.'],
           ['scene','Manage the scene','Tap a name to select it, the eye to hide it, or the arrow to inspect parts. Select a model and tap Remove to take it out.'],
-          ['render','Render','Switch on path tracing and hold still. Pause clips in Scene. Performance depends on your phone.'],
+          ['motion','Animate','Open Motion for turntables, camera orbits and recorded drops. Cameras inside a GLB are listed in Scene.'],
+          ['render','Render','Switch on path tracing and hold still. Pause clips in Motion. Performance depends on your phone.'],
           ['expand','Clear the screen','Tap the expand icon to hide tools. Tap it again to restore them.']
         ].map(([icon,name,text])=>`<div class="guideLine">${svg(icon)}<div><strong>${name}</strong><p>${text}</p></div></div>`).join('')
       };
@@ -5375,6 +5625,7 @@
       for(const [target,node] of Object.entries({sceneMount:el('scenePanel'),paletteMount:palette,lightMount:lightUI.row,domeMount:domePanel,groundMount:groundUI.row,bloomMount:bloomUI.row})) {
         el(target).appendChild(node);
       }
+      el('motionMount').append(motionUI.animRow, motionUI.exportRow);
       bgInput.setAttribute('aria-label','Background color');
       lightUI.color.setAttribute('aria-label','Light color');
       // Represent every 250 K button step, including half hundreds such as 6250 K.
@@ -5419,7 +5670,7 @@
         el('selectionActions').hidden=!selected;
         el('lightSettings').hidden=!light;
         el('lightHint').hidden=light;
-        const summary={scene:sel||`${models.length} model${models.length===1?'':'s'}`,view:camera.fov+'°',lights:`${sceneLights.length} added`,ground:groundName(),render:tracing,guide:''};
+        const summary={scene:sel||`${models.length} model${models.length===1?'':'s'}`,view:Math.round(camera.fov)+'°',lights:`${sceneLights.length} added`,ground:groundName(),render:tracing,guide:''};
         write(el('sheetMeta'),summary[active]||'');
         if(light)write(el('lightName'),selected.name+' · '+selected.light.intensity.toFixed(2)+' '+LIGHT_UNITS[selected.type]);
         write(el('lightFile'),env.name||'Loading environment…');
@@ -5427,8 +5678,8 @@
         write(el('filterValue'),['Light','Medium','Strong'][FIREFLY_RATIOS.indexOf(CONFIG.fireflyRatio)]);
         write(el('glassValue'),glassReading.openPBR?'OpenPBR':'Strict glTF');
         write(el('scaleValue'),CONFIG.normalizeImports?'Normalized':'Real-world');
-        write(el('phoneFov'),camera.fov+'°');
-        write(el('renderHint'),pt.enabled && anim.length && animation.playing?'Pause playback in Scene to start refining.':pt.enabled?'Hold the camera still to refine the image.':'Use real-time mode for smooth navigation. Path tracing uses more memory and battery.');
+        write(el('phoneFov'),Math.round(camera.fov)+'°');
+        write(el('renderHint'),pt.enabled && anim.length && animation.playing?'Pause playback in Motion to start refining.':pt.enabled?'Hold the camera still to refine the image.':'Use real-time mode for smooth navigation. Path tracing uses more memory and battery.');
         write(el('clipInfo'),anim.length?(selected?.mixer?clipLabel(selected):'Clips play on all animated models.'):'No animation clips in this scene.');
         const pressed={q:toolMode==='select',w:toolMode==='translate',e:toolMode==='rotate',
           v:env.showBackground,j:ground.reflections,k:ground.reflectEnvironment,s:shadowsOn,
@@ -5514,6 +5765,7 @@
       }
       if (animation.playing) models.forEach(m => { if (m.mixer) m.mixer.update(dt); });
       if (motion.playing) poseMotion((motion.time += dt) % motion.seconds);
+      if (fileCamera) followFileCamera();
 
       if (boxHelpersVisible) models.forEach(m => m.boxHelper.update());
       if (selected) selectionHelper.setFromObject(selectionTarget());
@@ -5527,7 +5779,7 @@
       movedLastFrame = movingModels;
       fitDirectionalShadows();
 
-      controls.update();
+      if (!fileCamera) controls.update();
       if (env.showBackground) updateDome();
 
       if (pt.enabled && pt.tracer) {

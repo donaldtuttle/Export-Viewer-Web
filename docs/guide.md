@@ -16,8 +16,9 @@ On a phone, the regular viewer link selects the touch layout automatically. Turn
 
 | Panel | Controls |
 | --- | --- |
-| Scene | Reset a model to the origin, hold its position, set auto-drop and import scale, manage models and cameras, and control physics and animation. |
+| Scene | Reset a model to the origin, hold its position, set auto-drop and import scale, manage models and cameras, and view through cameras inside a GLB. |
 | View | Frame, reset, narrow or widen the field of view, save a camera, change the background, cycle colors, toggle the HDR and show the grid, axes or bounds. |
+| Motion | Create a turntable or camera orbit, record a drop, export the result, play clips and control physics. |
 | Lights | Add a point, spot, area or sun light. Select a light for brightness, color, warmth, movement and aim. Switch between the two studio environments. |
 | Ground | Expand HDRI to rotate the lighting and project the panorama. Choose Catcher, Lit floor or Off. Control size, falloff, occlusion, cast shadows, local light pools and reflections. Use Ground only to inspect the effects. |
 | Render | Switch between real-time and path tracing, cycle tone mapping, compare eligible glass, tune bloom and adjust the firefly filter. |
@@ -28,11 +29,11 @@ Tap the rendering label over the viewport for a quick mode switch. Path tracing 
 
 Choose **Examples** beside **Models** on desktop. On a phone, tap **Scene → Examples**. Each choice replaces the built-in example and keeps models you opened yourself. Export any recording of the current example before switching. Choose **Locator** to return to the startup model.
 
-- **Locator drop** plays a 2.52-second drop. Hold position keeps gravity from acting twice. Use `Space` or the animation control in **Scene** to pause or resume.
+- **Locator drop** plays a 2.52-second drop. Hold position keeps gravity from acting twice. Use `Space` on desktop or **Motion** on a phone to pause or resume.
 - **Cigar** is a textured KeyShot GLB assembly.
 - **Turned driftwood** and **Stuffed toy** are two USDZ scans with embedded textures.
 
-The [sample terms](../ASSET-TERMS.md) apply to all examples. Animation playback works on phones. Recording, animation export and transparent backgrounds use the desktop controls.
+The [sample terms](../ASSET-TERMS.md) apply to all examples. On a phone, tap **Motion** for playback, recording and export. Transparent backgrounds use the desktop controls.
 
 ## Import a scene
 
@@ -65,7 +66,7 @@ In **Scene**, select a model, choose an anchor and press **Reset to origin** (`0
 For separately exported parts that share a coordinate system, choose real-world scale with `N` **before** importing them. Reset each part with **File origin** to line up the assembly.
 
 - **Hold position** lets you move and rotate a model without gravity or collisions. Other models can pass through it. Turn off the hold to restore physics, or select the model and choose **Drop** or **Tumble** to release it. With nothing selected, both commands skip held models.
-- **Auto-drop new models** starts on. Turn it off to place future imports directly on the floor, held in their horizontal layout. The browser remembers this choice, including for the Locator on reload.
+- **Auto-drop new models** starts on. Turn it off to place future imports directly on the floor, held in their horizontal layout. The browser remembers this choice, including for the Locator on reload. Models with their own clips and scenes saved with **Scene GLB** always import held, so gravity cannot tip them during playback.
 - **Physics** (`P`) pauses or resumes the simulation for the whole scene. Unheld models can fall and stack when you release the gizmo. Each uses a convex hull, so an object can rest across a recess. The solver damps slow rocking and gives flat sheets about 0.2% of their size in collision thickness.
 
 ## Scene panel and saved views
@@ -75,6 +76,8 @@ Click a name to select a model or light. Double-click to frame it. Expand a mode
 Hiding a model removes it from physics, shadows and reflections. Hiding an individual part leaves the model’s collision shape intact. Changes to visible geometry can take a moment while the path tracer rebuilds the scene. The built-in key and ambient lights can be switched off. Ambient light affects only the interactive view.
 
 Choose **+ Save view** to store only the camera position, target and field of view. Use the controls on a saved view to update, rename or delete it. Local and hosted copies keep separate saved views.
+
+Perspective cameras inside a GLB, including KeyShot exports, are listed under the file's name in **Cameras**. Select one to look through it. If a clip moves a camera on its own path, the view follows it as soon as you open the file. A camera attached to a moving model is only listed, because the model looks still through it. Drag, frame or reset to take over. These cameras leave the list when you remove the model.
 
 ### Save a screenshot
 
@@ -203,7 +206,7 @@ Embedded animations start automatically. The physics hull uses the pose at impor
 
 ### Create and export an animation
 
-Use the **Animation** and **Export** rows in the desktop Background panel.
+Use the **Animation** and **Export** rows in the desktop Background panel. On a phone, tap **Motion**.
 
 1. Choose the motion and its length.
 2. Choose **Preview**. Click the scene or press any key to stop.
@@ -212,32 +215,45 @@ Use the **Animation** and **Export** rows in the desktop Background panel.
 
 | Motion | Result |
 | --- | --- |
-| Model clips | Plays the animation stored in the models. |
+| Model clips | Plays the animation stored in the models. Select a moving camera in **Scene** to export its view. |
 | Turntable | Spins the models once around their shared center. Highlights and shadows travel across them. |
 | Camera orbit | Moves the camera around its target once. The lighting stays fixed to the models. |
 | Physics recording | Replays the last recorded drop. |
+| No motion | For saving a still scene GLB. Available when no model has its own clips. |
 
 | Format | Result |
 | --- | --- |
 | PNG frames | Numbered images in one ZIP. They follow **PNG background**, so they can be transparent. |
 | MP4 video | H.264 video of the normal view. MP4 has no transparency. |
 | PNG frames + MP4 | Both in one ZIP. |
-| Animated GLB | The original GLB with the motion added. Materials, textures and existing clips stay as exported. Available for turntables and physics recordings. |
+| Scene GLB | One file with the visible models, your cameras and the motion. |
 
 The viewer steps the motion to exact times, so a slow computer still saves every frame. Clips keep playing during a turntable or orbit. Match the length to a multiple of the clip for a clean loop.
 
-MP4 needs a browser with H.264 encoding, and loads its writer from the web on the first export. If the browser cannot encode the window size, use a smaller window or export PNG frames.
+MP4 needs a browser with H.264 encoding, and loads its writer from the web on the first export. If the browser cannot encode the window size, use a smaller window or export PNG frames. On a phone, exports use the size of the view beside the panel. Keep the panel open and the phone still until saving finishes.
+
+### Save the scene as a GLB
+
+Choose **Scene GLB** as the format, then **Export scene**. The file holds:
+
+- Every visible model, placed as shown. Materials, textures and existing clips stay as exported.
+- The current view and every saved camera, with their names and lenses. Save a camera or a screenshot for each angle you want to keep.
+- The chosen motion as one clip. **Camera orbit** animates the current view. Turntables and physics recordings animate the models. Cameras that came with a model stay still, so each one shows the motion.
+
+The file does not hold the HDRI, ground, lights you added or the glass reading, because glTF has no standard place for most of them. Hidden models are left out. Parts hidden inside a visible model come back. If a file contains several scenes, only the one on screen is saved.
+
+Models must be self-contained `.glb` files. The scene keeps the size shown in the viewer, with embedded lights and colored glass adjusted to match. For real-world scale, press `N` before importing.
+
+Open the file here again to replay it with its cameras, or use it in another application. A saved turntable or orbit starts at once.
 
 ### Record physics
 
 1. Turn physics on with `P` if it is paused, then choose **Record physics**.
-2. Select a model. Press `D` to drop it or `Shift+D` to tumble it. You can also move an unheld model with the gizmo and let go.
+2. Select a model. Press `D` to drop it or `Shift+D` to tumble it. On a phone, tap **Drop** or **Tumble**. You can also move an unheld model with the gizmo and let go.
 3. Recording starts at the first movement and stops when everything settles, or after 60 seconds.
 4. Preview or export the **Physics recording**.
 
-Each model moves as one solid piece. An animated GLB needs models imported as `.glb`. With several models, the ZIP holds one GLB for each, with matching timing and positions. They keep the size shown in the viewer, so press `N` before importing to record at real-world scale.
-
-If multiple scenes share root nodes, save a single scene from your 3D application before exporting an animated GLB. Frames and video remain available.
+Each model moves as one solid piece. In a scene GLB, dropped models rest at their final pose until the clip plays.
 
 The export uses the current camera, lighting and canvas size in normal mode. Keep the window size and models unchanged until it finishes. A loop's last key usually repeats its first, so the sequence stops one frame short of the end. A physics recording keeps its final frame. Import the numbered images into a video editor as an image sequence at the same frame rate.
 

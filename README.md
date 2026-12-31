@@ -12,7 +12,7 @@ Export Viewer lets you inspect GLB, glTF and USD files in a browser. Drop two ex
 
 **Play a recorded drop.** Choose **Examples** next to **Models** on desktop or **Scene → Examples** on a phone. Pick **Locator drop** to see its built-in animation, or compare a KeyShot cigar assembly with two textured USDZ scans. [Switch examples](docs/guide.md#try-an-example) without removing files you opened.
 
-**Record your own motion on desktop.** In real-time mode, choose **Record physics** and press `D` to drop a model. Save the motion as an animated GLB, a sequence of PNGs or H.264 video. You can also [spin a product or orbit the camera](docs/guide.md#create-and-export-an-animation) and [save transparent PNGs](docs/guide.md#save-a-screenshot) with or without ground effects.
+**Record your own motion.** In real-time mode, choose **Record physics** and press `D` to drop a model. On a phone, tap **Motion**. Save the motion as a scene GLB with your cameras, a sequence of PNGs or H.264 video. You can also [spin a product or orbit the camera](docs/guide.md#create-and-export-an-animation) and [save transparent PNGs](docs/guide.md#save-a-screenshot) with or without ground effects.
 
 **Position one model while the others settle.** Select a model and choose **Scene → Reset to origin** (`0`). This centers its base on the floor, restores its import orientation and turns on **Hold position**. Turn off **Auto-drop new models** to place future imports by hand. See [placement options](docs/guide.md#position-the-product) to align parts by their file origins.
 
@@ -34,7 +34,7 @@ For tinted glass, load a KeyShot GLB with a volume color and press `I`. If both 
 
 Open the [phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1) in Safari or Chrome. Drag with one finger to orbit, pinch to zoom and drag with two fingers to pan. Tap a model for Move and Rotate. Tap **Open** to add files from your device.
 
-**Scene**, **View**, **Lights**, **Ground** and **Render** give you touch controls for each keyboard command. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
+**Scene**, **View**, **Motion**, **Lights**, **Ground** and **Render** give you touch controls for each keyboard command. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
 
 Phones load the 2K studio HDRI with ground reflections off. Tap **Ground → Reflections** to enable them. Desktop starts with the original 8K environment and reflections on. **Reflect HDRI** starts off in both layouts.
 
