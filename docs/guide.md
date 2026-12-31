@@ -1,6 +1,6 @@
 # Export Viewer guide
 
-[Overview](../README.md) · [Touch controls](#touch-controls) · [Import](#import-a-scene) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
+[Overview](../README.md) · [Touch controls](#touch-controls) · [Examples](#try-an-example) · [Import](#import-a-scene) · [Animation](#create-and-export-an-animation) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
 
 The viewer starts with the Locator and a studio HDR. Phones use a 2K copy and desktop uses the full 8K original. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
 
@@ -23,6 +23,16 @@ On a phone, the regular viewer link selects the touch layout automatically. Turn
 | Render | Switch between real-time and path tracing, cycle tone mapping, compare eligible glass, tune bloom and adjust the firefly filter. |
 
 Tap the rendering label over the viewport for a quick mode switch. Path tracing uses more power and memory. Pause playing animations and keep the camera still to let the image refine. Use real-time mode if tracing is too demanding for the device.
+
+## Try an example
+
+Choose **Examples** beside **Models** on desktop. On a phone, tap **Scene → Examples**. Each choice replaces the built-in example and keeps models you opened yourself. Export any recording of the current example before switching. Choose **Locator** to return to the startup model.
+
+- **Locator drop** plays a 2.52-second drop. Hold position keeps gravity from acting twice. Use `Space` or the animation control in **Scene** to pause or resume.
+- **Cigar** is a textured KeyShot GLB assembly.
+- **Turned driftwood** and **Stuffed toy** are two USDZ scans with embedded textures.
+
+The [sample terms](../ASSET-TERMS.md) apply to all examples. Animation playback works on phones. Recording, animation export and transparent backgrounds use the desktop controls.
 
 ## Import a scene
 
@@ -226,6 +236,8 @@ MP4 needs a browser with H.264 encoding, and loads its writer from the web on th
 4. Preview or export the **Physics recording**.
 
 Each model moves as one solid piece. An animated GLB needs models imported as `.glb`. With several models, the ZIP holds one GLB for each, with matching timing and positions. They keep the size shown in the viewer, so press `N` before importing to record at real-world scale.
+
+If multiple scenes share root nodes, save a single scene from your 3D application before exporting an animated GLB. Frames and video remain available.
 
 The export uses the current camera, lighting and canvas size in normal mode. Keep the window size and models unchanged until it finishes. A loop's last key usually repeats its first, so the sequence stops one frame short of the end. A physics recording keeps its final frame. Import the numbered images into a video editor as an image sequence at the same frame rate.
 

@@ -1,10 +1,14 @@
 # Export Viewer sample asset terms
 
-These terms cover the four sample files distributed with Export Viewer. They are excluded from the [MIT License](LICENSE) for the viewer code and documentation.
+These terms cover the eight sample files distributed with Export Viewer. They are excluded from the [MIT License](LICENSE) for the viewer code and documentation.
 
 | File | Source |
 | --- | --- |
 | `Locator_OpenPBR.glb` | Model by Don Tuttle |
+| `examples/locator_physics_drop.glb` | Don Tuttle’s Locator with recorded motion |
+| `examples/Cigar_ASM_KS2024.glb` | Model by Don Tuttle |
+| `examples/TurnedDriftWood.usdz` | Scan by Don Tuttle |
+| `examples/StuffedAnimalToy_Evil.usdz` | Scan by Don Tuttle |
 | `FlashLight_ENV.hdr` | Studio environment by Don Tuttle |
 | `FlashLight_ENV_2K.hdr` | Mobile version of Don Tuttle’s studio environment |
 | `Studio-Three-Point-4K.hdr` | AI-generated studio environment |

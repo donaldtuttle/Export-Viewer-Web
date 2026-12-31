@@ -343,6 +343,20 @@
     #phoneSheet #scenePanel #modelPlacement :is(button,select) {min-height:44px;font-size:13px;padding-block:6px;border-radius:10px}
     #phoneSheet #placementHint {font-size:13px;line-height:1.4}
     #phoneSheet #scenePanel #modelPlacement select {font-size:16px}
+    #scenePanel button.add.examples {background:#224941;color:#a3eedc;border-color:#478574;border-radius:7px;padding:4px 10px;font-weight:600}
+    #exampleDialog {box-sizing:border-box;width:min(360px,92vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #ffffff26;border-radius:18px;background:#171c21;color:#f2f5f7;padding:12px 16px 16px;font-size:14px}
+    #exampleDialog::backdrop {background:#05090db3}
+    #exampleDialog header {display:flex;align-items:center;justify-content:space-between}
+    #exampleDialog h2 {margin:0;font-size:18px}
+    #exampleDialog p {margin:3px 0 14px;color:#bbc8d1;line-height:1.4;font-size:13px}
+    #exampleDialog button {background:none;color:inherit;min-height:44px;min-width:44px;border:0;cursor:pointer;font:inherit;border-radius:10px}
+    #exampleDialog header button {font-size:24px;margin-right:-8px}
+    #exampleDialog button[data-file] {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:12px;width:100%;margin-top:7px;background:#293139;font-weight:600}
+    #exampleDialog small {color:#a3eedc;font-weight:500;font-size:12px}
+    #exampleDialog button:hover:enabled {background:#314840}
+    #exampleDialog button:focus-visible {outline:2px solid #8ff2d9}
+    #exampleDialog button:disabled {opacity:.5;cursor:wait}
+    #exampleDialog [role=status]:not(:empty) {margin:12px 2px 0;color:#a3eedc}
     @media(max-height:500px) { #leftColumn {overflow-y:auto} #leftColumn > #scenePanel {flex:none;max-height:240px} }
     #toast {z-index:8;pointer-events:none}
     html:not(.touch) #toast {background:rgba(11,18,22,.92);border:1px solid #ffffff20;border-radius:10px;overflow-wrap:anywhere}
@@ -394,6 +408,16 @@
   </div>
   <a id="shotLink" target="_blank" rel="noopener" hidden></a>
   <div id="toast" class="panel"></div>
+  <dialog id="exampleDialog" aria-labelledby="exampleTitle" aria-describedby="exampleHint">
+    <header><h2 id="exampleTitle">Examples</h2><button type="button" aria-label="Close examples">×</button></header>
+    <p id="exampleHint">Each choice replaces the previous example. Files you open stay in the scene.</p>
+    <button type="button" data-file="examples/locator_physics_drop.glb" data-animated>Locator drop <small>Animated GLB · 4.6 MB</small></button>
+    <button type="button" data-file="examples/Cigar_ASM_KS2024.glb">Cigar <small>GLB · 9.6 MB</small></button>
+    <button type="button" data-file="examples/TurnedDriftWood.usdz">Turned driftwood <small>USDZ · 10.4 MB</small></button>
+    <button type="button" data-file="examples/StuffedAnimalToy_Evil.usdz">Stuffed toy <small>USDZ · 9.8 MB</small></button>
+    <button type="button" data-file="Locator_OpenPBR.glb">Locator <small>Default GLB · 4.5 MB</small></button>
+    <div role="status"></div>
+  </dialog>
   <div id="status" class="panel"></div>
   <div id="leftColumn">
   <div id="bgPanel" class="panel">
@@ -1407,7 +1431,8 @@
         hullPoints: reducePoints(rawPoints, CONFIG.maxHullPoints),
         halfExtents,
         fileOffset: center.clone(),
-        held: !physics.autoDrop,
+        example: !!source.example,
+        held: source.held || !physics.autoDrop,
         freeHeight: false,
         radius: halfExtents.length(),
         body: null,
@@ -3298,8 +3323,9 @@
     function loadDefaultModel() {
       const loader = createGLTFLoader();
       loader.load(CONFIG.defaultModel, (gltf) => {
+        if (!loadingDemo) { disposeObject(gltf.scene); return; } // An example finished first.
         loadingDemo = false;
-        addModel(gltf.scene, CONFIG.defaultModel, undefined, gltf.animations, { generator: gltf.asset && gltf.asset.generator, file: CONFIG.defaultModel });
+        addModel(gltf.scene, CONFIG.defaultModel, undefined, gltf.animations, { generator: gltf.asset && gltf.asset.generator, file: CONFIG.defaultModel, example: true });
       }, undefined, (error) => {
         loadingDemo = false;
         phoneUI?.sync();
@@ -3307,6 +3333,92 @@
         if (models.length === 0) showMessage(touchMode ? 'Tap Open to choose a model.' : 'Drag a GLB / glTF into the window to begin.', { ms: 6000 });
       });
     }
+
+    // Examples share the regular file loaders. Only models created here or at
+    // startup are replaceable, even if an imported file has the same name.
+    const exampleDialog = document.getElementById('exampleDialog');
+    const exampleStatus = exampleDialog.querySelector('[role=status]');
+    const exampleButtons = exampleDialog.querySelectorAll('[data-file]');
+    let exampleRequest = null;
+
+    function showExamples() {
+      if (shotBusy || recorder || dragEntry || importing) {
+        showMessage('Finish the current recording, export or import before switching examples.');
+        return;
+      }
+      stopPreview();
+      exampleStatus.textContent = models.some(m => m.example && recording?.tracks.has(m))
+        ? 'Switching examples also removes the current example’s physics recording.' : '';
+      exampleDialog.showModal();
+    }
+
+    function closeExamples() {
+      exampleRequest?.abort();
+      exampleDialog.close();
+    }
+    exampleDialog.querySelector('header button').addEventListener('click', closeExamples);
+    exampleDialog.addEventListener('cancel', closeExamples);
+    exampleDialog.addEventListener('keydown', e => e.stopPropagation());
+    exampleButtons.forEach(button => button.addEventListener('click', async () => {
+      if (exampleRequest) return;
+      const url = button.dataset.file, name = url.split('/').pop();
+      const animated = button.hasAttribute('data-animated');
+      const request = exampleRequest = new AbortController();
+      exampleButtons.forEach(b => b.disabled = true);
+      exampleStatus.textContent = `Loading ${button.firstChild.textContent.trim()}…`;
+      importing++;
+      try {
+        const response = await fetch(url, {signal: request.signal});
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const record = {file: new File([await response.blob()], name), path: name};
+        const gltf = await loadModelRecord(record, [record]);
+        if (request.signal.aborted) { disposeObject(gltf.scene); return; }
+        const previous = models.filter(m => m.example);
+        const entry = addModel(gltf.scene, name, undefined, gltf.animations, {
+          generator: gltf.asset?.generator, file: record.file, example: true, held: animated
+        });
+        if (!entry) throw new Error('No mesh geometry');
+        loadingDemo = false;
+        previous.forEach(removeModel);
+        deselect();
+        clearActiveCamera();
+        // Place alongside user files. Recalculate the drop height without the old example.
+        const others = models.filter(m => m !== entry && m.root.visible);
+        const bounds = new THREE.Box3();
+        others.forEach(m => bounds.expandByObject(m.root));
+        const center = bounds.getCenter(new THREE.Vector3());
+        if (others.length) {
+          const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+          right.y = 0;
+          center.addScaledVector(right.normalize(), 1.1 * (bounds.getBoundingSphere(new THREE.Sphere()).radius + entry.radius));
+        }
+        placeImport(entry, center.x, center.z);
+        if (entry.body) syncBodyToModel(entry);
+        if (animated && entry.mixer) {
+          // Frame the full recorded trajectory, including the airborne starting pose.
+          for (let i = 0; i < 24; i++) {
+            entry.mixer.setTime(entry.clips[0].duration * i / 24);
+            bounds.expandByObject(entry.root);
+          }
+          entry.mixer.setTime(0);
+          if (!others.some(m => m.mixer)) animation.playing = true;
+        } else bounds.expandByObject(entry.root);
+        frameEntries([], bounds);
+        exampleDialog.close();
+        phoneUI?.closePanel();
+        updateStatus();
+        showMessage(animated ? 'Locator drop · Recorded motion · Held' : `Loaded ${name}`);
+      } catch (error) {
+        if (!request.signal.aborted) {
+          console.warn('Example load failed', name, error);
+          exampleStatus.textContent = 'Could not load this example. Check your connection and try again.';
+        }
+      } finally {
+        importing--;
+        exampleRequest = null;
+        exampleButtons.forEach(b => b.disabled = false);
+      }
+    }));
 
     function normalizePath(path) {
       const parts = [];
@@ -3753,9 +3865,8 @@
     // =====================================================================
     // Camera framing
     // =====================================================================
-    function frameEntries(list) {
+    function frameEntries(list, box = new THREE.Box3()) {
       followDemo = false;
-      const box = new THREE.Box3();
       list.forEach(m => box.expandByObject(m.kind === 'light' ? m.proxy : m.root));
       if (box.isEmpty()) return;
 
@@ -3897,7 +4008,7 @@
     function refreshSceneTree() {
       sceneTreeEl.textContent = '';
 
-      treeHead('Models');
+      treeHead('Models', treeButton('Examples', 'Examples', showExamples, 'add examples'));
       if (!models.length) treeNote(touchMode ? 'Tap Open to add a model.' : 'Drag a GLB, glTF or USD in');
       models.forEach((entry) => {
         const expandable = partNodes(entry.inner).length > 0;
@@ -4570,6 +4681,13 @@
       const jsonSize = head.getUint32(12, true), at = 20 + jsonSize;
       const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonSize)));
       if (buffer.byteLength < at + 8 || !doc.buffers?.length || doc.buffers[0].uri) throw new Error(`${m.name} keeps its data in other files. Export frames or video instead`);
+      // Reparenting a root shared by two scenes would invalidate the other scene.
+      const shown = doc.scenes?.[doc.scene ?? 0];
+      if (!shown?.nodes?.length) throw new Error(`${m.name} has no active scene with geometry`);
+      const roots = new Set(shown.nodes);
+      if (doc.scenes.some(scene => scene !== shown && scene.nodes?.some(i => roots.has(i)))) {
+        throw new Error(`${m.name} shares root nodes across scenes. Export a single scene first or save frames or video`);
+      }
       const source = new Uint8Array(buffer, at + 8, head.getUint32(at, true));
       const start = Math.ceil(source.length / 4) * 4, count = times.length;
       const keys = new Float32Array([...times, ...poses.flatMap(p => p.slice(0, 3)), ...poses.flatMap(p => p.slice(3))]);
@@ -4585,7 +4703,7 @@
       const samplers = [track('VEC3', count), track('VEC4', count * 4)].map(output => ({ input, output, interpolation: 'LINEAR' }));
       // The first node places the file as the viewer does. The second carries the motion and
       // rests at its last pose, so a dropped model still imports on the floor.
-      const shown = doc.scenes[doc.scene ?? 0], rest = poses[count - 1];
+      const rest = poses[count - 1];
       const placed = add('nodes', { name: 'Placement', children: shown.nodes, translation: m.inner.position.toArray(),
         rotation: m.inner.quaternion.toArray(), scale: m.inner.scale.toArray() });
       const node = add('nodes', { name, children: [placed], translation: rest.slice(0, 3), rotation: rest.slice(3) });
@@ -5357,7 +5475,7 @@
         startY=null;
       });
       handle.addEventListener('pointercancel',()=>{startY=null;});
-      return {sync,toggleClean,svg};
+      return {sync,toggleClean,svg,closePanel: () => openPanel(null)};
     }
 
     // =====================================================================
