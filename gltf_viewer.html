@@ -1471,6 +1471,43 @@
       entry.root.position.set(x, drop ? spawnHeight(entry, x, z) : entry.halfExtents.y, z);
     }
 
+    // Three accounts for geometric curvature, but not fine detail in normal maps.
+    // A single unresolved specular highlight can light up an entire rough floor mip.
+    // Widen just the reflected specular lobe, without editing the source material
+    // or averaging frames (which would leave trails during playback).
+    const mirrorAA = { value: false };
+    const mirrorMaterials = new WeakSet();
+    function prepareMirrorMaterial(mat) {
+      if (!mat?.isMeshStandardMaterial || !mat.normalMap || mirrorMaterials.has(mat)) return;
+      mirrorMaterials.add(mat);
+      const compile = mat.onBeforeCompile;
+      const key = mat.customProgramCacheKey();
+      mat.customProgramCacheKey = () => key + '|mirrorAA';
+      mat.onBeforeCompile = function (shader, renderer) {
+        compile.call(this, shader, renderer);
+        shader.uniforms.mirrorAA = mirrorAA;
+        shader.fragmentShader = 'uniform bool mirrorAA;\n' + shader.fragmentShader.replace(
+          '#include <lights_physical_fragment>',
+          /* glsl */`
+          if (mirrorAA) {
+            vec3 dx = dFdx(normal), dy = dFdy(normal);
+            float variance = 0.5 * (dot(dx, dx) + dot(dy, dy));
+            #if defined(USE_NORMALMAP_TANGENTSPACE) && !defined(USE_PACKED_NORMALMAP)
+              // Mip filtering shortens averaged unit normals. Recover the variance
+              // lost on normalization. Three has already scaled mapN.xy.
+              vec2 scale2 = normalScale * normalScale;
+              float lost = min(scale2.x, scale2.y) * (1.0 - mapN.z * mapN.z) - dot(mapN.xy, mapN.xy);
+              variance = max(variance, 0.5 * lost);
+            #endif
+            // GGX alpha = roughness squared. Limit the added width to alpha 0.2.
+            roughnessFactor = max(roughnessFactor, sqrt(sqrt(min(variance, 0.04))));
+          }
+          #include <lights_physical_fragment>`
+        );
+      };
+      mat.needsUpdate = true;
+    }
+
     // source.generator: the exporter named in the file (glTF asset.generator), e.g. 'KeyShot Studio 15.3'
     function addModel(gltfScene, name, spawnXZ = new THREE.Vector2(0, 0), clips = [], source = {}) {
       const inner = gltfScene;
@@ -1511,6 +1548,7 @@
           child.receiveShadow = true;
           const materials = Array.isArray(child.material) ? child.material : [child.material];
           materials.forEach(mat => { if (mat && 'envMapIntensity' in mat) mat.envMapIntensity = 1.0; });
+          materials.forEach(prepareMirrorMaterial);
           const glass = materials.filter(mat => mat && mat.transmission > 0);
           // No solid black raster shadow from clear glass (the path tracer handles glass shadows physically)
           if (glass.length) child.castShadow = false;
@@ -2474,10 +2512,19 @@
     }
 
     const reflectionScale = () => touchMode ? 1 : Math.min(window.devicePixelRatio, 1.5);
+    // Even reductions through the first five mip levels keep moving highlights
+    // from being skipped or overweighted on odd-sized phone canvases.
+    function reflectionPixels(cssPixels) {
+      const pixels = Math.max(1, Math.floor(cssPixels * reflectionScale()));
+      return ground.roughness > 0.001 && pixels >= 128 ? 32 * Math.round(pixels / 32) : pixels;
+    }
+    function sizeReflection(width, height) {
+      reflector.getRenderTarget().setSize(reflectionPixels(width), reflectionPixels(height));
+    }
     const reflector = new Reflector(new THREE.PlaneGeometry(400, 400), {
       clipBias: 0.003,
-      textureWidth: stageWidth() * reflectionScale(),
-      textureHeight: stageHeight() * reflectionScale(),
+      textureWidth: reflectionPixels(stageWidth()),
+      textureHeight: reflectionPixels(stageHeight()),
       color: 0xffffff,
       shader: GroundReflectionShader,
       multisample: touchMode ? 0 : 4
@@ -2520,8 +2567,10 @@
       const override = scene.overrideMaterial;
       scene.overrideMaterial = null;
       try {
+        mirrorAA.value = ground.roughness > 0.001;
         renderMirrorPass.call(this, activeRenderer, scene, activeCamera);
       } finally {
+        mirrorAA.value = false;
         scene.overrideMaterial = override;
         activeRenderer.setClearColor(clearColorTemp, clearAlpha);
         scene.background = background;
@@ -2700,6 +2749,7 @@
 
     let hadLitFloor = false;
     function applyGround() {
+      sizeReflection(stageWidth(), stageHeight());
       placeReflection();
       reflector.visible = ground.enabled && ground.reflections;
       reflector.material.uniforms.strength.value = ground.strength;
@@ -5962,7 +6012,7 @@
       renderer.setSize(width,height,!touchMode);
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      reflector.getRenderTarget().setSize(width*reflectionScale(),height*reflectionScale());
+      sizeReflection(width, height);
       sizeBloomTargets();
       markPT('camera');
     }
