@@ -38,11 +38,13 @@ Open the [phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_vi
 
 **Scene**, **View**, **Motion**, **Lights**, **Ground** and **Render** give you touch controls for each keyboard command. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
 
-Phones load the 2K studio HDRI with ground reflections off. Tap **Ground → Reflections** to enable them. Desktop starts with the original 8K environment and reflections on. **Reflect HDRI** starts off in both layouts.
+Phones start with **FlashLight 2K**. Tap **Lights → Studio 2K** to switch environments. Ground reflections start off on phones. Tap **Ground → Reflections** to enable them. Desktop starts with the original 8K environment and reflections on. **Reflect HDRI** starts off in both layouts.
+
+To reduce memory use, phones load embedded JPEG and PNG textures one at a time and use smaller previews for large maps. **Scene GLB** keeps the original textures from your GLB.
 
 ## Run it locally
 
-Extract the ZIP and open a terminal in the folder containing [gltf_viewer.html](gltf_viewer.html). With Python installed, run the following command.
+Extract the ZIP. Keep `jpeg-preview.wasm` beside [gltf_viewer.html](gltf_viewer.html) for mobile JPEG previews. Open a terminal in that folder. With Python installed, run the following command.
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
@@ -142,6 +144,7 @@ The four models in `examples/` download individually when selected. Keep that fo
 | [FlashLight_ENV.hdr](FlashLight_ENV.hdr) | Desktop startup environment, 8000 × 4000 | Don Tuttle |
 | [FlashLight_ENV_2K.hdr](FlashLight_ENV_2K.hdr) | Touch startup environment, 2048 × 1024 | Downsampled from Don Tuttle’s original |
 | [Studio-Three-Point-4K.hdr](Studio-Three-Point-4K.hdr) | Alternate three-point studio, 4096 × 2048 | AI-generated |
+| [Studio-Three-Point-2K.hdr](Studio-Three-Point-2K.hdr) | Alternate phone studio, 2048 × 1024 | Downsampled from the AI-generated 4K studio |
 
 ## License
 
@@ -152,7 +155,12 @@ The [sample GLB, USDZ and HDR files](#included-assets) are covered by [separate 
 ## Credits
 
 The viewer is built on these open-source projects. Thank you to their authors and contributors.
-Versions are the ones the viewer loads from the jsDelivr CDN.
+
+### Mobile JPEG previews
+
+`jpeg-preview.wasm` is built from [libjpeg-turbo 3.2.2](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.2). See the [libjpeg-turbo license](third-party/libjpeg-turbo/LICENSE.md).
+
+This software is based in part on the work of the Independent JPEG Group.
 
 ### Libraries the viewer loads
 

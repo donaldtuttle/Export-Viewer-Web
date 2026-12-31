@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Touch controls](#touch-controls) · [Examples](#try-an-example) · [Import](#import-a-scene) · [Animation](#create-and-export-an-animation) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
 
-The viewer starts with the Locator and a studio HDR. Phones use a 2K copy and desktop uses the full 8K original. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
+The viewer starts with the Locator and the FlashLight environment. Phones use the 2K copy and desktop uses the full 8K original. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
 
 ## Touch controls
 
@@ -19,7 +19,7 @@ On a phone, the regular viewer link selects the touch layout automatically. Turn
 | Scene | Reset a model to the origin, hold its position, set auto-drop and import scale, manage models and cameras, and view through cameras inside a GLB. |
 | View | Frame, reset, narrow or widen the field of view, save a camera, change the background, cycle colors, toggle the HDR and show the grid, axes or bounds. |
 | Motion | Create a turntable or camera orbit, record a drop, export the result, play clips and control physics. |
-| Lights | Add a point, spot, area or sun light. Select a light for brightness, color, warmth, movement and aim. Switch between the two studio environments. |
+| Lights | Add a point, spot, area or sun light. Select a light for brightness, color, warmth, movement and aim. Switch between **FlashLight 2K** and **Studio 2K**. |
 | Ground | Expand HDRI to rotate the lighting and project the panorama. Choose Catcher, Lit floor or Off. Control size, falloff, occlusion, cast shadows, local light pools and reflections. Use Ground only to inspect the effects. |
 | Render | Switch between real-time and path tracing, cycle tone mapping, compare eligible glass, tune bloom and adjust the firefly filter. |
 
@@ -48,6 +48,8 @@ Tap **Open** or press `O` to open the file dialog or drop files into the viewer.
 | USD | Drop a `.usd`, `.usda`, `.usdc` or `.usdz`. The viewer accounts for Z-up orientation and `metersPerUnit`. Use USDZ to carry textures in the package. |
 | HDR or EXR | Drop an environment to replace the lighting. Export a KeyShot `.hdz` as `.hdr` first. |
 | IES | Select a spotlight and drop its profile. The viewer can also create a new spot for the profile. Press `M` to see the beam pattern. |
+
+**Large GLBs on phones.** The viewer loads embedded JPEG and PNG textures one at a time and uses smaller previews when needed to reduce memory use. Fine details can look softer on screen. [Scene GLB](#save-the-scene-as-a-glb) preserves the original embedded textures.
 
 **Comparing dimensions?** Imports start in normalized mode. Check the import scale before adding either model. Use `N` to switch between normalized and real-world size. This setting affects new imports only. Normalization can hide a unit mismatch by fitting each model to a similar size.
 
@@ -277,7 +279,7 @@ The export uses the current camera, lighting and canvas size in normal mode. Kee
 
 ## Run locally on Windows
 
-Extract the repository ZIP and open PowerShell in the folder containing `gltf_viewer.html`. With Python installed, run the following command.
+Extract the repository ZIP. Keep `jpeg-preview.wasm` beside `gltf_viewer.html` for mobile JPEG previews. Open PowerShell in that folder. With Python installed, run the following command.
 
 ```powershell
 python -m http.server 8000 --bind 127.0.0.1
@@ -294,7 +296,7 @@ The viewer looks for two optional files beside the HTML.
 
 Keep the capitalization and spaces intact, or change the two settings to match your files. Without either startup file, the viewer opens to an empty scene with neutral studio lighting.
 
-To try the alternate environment, drop `Studio-Three-Point-4K.hdr` into the scene. Drop `FlashLight_ENV.hdr` back in to restore the original lighting.
+On desktop, drop `Studio-Three-Point-4K.hdr` into the scene to try the alternate environment. Drop `FlashLight_ENV.hdr` back in to restore the original lighting. On a phone, **Lights → Studio 2K** loads `Studio-Three-Point-2K.hdr` from the same folder.
 
 ### Test on a phone
 
