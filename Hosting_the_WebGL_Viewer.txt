@@ -8,11 +8,14 @@ https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1
 
 Local setup
 
-1. Extract the repository ZIP. Keep gltf_viewer.html and the sample files together.
+1. Extract the repository ZIP. Keep jpeg-preview.wasm and the sample files
+   beside gltf_viewer.html for local hosting.
 
 2. Locator_OpenPBR.glb loads automatically with FlashLight_ENV.hdr on desktop
    or FlashLight_ENV_2K.hdr in the touch layout. To change these names, edit
-   defaultModel and defaultHDR in CONFIG.
+   defaultModel and defaultHDR in CONFIG. On phones, use Lights to switch
+   between FlashLight 2K and Studio 2K (Studio-Three-Point-2K.hdr).
+   On desktop, drop Studio-Three-Point-4K.hdr into the scene to try the alternate studio.
 
 3. Open a terminal in the folder containing gltf_viewer.html and run
 
@@ -39,6 +42,8 @@ Examples
 Importing
 
 - Drag .glb files (or USD / USDZ) into the browser window. Each drop adds to the scene; it does not replace what is there.
+- Phones load embedded JPEG and PNG textures one at a time and use smaller previews
+  for large maps to reduce memory use. Scene GLB keeps the original embedded textures.
 - For .gltf, drop the .gltf together with its .bin and texture files, or drop the whole folder.
 - USD files (.usd, .usda, .usdc, .usdz) import the same way. Z-up files are stood upright and
   scene units (metersPerUnit) are respected. USDZ is the safest choice: textures are packed inside.
@@ -346,7 +351,14 @@ H	Show/Hide Help and the panels
 Credits
 
 The viewer is built on these open-source projects. Thank you to their authors and contributors.
-Versions are the ones the viewer loads from the jsDelivr CDN.
+
+Mobile JPEG previews
+
+jpeg-preview.wasm is built from libjpeg-turbo 3.2.2.
+https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.2
+See third-party/libjpeg-turbo/LICENSE.md for licensing details.
+
+This software is based in part on the work of the Independent JPEG Group.
 
 Libraries the viewer loads
 

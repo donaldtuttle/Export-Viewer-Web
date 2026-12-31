@@ -1,6 +1,6 @@
 # Export Viewer sample asset terms
 
-These terms cover the eight sample files distributed with Export Viewer. They are excluded from the [MIT License](LICENSE) for the viewer code and documentation.
+These terms cover the nine sample files distributed with Export Viewer. They are excluded from the [MIT License](LICENSE) for the viewer code and documentation.
 
 | File | Source |
 | --- | --- |
@@ -12,6 +12,7 @@ These terms cover the eight sample files distributed with Export Viewer. They ar
 | `FlashLight_ENV.hdr` | Studio environment by Don Tuttle |
 | `FlashLight_ENV_2K.hdr` | Mobile version of Don Tuttle’s studio environment |
 | `Studio-Three-Point-4K.hdr` | AI-generated studio environment |
+| `Studio-Three-Point-2K.hdr` | Mobile version of the AI-generated 4K studio environment |
 
 ## Permitted use and redistribution
 
