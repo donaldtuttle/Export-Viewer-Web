@@ -2,7 +2,7 @@
 
 **[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · **[Open phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1)**
 
-**By Don Tuttle** · [Download the viewer and samples](https://github.com/donaldtuttle/Export-Viewer-Web/archive/refs/heads/main.zip) · [Viewer guide](docs/guide.md) · [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts)
+**By Don Tuttle** · [Download the viewer and samples](https://github.com/donaldtuttle/Export-Viewer-Web/archive/refs/heads/main.zip) · [Use with Claude](#use-with-claude) · [Viewer guide](docs/guide.md) · [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts)
 
 ## What it is
 
@@ -53,6 +53,68 @@ Open [the local viewer](http://127.0.0.1:8000/gltf_viewer.html) or [its phone la
 5. For a scale check, press `N` to select real-world size **before** importing matching GLB and USDZ files. Press `Esc`, then `F`, to frame the scene.
 
 The Locator has opaque materials. For the glass exercise, use a [KeyShot export with tinted glass](docs/guide.md#compare-tinted-glass). See the [full text guide](Hosting_the_WebGL_Viewer.txt) for the remaining controls.
+
+## Use with Claude
+
+Ask Claude to photograph a GLB, then direct the next shot in plain language. The [Export Viewer skill](skills/export-viewer/SKILL.md) runs a pinned copy of this viewer in its own Chromium session. It uses **Save screenshot** to capture a clean PNG and writes a matching JSON record for revisions. Your open browser scene stays untouched.
+
+### Install in Claude Code
+
+Open a terminal in the project where you want to use the skill. With Git and Node.js 24 LTS installed, run the [skills CLI](https://github.com/vercel-labs/skills) once.
+
+```sh
+npx skills add donaldtuttle/Export-Viewer-Web --skill export-viewer --agent claude-code --copy
+```
+
+Start [Claude Code](https://code.claude.com/docs/en/skills) in that project and type `/export-viewer` followed by a prompt below. The command copies the skill into `.claude/skills/export-viewer/`. To install manually, copy the entire [export-viewer folder](skills/export-viewer) there, including `scripts` and `references`.
+
+### Install in Claude on the web
+
+1. Download **[export-viewer.zip](https://raw.githubusercontent.com/donaldtuttle/Export-Viewer-Web/main/downloads/export-viewer.zip)**. Keep it zipped. Use this small skill package for the upload. The full repository ZIP contains the viewer and samples.
+2. Enable code execution and file creation in Claude’s settings. Under [Plugins](https://claude.ai/plugins), choose **Add → Upload plugin**, select the ZIP and enable the skill. If your sidebar shows **Customize**, use **Skills → + → Create skill → Upload a skill**. See [Claude’s installation guide](https://support.claude.com/en/articles/12512180-use-skills-in-claude).
+3. Start a new chat and try the Locator prompt. If the environment blocks dependency downloads, Chromium or WebGL 2, use Claude Code on your computer.
+
+### Try these prompts
+
+**Start with the included Locator.** No model upload is needed.
+
+> Use the export-viewer skill to render the Locator demo at 512 × 512. Use the default 2K studio, a charcoal background (#30343c) and a soft ground reflection. Set model rotation to [35, 0, 45] degrees, camera azimuth to −18°, elevation to 20° and key to 0.32. Keep the other defaults. Return locator.png and locator.json.
+
+**Change one thing.** Continue in the same conversation.
+
+> Replay locator.json with the same Locator. Rotate only the HDRI by +45°. Return locator-45.png and its JSON. Compare the camera and model transforms in both records and tell me what changed.
+
+| Original lighting · 0° | Same camera · HDRI +45° |
+| --- | --- |
+| ![Locator under the default studio lighting](docs/locator.png) | ![Locator with the highlight shifted along the blue arm](docs/locator-45.png) |
+
+These raster captures came from the packaged scripts. Look at the long highlight on the blue arm. The model, camera and floor stayed in place.
+
+**Photograph your own product.** Supply one self-contained GLB 2.0 file and, optionally, a Radiance `.hdr` environment.
+
+> Use export-viewer with my GLB and HDR. Show a three-quarter view on a warm gray background. Keep the model grounded, add a cool rim light and soften the reflections. Check a 512 px square proof for clipping, then render a 2000 × 2000 PNG and keep the shot JSON.
+
+### First render and replay
+
+- **First run.** The skill needs Python 3.10+, Pillow, Playwright, Node.js and npm. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/b3ffeb27d3f085339c5fd5967f4e0324b6da815d), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
+- **Browser.** Linux x64 can use `--linux-shell` for software WebGL. On Windows or macOS, install Chromium with `python -m playwright install chromium` using the same Python environment as the skill. Include `--demo` during setup and rendering for the Locator.
+- **Revisions.** Keep the original GLB, any custom HDR and the shot JSON together. The record stores camera settings, lighting, model placement, file names and hashes. It does not embed the assets. Use [shot controls](skills/export-viewer/references/shots.md) for exact parameter names and ranges.
+
+<details>
+<summary>Run the demo directly or verify the upload ZIP</summary>
+
+From the repository root, use an active Python virtual environment and an unused output folder. On Windows or macOS, also run `python -m playwright install chromium` after installing the Python packages and remove `--linux-shell` from the setup command.
+
+```sh
+python -m pip install playwright pillow
+python tools/package_skill.py --check
+python -B skills/export-viewer/scripts/prepare.py work/runtime --demo --linux-shell
+python -B skills/export-viewer/scripts/render.py --runtime work/runtime --demo --output work/demo.png
+```
+
+This quick check uses the default camera and writes `work/demo.png` and `work/demo.json`. To update the upload after editing the skill, run `python tools/package_skill.py` and commit the rebuilt ZIP alongside the source.
+
+</details>
 
 ## Included assets
 
