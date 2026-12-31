@@ -1,6 +1,6 @@
 # Export Viewer guide
 
-[Overview](../README.md) · [Touch controls](#touch-controls) · [Import](#import-a-scene) · [Glass](#compare-tinted-glass) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
+[Overview](../README.md) · [Touch controls](#touch-controls) · [Import](#import-a-scene) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
 
 The viewer starts with the Locator and a studio HDR. Phones use a 2K copy and desktop uses the full 8K original. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
 
@@ -16,10 +16,10 @@ On a phone, the regular viewer link selects the touch layout automatically. Turn
 
 | Panel | Controls |
 | --- | --- |
-| Scene | Select models, toggle visible parts, save or recall cameras, remove objects, pause physics, drop or tumble models, control animation and choose the scale for new imports. |
+| Scene | Reset a model to the origin, hold its position, set auto-drop and import scale, manage models and cameras, and control physics and animation. |
 | View | Frame, reset, narrow or widen the field of view, save a camera, change the background, cycle colors, toggle the HDR and show the grid, axes or bounds. |
 | Lights | Add a point, spot, area or sun light. Select a light for brightness, color, warmth, movement and aim. Switch between the two studio environments. |
-| Ground | Enable reflections, include the HDR, cycle strength presets, adjust roughness and toggle shadows. |
+| Ground | Expand HDRI to rotate the lighting and project the panorama. Choose Catcher, Lit floor or Off. Control size, falloff, occlusion, cast shadows, local light pools and reflections. Use Ground only to inspect the effects. |
 | Render | Switch between real-time and path tracing, cycle tone mapping, compare eligible glass, tune bloom and adjust the firefly filter. |
 
 Tap the rendering label over the viewport for a quick mode switch. Path tracing uses more power and memory. Pause playing animations and keep the camera still to let the image refine. Use real-time mode if tracing is too demanding for the device.
@@ -44,9 +44,19 @@ Tap **Open** or press `O` to open the file dialog or drop files into the viewer.
 
 Left-drag to orbit, middle-drag to pan and use the wheel to zoom. Right-drag leaves the camera in place. Click a model and press `F` to frame it. Press `Esc` followed by `F` to frame the whole scene.
 
-With physics on, each model falls onto the floor or another model. A convex hull approximates its shape, so another object can rest across a recess. Dragging with the gizmo temporarily allows overlap. Release to restore collisions and let the part settle.
+In **Scene**, select a model, choose an anchor and press **Reset to origin** (`0`). If only one model is visible, you can leave the selection empty. Reset restores the whole model’s import orientation and activates **Move** and **Hold position**. The camera and global physics setting stay unchanged. If the model moves out of view, press `F` or tap the frame icon on the viewport.
 
-The solver damps persistent slow rocking. Flat sheets get a small collision thickness of about 0.2% of their size. Press `P` to pause physics when comparing poses.
+| Anchor | What goes to world coordinates (0, 0, 0) |
+| --- | --- |
+| **Base** (default) | The bottom center of the model’s bounds, so it sits on the floor. |
+| **Center** | The center of the model’s bounding box. Part of the model can sit below the floor. |
+| **File origin** | The source coordinate origin. The viewer preserves the model’s offsets, import rotation and scale, including offsets below the floor. |
+
+For separately exported parts that share a coordinate system, choose real-world scale with `N` **before** importing them. Reset each part with **File origin** to line up the assembly.
+
+- **Hold position** lets you move and rotate a model without gravity or collisions. Other models can pass through it. Turn off the hold to restore physics, or select the model and choose **Drop** or **Tumble** to release it. With nothing selected, both commands skip held models.
+- **Auto-drop new models** starts on. Turn it off to place future imports directly on the floor, held in their horizontal layout. The browser remembers this choice, including for the Locator on reload.
+- **Physics** (`P`) pauses or resumes the simulation for the whole scene. Unheld models can fall and stack when you release the gizmo. Each uses a convex hull, so an object can rest across a recess. The solver damps slow rocking and gives flat sheets about 0.2% of their size in collision thickness.
 
 ## Scene panel and saved views
 
@@ -54,7 +64,15 @@ Click a name to select a model or light. Double-click to frame it. Expand a mode
 
 Hiding a model removes it from physics, shadows and reflections. Hiding an individual part leaves the model’s collision shape intact. Changes to visible geometry can take a moment while the path tracer rebuilds the scene. The built-in key and ambient lights can be switched off. Ambient light affects only the interactive view.
 
-Choose **+ Save view** to store the camera position, target and field of view. Use the controls on a saved view to update, rename or delete it. The browser keeps views for the current site across reloads, so you can recall the same camera with different models. Local and hosted copies have separate saved views.
+Choose **+ Save view** to store only the camera position, target and field of view. Use the controls on a saved view to update, rename or delete it. Local and hosted copies keep separate saved views.
+
+### Save a screenshot
+
+Choose **Save screenshot** in the desktop Background row or tap the camera beside the expand icon on a phone. The PNG uses the current canvas resolution and excludes controls, helpers and gizmos.
+
+Each capture adds a numbered shot, starting with **Shot 001**, to **Scene → Cameras**. Select the shot to restore its camera and environment. Select **☀** to apply the environment to your current view.
+
+The environment includes the HDRI file, rotation, projection, ground settings, background, built-in lights, tone mapping and bloom. Model state, lights you added and render progress stay with the current scene. The browser stores shots locally for this site. If it allows IndexedDB storage, it also caches custom HDR and EXR files. Otherwise those files last only for the current session.
 
 ## Compare tinted glass
 
@@ -88,20 +106,44 @@ Press `M` to enable path tracing. Pause playing clips with `Space`, release the 
 - **Shadows and caustics.** Aim a directional light with `E`. Its position only moves the helper. In path tracing it casts a sharp shadow. Use an area light, an HDR or emissive geometry for caustics. Point and directional lights cannot produce them in this build.
 - **Firefly filter.** Isolated bright pixels can appear around glass and small lights. Press `X` to compare the filtered and unfiltered image. `Shift+X` cycles Light, Medium and Strong. Medium is the default. The filter preserves the accumulated samples.
 - **Bloom.** Press `L` to toggle glow. The panel controls strength (0.25 by default), size (0.35) and threshold (1.5). Raise the threshold to limit glow to brighter highlights. Changes preserve the path-traced samples. With bloom on, the grid and axes also pass through tone mapping.
-- **Background.** Choose a color or preset in the upper-left panel. The viewer remembers the last color and bloom settings. A faint horizon can appear against a near-white background under a dim HDR.
+- **Background.** Choose a color or preset in the upper-left panel. The viewer remembers the last color and bloom settings. Choose **Catcher** to avoid the faint horizon a **Lit floor** can produce against near-white under a dim HDR.
+
+## HDRI controls
+
+Expand **HDRI** above **Ground** on desktop or inside **Ground** on a phone. Use **Show HDRI**, `V` or **View → Show HDR background** to toggle the backdrop. **Rotation** (−180° to +180°) turns the lighting, reflections and panorama together. Lighting and reflections still rotate with the backdrop hidden.
+
+**Flatten ground** shows the panorama and projects its lower portion onto the physics plane at `y = 0`. It switches **Lit floor** to **Catcher** so ground effects appear over the image. Selecting **Lit floor** turns flattening off. **Reflect HDRI** remains optional. Projection changes only the backdrop and stays anchored as models move.
+
+- **Size** sets the dome radius from 4× to 80× the scene radius, starting at 18×. The viewer enlarges the dome when needed to keep the camera inside.
+- **Height** sets the projection height from 0.1× to 8× the same scene radius, starting at 2.5×. Moving either slider shows the panorama.
+- **Reset HDRI** restores the defaults, turns flattening off and recenters the projection on the current visible scene. It preserves the backdrop’s visibility.
+
+Try a panorama with distinct ground details. Use **Height** to align the scale of paving or floorboards with the model. The included studio environments focus on lighting.
 
 ## Ground reflections
 
-Reflections start off. Press `J` to enable them. The initial settings are **Models only**, **35% strength** and **0.15 roughness**. Press `Shift+J` to cycle the 20%, 35%, 60% and 100% strength presets. Press `K` or use the **HDR** box to switch modes.
+Open **Ground** on desktop or tap **Ground** on a phone. **Catcher** starts active. Reflections start on for desktop and off for touch. **Reflect HDRI** starts off in both layouts. The HDRI continues to light the model.
 
-| Floor mode | How path tracing handles it |
+| Mode | Result |
 | --- | --- |
-| Models only | A second camera under the floor traces the reflected model at half the main view’s width and height. The reflection refines with the image. The HDR still lights the model while the floor keeps its background color. |
-| Models + HDR | A glossy physical floor reflects the model, lights and environment. Changing the floor material restarts accumulation. Higher roughness can take more samples to resolve. |
+| **Catcher** | Leaves the background visible between effects. No diffuse floor picks up the HDRI. |
+| **Lit floor** | Restores the physical, background-matched floor in path tracing. Real-time mode still previews the catcher. Use this for indirect light and caustics on a surface. |
+| **Off** | Hides ground effects. Physics still uses the floor. |
 
-**Roughness** controls the spread of the reflection. In models-only mode, start at 0 for a mirror and increase the slider toward 1. The reflection stays sharpest at contact and softens with height. The strength and roughness sliders adjust the result without discarding samples in this mode.
+### Tune the catcher
 
-**Fresnel** describes how reflectance changes with viewing angle. To inspect the physical floor, use path tracing with **Models + HDR** and lower the camera toward the ground. The floor uses an index of refraction of 1.5 and a minimum roughness of 0.04. The models-only overlay uses strength and a distance fade, with no separate Fresnel control.
+- **Size** adjusts the radius from 0.25× to 8× the visible scene radius, starting at 2.50×. The ground follows the models. **Falloff** fades the outer portion of that radius. At 0% the edge is hard, at 50% the fade starts halfway out, and at 100% it starts at the center. The temporary solid ring marks the edge and the dashed ring marks the start of the fade.
+- **Cast shadows** (`S`) and **Cast strength** control shadows from scene lights. **Occlusion** adds soft contact darkening independently. **AO strength** controls darkness and **AO reach** sets the distance over which nearby geometry contributes. Real-time rendering estimates contact from the underside of the models. Path tracing samples nearby surfaces with rays.
+- **Light pools** shows direct illumination from point, spot and area lights. Directional lights can cast shadows without brightening the whole floor. **Ground only** hides models from the camera while keeping their effects on the selected background. To see just the reflection, leave **Reflections** on and turn off **Cast shadows**, **Occlusion** and **Light pools**.
+- **Reset ground** returns to Catcher with the model visible and restores the default controls.
+
+### Adjust reflections
+
+Toggle **Reflections** with `J`. **Next preset** (`Shift+J`) cycles 20%, 35%, 60% and 100% strength. Start with 35% strength and 0.15 roughness. Set **Roughness** to zero for a mirror. Higher values soften the reflection more as the reflected part rises above the ground.
+
+**Reflect HDRI** (`K`) adds the environment to the reflection. **Show HDR background** (`V`) controls the backdrop separately. Leave both off for a plain studio background with model reflections.
+
+In path tracing, Catcher uses a second, mirrored camera at half the main view’s dimensions. Its strength and roughness sliders preserve accumulated samples. In **Lit floor** with **Reflect HDRI** on, the physical floor reflects the scene directly. Changing its material restarts sampling.
 
 ## Keyboard shortcuts
 
@@ -119,7 +161,7 @@ Reflections start off. Press `J` to enable them. The initial settings are **Mode
 | `J` / `Shift+J` | Toggle ground reflections / change strength |
 | `K` | Switch between models only and models + HDR on the floor |
 | `X` / `Shift+X` | Toggle the path-traced firefly filter / change strength |
-| `L` / `S` | Toggle bloom / shadows |
+| `L` / `S` | Toggle bloom / cast shadows |
 | `G` / `A` / `B` | Toggle grid / axes / bounding boxes |
 | `H` | Show or hide help and the left-side panels |
 
@@ -130,7 +172,8 @@ Reflections start off. Press `J` to enable them. The initial settings are **Mode
 | `O` / `N` | Open files / switch the scale mode for future imports |
 | `Esc` / `Q` | Deselect / use the selection tool without the gizmo |
 | `W` / `E` | Move / rotate the selected model |
-| `D` / `Shift+D` | Drop the selection or all models again / tumble with a random orientation |
+| `0` | Reset the model to the origin using the chosen anchor and hold it in place |
+| `D` / `Shift+D` | Drop / tumble the selected model, or all unheld models with nothing selected |
 | `P` | Pause or resume physics |
 | `Space` | Pause or play all animations |
 | `C` | Cycle through all clips together and individual clips on the selection, or on every animated model if none is selected |
@@ -168,3 +211,15 @@ The viewer looks for two optional files beside the HTML.
 Keep the capitalization and spaces intact, or change the two settings to match your files. Without either startup file, the viewer opens to an empty scene with neutral studio lighting.
 
 To try the alternate environment, drop `Studio-Three-Point-4K.hdr` into the scene. Drop `FlashLight_ENV.hdr` back in to restore the original lighting.
+
+### Test on a phone
+
+For the hosted version, [open Export Viewer in Safari or Chrome](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1). The steps below are only for testing a local copy.
+
+On a trusted private Wi-Fi network, connect both devices to the same network. Stop the local server with `Ctrl+C`. In the extracted viewer folder, run `ipconfig` and find the computer’s Wi-Fi IPv4 address. Replace the example address in both the command and the phone URL.
+
+```powershell
+python -m http.server 8000 --bind 192.168.1.40
+```
+
+Open `http://192.168.1.40:8000/gltf_viewer.html?mobile=1` in Safari or Chrome on the phone. Other devices on that network can also access files in the served folder. Stop the server with `Ctrl+C` when finished.

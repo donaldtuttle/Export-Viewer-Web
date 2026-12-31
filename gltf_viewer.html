@@ -181,7 +181,7 @@
     #phoneSheet input[type=range] {accent-color:var(--mint);margin:0;min-width:45px;flex:1;height:44px;touch-action:pan-y}
     #phoneSheet output {font-weight:550;min-width:38px;font-size:13px;color:var(--mint);text-align:right;font-variant-numeric:tabular-nums}
     #phoneSheet .row {margin:7px 0}
-    #phoneSheet #bloomRow .name,#phoneSheet #groundRow .name,#phoneSheet #groundRow label:has(#groundHDR),#phoneSheet .palette>.name {display:none}
+    #phoneSheet #bloomRow .name,#phoneSheet .palette>.name {display:none}
     #phoneSheet #lightRow {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
     #phoneSheet #lightRowName {display:none}
     #phoneSheet #lightRow .slider {order:5}
@@ -241,6 +241,107 @@
     #phoneSplash::before {content:'';width:32px;height:32px;border-radius:50%;border:3px solid #374746;border-top-color:var(--mint);animation:phoneSpin 1.1s linear infinite}
     @keyframes phoneSpin {to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){#phoneSplash::before {animation:none}}
+    #groundPanel {width:280px;box-sizing:border-box;background:rgba(18,23,27,.88);font-size:13px;border:1px solid #ffffff1f;border-radius:10px;overflow-y:auto;flex-shrink:1;min-height:42px;padding:8px 11px;scrollbar-width:thin}
+    #groundPanel summary {cursor:pointer;font-weight:650;line-height:24px}
+    #groundSummary {float:right;color:#9bdfcf;font-size:12px;font-weight:500}
+    #groundRow {--active:#a3eedc;--rule:#ffffff20}
+    #groundRow [hidden] {display:none!important}
+    #groundRow .gModes,#groundRow .gPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+    #groundRow .gModes {grid-template-columns:1.15fr 1.15fr .7fr;background:#0a1016;border-radius:9px;padding:3px;gap:2px}
+    #groundPanel button {background:#ffffff0c;color:#e5eaf0;cursor:pointer;font:inherit;font-size:12px;border-radius:6px;border:1px solid #ffffff20;padding:5px 0;min-height:29px;line-height:1.3}
+    #groundPanel button:hover {border-color:#83efdb}
+    #groundPanel button[aria-pressed=true],#phoneSheet #groundRow button[aria-pressed=true] {background:#224941;border-color:#478574;color:var(--active)}
+    #groundRow .gModes button {background:transparent;border-color:transparent}
+    #groundRow .gModes button[aria-pressed=true] {background:#acf3e2;color:#0c322a;font-weight:650}
+    #groundRow .gPair button[aria-pressed]::before {content:'';display:inline-block;border:1px solid #a0aab2;border-radius:50%;height:6px;width:6px;margin-right:6px}
+    #groundRow .gPair button[aria-pressed=true]::before {background:var(--active);border-color:var(--active)}
+    #groundHint {font-size:12px;color:#c6d0d6;line-height:1.42;margin:7px 1px 9px}
+    #groundPanel label.slider {display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;min-height:26px}
+    #groundPanel input[type=range] {min-width:55px;flex:1;height:19px;accent-color:var(--active);cursor:pointer}
+    #groundPanel output {min-width:41px;font-variant-numeric:tabular-nums;text-align:right;color:var(--active)}
+    #groundRow .gRule {border-top:1px solid var(--rule);padding-top:9px}
+    #groundRow .gBottom {margin-bottom:2px}
+    #groundRow .gBottom button {font-size:12px;color:#c5d0d6}
+    #groundRow .muted {opacity:.6}
+    #groundPreset:disabled {visibility:hidden}
+    #phoneSheet #groundRow button {font-size:13px;min-height:44px;padding:6px 4px;flex-direction:row;gap:1px}
+    #phoneSheet #groundRow .gModes {margin-top:0}
+    #phoneSheet #groundRow .gModes button[aria-pressed=true] {background:#acf3e2;color:#0c322a}
+    #phoneSheet #groundRow output {min-width:45px}
+    #phoneSheet #groundRow .slider {gap:8px}
+    #phoneSheet #groundHint {font-size:13px}
+    #phoneSheet #groundRow .gRule {padding-top:13px}
+    #leftColumn > #bgPanel {flex:none}
+    #leftColumn > #scenePanel {flex:0 2 auto}
+    #helpText {max-width:min(400px,36vw);max-height:calc(100vh - 110px)}
+    #helpText summary {font-size:13px;font-weight:600;cursor:pointer}
+    #groundPanel label.slider,#phoneSheet #groundRow label.slider {display:grid;grid-template-columns:6.8em minmax(0,1fr) 3.5em;align-items:center}
+    #groundPanel input[type=range],#phoneSheet #groundRow input[type=range] {width:100%;margin:0;min-width:0}
+    #groundPanel .gBottom button:only-child,#groundPreset[hidden] + #resetGround {grid-column:1/-1}
+    @media(max-height:850px) {
+      #groundPanel {padding-block:6px}
+      #groundPanel label.slider {min-height:24px}
+      #groundPanel .gRule {padding-top:6px}
+      #groundPanel .gPair {margin:4px 0}
+      #groundPanel .gModes {margin:4px 0}
+      #groundPanel #groundHint {margin:6px 1px}
+    }
+    #envPanel {box-sizing:border-box;width:280px;flex:none;font-size:13px;background:rgba(18,23,27,.88);border-radius:10px;padding:7px 11px;border:1px solid #ffffff1f}
+    #envPanel summary {cursor:pointer;font-weight:650;line-height:24px}
+    #domeSummary {float:right;color:#9bdfcf;font-size:12px;font-weight:500}
+    #domeControls .gPair {display:grid;grid-template-columns:1fr 1.2fr;gap:6px;margin:6px 0}
+    #envPanel button {background:#ffffff0c;color:#e5eaf0;cursor:pointer;font:inherit;font-size:12px;border-radius:6px;border:1px solid #ffffff20;padding:5px 0;min-height:29px;line-height:1.3}
+    #envPanel button:hover {border-color:#83efdb}
+    #envPanel button[aria-pressed=true] {background:#224941;border-color:#478574;color:#a3eedc}
+    #envPanel #hdrReset {width:100%;margin-bottom:3px}
+    #envPanel label.slider {display:grid;grid-template-columns:5em minmax(0,1fr) 4.4em;gap:5px;align-items:center;font-size:12px;min-height:25px}
+    #envPanel input[type=range] {width:100%;min-width:0;margin:0;accent-color:#a3eedc;cursor:pointer}
+    #envPanel output {font-variant-numeric:tabular-nums;text-align:right;color:#a3eedc}
+    #domeHint {font-size:12px;color:#c6d0d6;line-height:1.42;margin:6px 1px}
+    #phoneSheet #envPanel {position:static;display:block;width:100%;background:#232931;margin:0 0 12px;border-radius:12px}
+    #phoneSheet #envPanel:not([open]) #domeControls {display:none}
+    #phoneSheet #envPanel summary {line-height:44px;font-size:14px}
+    #phoneSheet #envPanel button {min-height:44px;font-size:13px}
+    #phoneSheet #envPanel .slider {min-height:46px;font-size:13px}
+    #phoneSheet #domeHint {font-size:13px;margin:8px 0}
+    #leftColumn:has(#envPanel[open]) {overflow-y:auto;max-width:calc(100vw - 20px);pointer-events:none}
+    #leftColumn:has(#envPanel[open]) #groundPanel {flex-shrink:0}
+    #leftColumn:has(#envPanel[open]) #scenePanel {flex-shrink:0;max-height:30vh}
+    #saveShot {display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:inherit;font-weight:600;cursor:pointer;background:#a6f1de;color:#14332b;border:0;border-radius:7px;padding:6px 11px}
+    #saveShot svg {height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+    #phoneStage #phoneShot {margin-left:auto;color:#9ef3da}
+    #phoneApp.clean #phoneShot {margin-left:0}
+    #phoneStage #phoneShot:disabled,#saveShot:disabled {opacity:.45}
+    #shotLink {position:fixed;z-index:12;right:14px;bottom:90px;background:#b0f2e0;color:#12332b;font-size:14px;font-weight:600;border-radius:22px;padding:12px 16px;text-decoration:none;box-shadow:0 2px 8px #0003}
+    #phoneStage #shotLink {position:absolute;bottom:68px;right:12px;min-height:44px;box-sizing:border-box}
+    #scenePanel button.shotSun,#phoneSheet #scenePanel button.shotSun {color:#a3eedc;font-size:18px}
+    #scenePanel .shotSun {line-height:1}
+    .touch #saveShot {display:none}
+    #leftColumn > #scenePanel {box-sizing:border-box;width:280px;min-height:min(198px,29vh);border-radius:10px;background:rgba(18,23,27,.88);padding:9px 10px;scrollbar-width:thin}
+    #modelPlacement {border-bottom:1px solid #ffffff25;padding-bottom:7px;margin-bottom:6px}
+    #modelPlacement .originRow,#modelPlacement .originToggles {display:grid;grid-template-columns:1.46fr 1fr;gap:5px}
+    #modelPlacement .originToggles {grid-template-columns:1fr 1.45fr;margin-top:6px}
+    #scenePanel #modelPlacement :is(button,select) {box-sizing:border-box;width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;color:#e7edf1;background:#303940;border:1px solid #ffffff20;opacity:1;cursor:pointer;padding:5px 1px;font:500 12px/1.3 system-ui,sans-serif;border-radius:6px;min-height:31px}
+    #scenePanel #modelPlacement select {display:block;padding-inline:7px;color-scheme:dark}
+    #scenePanel #modelPlacement #resetOrigin {background:#acefdf;color:#12362e;font-weight:650}
+    #resetOrigin svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
+    #scenePanel #modelPlacement button[aria-pressed]::before {content:'';display:block;flex:none;border:1px solid #a0aab2;border-radius:50%;height:6px;width:6px}
+    #scenePanel #modelPlacement button[aria-pressed=true] {background:#224941;border-color:#478574;color:#a3eedc}
+    #scenePanel #modelPlacement button[aria-pressed=true]::before {background:currentColor;border-color:currentColor}
+    #scenePanel #modelPlacement button:hover:not(:disabled) {filter:brightness(1.16)}
+    #scenePanel #modelPlacement :is(button,select):focus-visible {outline:2px solid #8ff2d9;outline-offset:2px}
+    #scenePanel #modelPlacement button:disabled {opacity:.47;cursor:default}
+    #placementHint {margin-top:5px;color:#c7d1d6;font-size:12px;line-height:1.35}
+    #scenePanel .heldTag {font-size:10px;border-radius:4px;background:#234943;color:#aff7e6;font-weight:600;padding:2px 6px;margin-left:auto;line-height:1.35}
+    #phoneSheet #modelPlacement {margin:10px 0 4px;padding-bottom:10px}
+    #phoneSheet #scenePanel #modelPlacement :is(button,select) {min-height:44px;font-size:13px;padding-block:6px;border-radius:10px}
+    #phoneSheet #placementHint {font-size:13px;line-height:1.4}
+    #phoneSheet #scenePanel #modelPlacement select {font-size:16px}
+    @media(max-height:500px) { #leftColumn {overflow-y:auto} #leftColumn > #scenePanel {flex:none;max-height:240px} }
+    #toast {z-index:8;pointer-events:none}
+    html:not(.touch) #toast {background:rgba(11,18,22,.92);border:1px solid #ffffff20;border-radius:10px;overflow-wrap:anywhere}
+    html:not(.touch) #toast.error {background:rgba(132,28,27,.95)}
+    @media(max-width:1550px) {html:not(.touch) #toast {top:90px;max-width:min(52vw,420px);text-align:center}}
   </style>
 
   <!-- three.js r187 + path tracer (three-gpu-pathtracer 0.0.28, the last release with the WebGL path tracer) -->
@@ -285,6 +386,7 @@
       HDR / EXR environment &nbsp;·&nbsp; IES light profile
     </div>
   </div>
+  <a id="shotLink" target="_blank" rel="noopener" hidden></a>
   <div id="toast" class="panel"></div>
   <div id="status" class="panel"></div>
   <div id="leftColumn">
@@ -293,6 +395,7 @@
       <span class="name">Background</span>
       <input id="bgColor" type="color" value="#3d3d3d" title="Pick any background colour">
       <span id="bgSwatches"></span>
+      <button type="button" id="saveShot" title="Save a PNG and a matching camera and environment"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>Save screenshot</button>
     </div>
     <div class="row" id="bloomRow">
       <label class="name" title="Glow around bright lights, emissive parts and highlights (L)"><input id="bloomOn" type="checkbox"> Bloom</label>
@@ -300,12 +403,8 @@
       <label class="slider" title="How far the glow spreads (0 = a tight halo, 1 = a wide haze)">Size <input id="bloomRadius" type="range" min="0" max="1" step="0.01"><output id="bloomRadiusOut"></output></label>
       <label class="slider" title="How bright something must be to glow (1 = white). Only the part above it glows">Threshold <input id="bloomThreshold" type="range" min="0.5" max="10" step="0.1"><output id="bloomThresholdOut"></output></label>
     </div>
-    <div class="row" id="groundRow">
-      <label class="name" title="Reflections on the floor (J)"><input id="groundOn" type="checkbox"> Reflection</label>
-      <label class="slider" title="How strong the reflection is (Shift+J steps through presets)">Strength <input id="groundStrength" type="range" min="0" max="1" step="0.01"><output id="groundStrengthOut"></output></label>
-      <label class="slider" title="0 = mirror. Blurs more the higher the reflected part is above the floor">Roughness <input id="groundRoughness" type="range" min="0" max="1" step="0.01"><output id="groundRoughnessOut"></output></label>
-      <label class="slider" title="Show the HDR environment in the reflection as well (K)"><input id="groundHDR" type="checkbox"> HDR</label>
-    </div>
+
+
     <div class="row" id="lightRow" hidden>
       <span class="name" id="lightRowName">Light colour</span>
       <button class="preset" data-kelvin="3200" title="Warm — 3200 K, like halogen or tungsten"><span class="chip"></span>Warm</button>
@@ -315,7 +414,79 @@
       <input id="lightColor" type="color" title="Any colour (sets the tint, the brightness stays the same)">
     </div>
   </div>
-  <div id="scenePanel" class="panel"><div id="sceneTree"></div></div>
+  <details class="panel" id="envPanel">
+    <summary>HDRI <span id="domeSummary"></span></summary>
+    <div id="domeControls">
+      <div class="gPair">
+        <button id="hdrDisplay" title="Show the environment behind the models (V)">Show HDRI</button>
+        <button id="hdrFlatten" title="Use the lower panorama as a flat ground under your models">Flatten ground</button>
+      </div>
+      <label class="slider" title="Radius of the visible panorama relative to the scene">Size<input type="range" min="4" max="80" step="0.25" data-dome="size" id="hdrSize"><output for="hdrSize"></output></label>
+      <label class="slider" title="Rotate illumination, reflections and panorama together">Rotation<input type="range" min="-180" max="180" step="1" data-dome="rotation" id="hdrRotation"><output for="hdrRotation"></output></label>
+      <label class="slider" title="Height of the HDRI capture point above the floor">Height<input type="range" min="0.10" max="8" step="0.05" data-dome="height" id="hdrHeight"><output for="hdrHeight"></output></label>
+      <p id="domeHint"></p>
+      <button id="hdrReset" title="Restore the default projection and center it on the visible scene">Reset HDRI</button>
+    </div>
+  </details>
+  <details class="panel" id="groundPanel" open>
+    <summary>Ground <span id="groundSummary"></span></summary>
+    <div id="groundRow">
+      <div class="gModes" role="group" aria-label="Ground mode">
+        <button data-floor="catch" title="Show ground effects without the base surface">Catcher</button>
+        <button data-floor="lit" title="Original physical floor in path tracing">Lit floor</button>
+        <button data-floor="off" title="Keep the physics plane but hide all ground effects">Off</button>
+      </div>
+      <div id="groundHint"></div>
+      <div id="catcherControls">
+        <div class="gPair">
+          <button data-toggle="only" title="Hide models from the camera and show their effects on the background">Ground only</button>
+          <button data-toggle="lights" title="Show point, spot and area lights on the ground">Light pools</button>
+        </div>
+        <label class="slider" title="Ground radius as a multiple of the scene radius">Size<input type="range" min="0.25" max="8" step="0.05" data-prop="radius" id="groundSize"><output for="groundSize"></output></label>
+        <label class="slider" title="Fraction of the radius used for the edge fade">Falloff<input type="range" min="0" max="1" step="0.01" data-prop="falloff" id="groundFalloff"><output for="groundFalloff"></output></label>
+        <div class="gPair gRule">
+          <button data-key="s" title="Cast shadows from lights (S)">Cast shadows</button>
+          <button data-toggle="ao" title="Soft contact darkening from nearby geometry">Occlusion</button>
+        </div>
+        <label class="slider">Cast strength<input type="range" min="0" max="1" step="0.01" data-prop="cast" id="groundCast"><output for="groundCast"></output></label>
+        <label class="slider">AO strength<input type="range" min="0" max="1" step="0.01" data-prop="occlusion" id="groundAO"><output for="groundAO"></output></label>
+        <label class="slider" title="How far nearby surfaces can darken the ground, relative to the model size">AO reach<input type="range" min="0.02" max="1.5" step="0.01" data-prop="occlusionRadius" id="groundReach"><output for="groundReach"></output></label>
+      </div>
+      <div id="reflectionControls">
+        <div class="gPair gRule">
+          <button data-key="j" id="groundOn" title="Ground reflections (J)">Reflections</button>
+          <button data-key="k" id="groundHDR" title="Include the HDRI in the reflection (K)">Reflect HDRI</button>
+        </div>
+        <label class="slider">Strength<input type="range" min="0" max="1" step="0.01" data-prop="strength" id="groundStrength"><output for="groundStrength"></output></label>
+        <label class="slider">Roughness<input type="range" min="0" max="1" step="0.01" data-prop="roughness" id="groundRoughness"><output for="groundRoughness"></output></label>
+      </div>
+      <div class="gPair gBottom">
+        <button data-key="shift+j" id="groundPreset" title="Cycle 20%, 35%, 60% and 100% (Shift+J)">Next preset</button>
+        <button id="resetGround">Reset ground</button>
+      </div>
+    </div>
+  </details>
+  <div id="scenePanel" class="panel">
+    <div id="modelPlacement" role="group" aria-label="Model placement">
+      <div class="originRow">
+        <button id="resetOrigin" type="button" title="Restore the imported orientation and hold this model at the origin (0)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 1v5m0 8v5M1 10h5m8 0h5"/><circle cx="10" cy="10" r="1"/></svg>
+          Reset to origin
+        </button>
+        <select id="originAnchor" aria-label="Point to place at world origin">
+          <option value="base">Base</option>
+          <option value="center">Center</option>
+          <option value="file">File origin</option>
+        </select>
+      </div>
+      <div class="originToggles">
+        <button id="holdModel" type="button" aria-pressed="false" title="Keep this model out of physics while you place it">Hold position</button>
+        <button id="autoDrop" type="button" aria-pressed="true" title="Let new models fall and settle">Auto-drop new models</button>
+      </div>
+      <div id="placementHint" aria-live="polite"></div>
+    </div>
+    <div id="sceneTree"></div>
+  </div>
   </div>
   <input id="fileInput" type="file" multiple style="display:none"
          accept=".glb,.gltf,.usd,.usda,.usdc,.usdz,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.hdr,.exr,.ies">
@@ -392,7 +563,7 @@
       fireflyRatio: 4,
 
       // Ground reflections (J toggles, Shift+J changes strength, K: models only / models + HDR)
-      groundReflections: false,
+      groundReflections: !touchMode,
       groundReflectionStrength: 0.35,
       groundReflectsEnvironment: false,
       groundRoughness: 0.15,      // 0 = mirror; blurs with height above the floor (sharp at the contact)
@@ -542,7 +713,104 @@
       showBackground: false
     };
 
-    function applyEnvironment(texture, name) {
+    // Grounded panorama. Use the same analytic projection in WebGL and on
+    // path-traced background misses. The HDR lighting distribution stays intact.
+    const hdriDefaults = { size:18, height:2.5, rotation:0, flat:false };
+    const hdri = { ...hdriDefaults };
+    const domeState = {
+      evDome: { value:new THREE.Vector4() },   // world center, effective radius (zero = hidden)
+      evFlat: { value:false }
+    };
+    let domeAnchor = null;
+    const domeGLSL = /* glsl */`
+      uniform vec4 evDome;
+      uniform bool evFlat;
+      vec3 evDomeDirection(vec3 eye, vec3 d) {
+        if (evDome.w <= 0.0) return d;
+        vec3 q = (eye - evDome.xyz) / evDome.w;
+        float b = dot(q,d);
+        float disc = b*b + 1.0 - dot(q,q);
+        if (disc <= 0.0) return d;
+        float t = sqrt(disc) - b;
+        if (t <= 0.0) return d;
+        if (evFlat && eye.y > 0.0 && d.y < -1e-6) {
+          // The panorama's capture position is above the same plane on
+          // which the models stand. Round only the distant floor/dome join.
+          float floorT = -eye.y / (d.y * evDome.w);
+          float joinWidth = 0.09;
+          float blend = max(joinWidth - abs(t - floorT), 0.0);
+          t = min(t, floorT) - blend*blend * (0.25 / joinWidth);
+        }
+        return normalize(q + t*d);
+      }
+    `;
+    const domeMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        ...domeState, panorama: {value:null}, domeYaw: {value:new THREE.Matrix3()},
+        invProj: {value:camera.projectionMatrixInverse}
+      },
+      vertexShader: /* glsl */`
+        uniform mat4 invProj;
+        varying vec3 worldRay;
+        void main() {
+          vec4 v = invProj * vec4(position.xy, 1.0, 1.0);
+          worldRay = transpose(mat3(viewMatrix)) * v.xyz;
+          gl_Position = vec4(position.xy, 1.0, 1.0);
+        }`,
+      fragmentShader: /* glsl */`
+        #include <common>
+        uniform sampler2D panorama;
+        uniform mat3 domeYaw;
+        varying vec3 worldRay;
+        ${domeGLSL}
+        void main() {
+          vec3 d = domeYaw * evDomeDirection(cameraPosition, normalize(worldRay));
+          gl_FragColor = vec4(texture2D(panorama, equirectUv(d)).rgb, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      depthTest:false, depthWrite:false
+    });
+    domeMaterial.allowOverride = false;
+    const domeBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2,2), domeMaterial);
+    domeBackdrop.renderOrder = -100000;
+    domeBackdrop.frustumCulled = false;
+    domeBackdrop.visible = false;
+    scene.add(domeBackdrop);
+    const domeRotation = new THREE.Matrix4();
+
+    function updateDome() {
+      const u = domeState.evDome.value;
+      if (!env.showBackground || !env.equirect) { u.w = 0; return; }
+      // Capture once. A moving model must not move the panorama under its feet.
+      if (!domeAnchor) {
+        const {center,box} = sceneBounds();
+        const scale = Math.max(0.0001, box.getSize(new THREE.Vector3()).length() * 0.5);
+        domeAnchor = {x:center.x,z:center.z,scale};
+      }
+      const {x,z,scale} = domeAnchor;
+      const y = hdri.height * scale;
+      const distance = Math.hypot(camera.position.x-x, camera.position.y-y, camera.position.z-z);
+      u.set(x, y, z, Math.max(hdri.size * scale, y * 1.05, distance * 1.03));
+      domeState.evFlat.value = hdri.flat;
+    }
+
+    function applyHDRI(show = true) {
+      if (hdri.flat && ground.litFloor) {
+        ground.litFloor = false;
+        applyGround();
+      }
+      env.showBackground = !!show;
+      const yaw = THREE.MathUtils.degToRad(hdri.rotation);
+      scene.environmentRotation.y = scene.backgroundRotation.y = yaw;
+      domeMaterial.uniforms.domeYaw.value.setFromMatrix4(domeRotation.makeRotationY(-yaw));
+      applyBackground();
+      updateStatus();
+    }
+
+    function applyEnvironment(texture, name, file = null, fileKey = null) {
+      env.file = file;
+      env.fileKey = fileKey;
       texture.mapping = THREE.EquirectangularReflectionMapping;
       if (env.equirect && env.equirect !== texture) env.equirect.dispose();
       env.equirect = texture;
@@ -556,7 +824,12 @@
     // pathTracer = false: only the normal view's background changed (bloom on / off); the path tracer
     // sets its own background, so it doesn't need to restart
     function applyBackground({ pathTracer = true } = {}) {
-      if (env.showBackground && env.equirect) scene.background = env.equirect;
+      domeBackdrop.visible = !!(env.showBackground && env.equirect);
+      domeMaterial.uniforms.panorama.value = env.equirect;
+      updateDome();
+      syncDomeUI();
+      syncGroundUI();
+      if (domeBackdrop.visible) scene.background = null;
       // With bloom the image is tone-mapped as a whole, background included, so use the colour that
       // tone-maps back to the chosen one (the same correction path-traced mode uses)
       else scene.background = bloom.enabled ? ptBackgroundColor() : backgroundColor;
@@ -657,8 +930,9 @@
     }
 
     let environmentRequest = 0;
-    function loadEnvironment(url, name, { quiet = false } = {}) {
-      const request = ++environmentRequest;
+    function loadEnvironment(url, name, {
+      quiet = false, file = null, fileKey = file ? uniqueID() : null, request = ++environmentRequest
+    } = {}) {
       return new Promise((resolve) => {
         const loader = /\.exr$/i.test(name)
           ? new EXRLoader().setDataType(THREE.HalfFloatType)
@@ -667,7 +941,7 @@
         if (!quiet) showMessage(`Loading environment: ${name}`, { ms: 0 });
         loader.load(url, (texture) => {
           if (request !== environmentRequest) { texture.dispose(); resolve(false); return; }
-          applyEnvironment(texture, name);
+          applyEnvironment(texture, name, file, fileKey);
           if (!quiet) showMessage(`Environment: ${name}`);
           resolve(true);
         }, undefined, (error) => {
@@ -683,7 +957,9 @@
     // =====================================================================
     // Physics (Rapier, loaded in the background)
     // =====================================================================
+    const AUTO_DROP_KEY = 'gltfViewer.autoDrop';
     const physics = {
+      autoDrop: true,
       RAPIER: null,
       world: null,
       state: 'loading',   // loading | ready | unavailable
@@ -691,6 +967,8 @@
       accumulator: 0,
       step: 1 / 60
     };
+
+    try { physics.autoDrop = localStorage.getItem(AUTO_DROP_KEY) !== 'false'; } catch (e) { /* tab only */ }
 
     async function initPhysics() {
       for (const url of CONFIG.rapierURLs) {
@@ -707,7 +985,7 @@
 
       if (!physics.RAPIER) {
         physics.state = 'unavailable';
-        models.forEach(snapToGround);
+        models.forEach(m => { if (!m.held) snapToGround(m); });
         showMessage('Physics library did not load — models will snap to the ground instead.', { error: true, ms: 6000 });
         updateStatus();
         return;
@@ -729,7 +1007,7 @@
     }
 
     function createBody(entry) {
-      if (physics.state !== 'ready' || entry.body) return;
+      if (physics.state !== 'ready' || entry.held || entry.body) return;
       if (!entry.root.visible) return;   // hidden models (Scene panel) take no part in physics
       const RAPIER = physics.RAPIER;
       const p = entry.root.position;
@@ -968,6 +1246,7 @@
     }
 
     function keepAboveGround(entry) {
+      if (entry.held && entry.freeHeight) return;
       const bottom = entry.root.position.y + lowestPointOffset(entry, entry.root.quaternion);
       if (bottom < 0) entry.root.position.y -= bottom;
     }
@@ -978,7 +1257,7 @@
       let top = 0;
       const box = new THREE.Box3();
       for (const other of models) {
-        if (other === entry || !other.root.visible) continue;
+        if (other === entry || other.held || !other.root.visible) continue;
         box.setFromObject(other.root);
         const overlapX = (x - h.x) < box.max.x && (x + h.x) > box.min.x;
         const overlapZ = (z - h.z) < box.max.z && (z + h.z) > box.min.z;
@@ -986,6 +1265,11 @@
       }
       const clearance = (top > 0 ? 0.15 : 0.02) * h.y * 2 + 0.001;
       return top + h.y + clearance;
+    }
+
+    function placeImport(entry, x, z) {
+      const drop = !entry.held && physics.enabled && physics.state !== 'unavailable';
+      entry.root.position.set(x, drop ? spawnHeight(entry, x, z) : entry.halfExtents.y, z);
     }
 
     // source.generator: the exporter named in the file (glTF asset.generator), e.g. 'KeyShot Studio 15.3'
@@ -1081,6 +1365,9 @@
         inner,
         hullPoints: reducePoints(rawPoints, CONFIG.maxHullPoints),
         halfExtents,
+        fileOffset: center.clone(),
+        held: !physics.autoDrop,
+        freeHeight: false,
         radius: halfExtents.length(),
         body: null,
         boxHelper: null,
@@ -1096,12 +1383,15 @@
         playClips(entry);
       }
 
-      root.position.set(spawnXZ.x, 0, spawnXZ.y);
-      root.position.y = spawnHeight(entry, spawnXZ.x, spawnXZ.y);
+      placeImport(entry, spawnXZ.x, spawnXZ.y);
 
       // Add model to scene **after transformations**
+      // Skip the light-only ground pass when no local light exists in the scene.
+      entry.localGroundLight = false;
+      root.traverse(o => { if (o.isPointLight || o.isSpotLight || o.isRectAreaLight) entry.localGroundLight = true; });
       scene.add(root);
       models.push(entry);
+      if (models.length === 1) domeAnchor = null;
       entryByRoot.set(root, entry);
 
       // Bounding Box Helper
@@ -1110,7 +1400,6 @@
       scene.add(entry.boxHelper);
 
       if (physics.state === 'ready') createBody(entry);
-      else if (physics.state === 'unavailable') snapToGround(entry);
 
       shadowFrameDirty = true;
       markPT('structure');
@@ -1208,6 +1497,7 @@
       disposeObject(entry.root);
       models.splice(models.indexOf(entry), 1);
       entryByRoot.delete(entry.root);
+      if (!models.length) domeAnchor = null;
       wakeAllBodies();
       shadowFrameDirty = true;
       markPT('structure');
@@ -1218,6 +1508,10 @@
 
     // Lift and drop again; `tumble` gives a random orientation for a natural resting pose
     function dropAgain(entry, tumble) {
+      // Only an explicit drop of this model releases its hold.
+      if (!entry.root.visible || (entry.held && selected !== entry)) return;
+      const released = entry.held;
+      entry.held = entry.freeHeight = false;
       followDemo = false;
       if (tumble) {
         entry.root.quaternion.setFromEuler(new THREE.Euler(
@@ -1227,8 +1521,11 @@
       const bottom = lowestPointOffset(entry, entry.root.quaternion);
       entry.root.position.y = -bottom + entry.radius * 1.5;
 
-      if (physics.state === 'ready') syncBodyToModel(entry);
-      else snapToGround(entry);
+      if (physics.state === 'ready') {
+        if (entry.body) syncBodyToModel(entry);
+        else createBody(entry);
+      } else snapToGround(entry);
+      if (released) { refreshSceneTree(); updateStatus(); }
     }
 
     // Center and size of everything in the scene (for placing lights, fades, shadows)
@@ -1480,13 +1777,300 @@
     // =====================================================================
     // Ground reflections
     // =====================================================================
+    const catcherDefaults = {
+      enabled: true, litFloor: false, only: false,
+      radius: 2.5, falloff: 0.5, cast: 0.35, lights: true,
+      occlusion: 0.6, occlusionRadius: 0.28
+    };
+    const groundFrame = { center: new THREE.Vector2(), extent: 1, dirty: true };
     const ground = {
+      ...catcherDefaults,
       reflections: CONFIG.groundReflections,
       strength: CONFIG.groundReflectionStrength,
       reflectEnvironment: CONFIG.groundReflectsEnvironment,   // false = models only (like KeyShot ground reflections)
       roughness: CONFIG.groundRoughness
     };
     const REFLECTION_STRENGTHS = [0.2, 0.35, 0.6, 1.0];
+
+    // Real-time catcher. Its two layers only remove light for shadows and add
+    // direct local illumination. Neither layer draws an HDR-lit base color.
+    const catcherResolution = touchMode ? 256 : 512;
+    const catcherMap = new THREE.WebGLRenderTarget(catcherResolution, catcherResolution, {
+      generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter
+    });
+    const catcherView = new THREE.OrthographicCamera();
+    catcherView.up.set(0, 0, 1);
+    const catcherDepth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+    catcherDepth.onBeforeCompile = (s) => {
+      // Orthographic near and far below correspond to -1 and +3 scene radii.
+      // Square-root encoding preserves contact detail even on RGBA8 targets.
+      s.fragmentShader = s.fragmentShader.replace(
+        'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+        'gl_FragColor = vec4( sqrt( max( 0.0, fragCoordZ - 0.25 ) ), 0.0, 0.0, 1.0 );'
+      );
+    };
+
+    // From below, the nearest surface is the one closest to the floor. Use
+    // the viewer's glass exclusion and the actual skinned/instanced geometry.
+    function captureContactHeight() {
+      const e = groundFrame.extent, c = groundFrame.center;
+      const view = catcherView;
+      view.left = view.bottom = -e;
+      view.right = view.top = e;
+      view.near = e;
+      view.far = 5 * e;
+      view.position.set(c.x, -2 * e, c.y);
+      view.lookAt(c.x, 0, c.y);
+      view.updateProjectionMatrix();
+      view.layers.set(31);
+
+      const prev = { material: scene.overrideMaterial, bg: scene.background, target: renderer.getRenderTarget(),
+        color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
+        shadows: renderer.shadowMap.autoUpdate, clear: renderer.autoClear };
+      const tagged = [];
+      try {
+        models.forEach(m => m.root.traverseVisible(o => {
+          if (o.isMesh && o.castShadow && !o.layers.isEnabled(31)) {
+            o.layers.enable(31);
+            tagged.push(o);
+          }
+        }));
+        scene.background = null;
+        scene.overrideMaterial = catcherDepth;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.autoClear = false;
+        renderer.setRenderTarget(catcherMap);
+        renderer.setClearColor(0, 0);
+        renderer.clear();
+        if (tagged.length) renderer.render(scene, view);
+        groundFrame.dirty = false;
+      } finally {
+        tagged.forEach(o => o.layers.disable(31));
+        scene.background = prev.bg;
+        scene.overrideMaterial = prev.material;
+        renderer.shadowMap.autoUpdate = prev.shadows;
+        renderer.autoClear = prev.clear;
+        renderer.setRenderTarget(prev.target);
+        renderer.setClearColor(prev.color, prev.alpha);
+      }
+    }
+
+    const catchUniforms = {
+      uCatchFade: { value: 0 }, uCatchRadius: { value: 1 },
+      uContact: { value: 0 }, uReach: { value: 0 }, uUnder: { value: catcherMap.texture }
+    };
+    function addCatcherFade(s) {
+      Object.assign(s.uniforms, catchUniforms);
+      // Both preview planes span the diameter of the current footprint.
+      s.vertexShader = 'varying vec2 vCatch;\n' + s.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n vCatch = (uv - 0.5) * vec2(2.0, -2.0);'
+      );
+      s.fragmentShader = /* glsl */`
+        varying vec2 vCatch;
+        uniform float uCatchFade;
+        float catchWeight() {
+          float r = length(vCatch);
+          if (r >= 1.0) return 0.0;
+          if (uCatchFade <= 0.0) return 1.0;
+          return 1.0 - smoothstep(1.0 - uCatchFade, 1.0, r);
+        }
+      ` + s.fragmentShader;
+    }
+
+    shadowFloor.renderOrder = -2;
+    shadowFloor.material.onBeforeCompile = (s) => {
+      addCatcherFade(s);
+      // Spiral taps with footprints that grow away from contact. Alpha tracks
+      // partial coverage at silhouettes, and height determines the softening.
+      s.fragmentShader = /* glsl */`
+        uniform sampler2D uUnder;
+        uniform float uContact, uReach, uCatchRadius;
+        float contactShadow(vec2 xz) {
+          if (uContact <= 0.0 || uReach <= 0.0 || max(abs(xz.x),abs(xz.y)) > 1.0 + uReach) return 0.0;
+          vec2 dir = vec2(1.0, 0.0);
+          float sum = 0.0;
+          const int taps = ${touchMode ? 12 : 20};
+          for (int i = 0; i < taps; ++i) {
+            float t = (float(i) + 0.5) / float(taps);
+            float r = uReach * t * (0.4 + 0.6*t);
+            vec2 p = (xz + r * dir) * 0.5 + 0.5;
+            dir = mat2(-0.737369, 0.675490, -0.675490, -0.737369) * dir;
+            if (any(lessThan(p,vec2(0.0))) || any(greaterThan(p,vec2(1.0)))) continue;
+            float lod = log2(max(1.0, r * ${catcherResolution}.0 * 0.32));
+            vec4 tap = textureLod(uUnder, p, lod);
+            float h = tap.r / max(tap.a, 0.001);
+            sum += tap.a * (1.0 - smoothstep(0.0, uReach, 4.0*h*h));
+          }
+          return uContact * sum / float(taps);
+        }
+      ` + s.fragmentShader.replace('opacity * ( 1.0 - getShadowMask() )',
+        'catchWeight() * (1.0 - (1.0 - contactShadow(vCatch * uCatchRadius)) * (1.0 - opacity * (1.0 - getShadowMask())))');
+    };
+
+    const poolMaterial = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0.18, 0.18, 0.18), roughness: 1,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    poolMaterial.onBeforeCompile = (s) => {
+      addCatcherFade(s);
+      // Keep the stock point/spot attenuation, shadow tests and area-light LTC.
+      // Directional lights cast shadows but never wash the whole backdrop.
+      const local = THREE.ShaderChunk.lights_fragment_begin.replace(
+        'getDirectionalLightInfo( directionalLight, directLight );', '$& directLight.color = vec3(0.0);'
+      );
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <lights_fragment_begin>', local)
+        .replace('#include <opaque_fragment>', /* glsl */`
+          outgoingLight = reflectedLight.directDiffuse;
+          if (max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b) <= 0.0) discard;
+          diffuseColor.a *= catchWeight();
+          #include <opaque_fragment>
+        `);
+    };
+    const poolFloor = new THREE.Mesh(shadowFloor.geometry, poolMaterial);
+    poolFloor.rotation.copy(shadowFloor.rotation);
+    poolFloor.renderOrder = -1;
+    scene.add(poolFloor);
+    const catcherHelpers = [poolFloor, domeBackdrop];
+
+    function updateCatcherPreview() {
+      const active = ground.enabled && ground.radius > 0;
+      const contact = active && ground.occlusion > 0 && ground.occlusionRadius > 0 && models.length > 0;
+      const cast = shadowsOn ? ground.cast : 0;
+      shadowFloor.visible = active && (contact || cast > 0);
+      poolFloor.visible = active && ground.lights && (
+        sceneLights.some(l => l.type !== 'directional' && l.light.visible) ||
+        models.some(m => m.root.visible && m.localGroundLight)
+      );
+      if (!active) return;
+      const e = groundFrame.extent, c = groundFrame.center;
+      shadowFloor.position.set(c.x, -0.0005, c.y);
+      shadowFloor.scale.setScalar(2 * e * ground.radius / shadowFloor.geometry.parameters.width);
+      shadowFloor.material.opacity = cast;
+      poolFloor.position.copy(shadowFloor.position);
+      poolFloor.scale.copy(shadowFloor.scale);
+      poolFloor.receiveShadow = cast > 0;
+      catchUniforms.uCatchFade.value = ground.falloff;
+      catchUniforms.uCatchRadius.value = ground.radius;
+      catchUniforms.uContact.value = contact ? ground.occlusion : 0;
+      catchUniforms.uReach.value = ground.occlusionRadius;
+      if (contact && groundFrame.dirty) captureContactHeight();
+    }
+
+    // A virtual receiver on background rays. The environment can light every model
+    // and still has no unoccluded diffuse contribution to this receiver. Never add
+    // catcher geometry to the BVH: it must not block light or the mirrored camera.
+    const catcherPT = {
+      ...domeState,
+      evDisk: { value: new THREE.Vector4() },    // center x/z, world radius and edge width fraction
+      evLook: { value: new THREE.Vector4() },    // shadow, AO weight, AO reach, local light gain
+      evMirrorHDR: { value: false }, evGroundOnly: { value: false }
+    };
+    const catcherGLSL = /* glsl */`
+      ${domeGLSL}
+      uniform vec4 evDisk;
+      uniform vec4 evLook;
+      uniform bool evMirrorHDR, evGroundOnly;
+
+      vec3 evCatch( vec3 plate, Ray viewRay, RenderState state ) {
+        if ( evDisk.z <= 0.0 || viewRay.direction.y >= -1e-6 || viewRay.origin.y <= 0.0 ) return plate;
+        vec3 p = viewRay.origin - viewRay.direction * (viewRay.origin.y / viewRay.direction.y);
+        float r = length( p.xz - evDisk.xy ) / evDisk.z;
+        if ( r >= 1.0 ) return plate;
+        float mask = evDisk.w > 0.0 ? 1.0 - smoothstep(1.0 - evDisk.w, 1.0, r) : 1.0;
+        p.y = max( 1e-6, evLook.z * 0.0002 );
+        float shade = 0.0;
+        float ao = 0.0;
+        vec3 pools = vec3(0.0);
+        // One cosine-weighted occlusion ray per sample. A randomized endpoint
+        // rolls the contribution off with distance. Shadow rays honor transmission.
+        // Sample all lights in small product studios and one unbiased light for
+        // larger rigs to bound the number of BVH traversals on mobile.
+        int n = int(lights.count);
+        int count = n > 4 ? 1 : n;
+        state.isShadowRay = true;
+        for (int j = -1; j < count; ++j) {
+          Ray probe;
+          probe.origin = p;
+          float reach;
+          vec3 flux = vec3(0.0);
+          bool sun = false;
+          if ( j < 0 ) {
+            if ( evLook.y <= 0.0 ) continue;
+            probe.direction = sampleHemisphere(vec3(0,1,0), rand2(3));
+            reach = evLook.z * sqrt(rand(7));
+          } else {
+            if ( evLook.x <= 0.0 && evLook.w <= 0.0 ) break;
+            vec3 xi = rand3(6);
+            if ( n <= 4 ) xi.x = (float(j) + 0.5) / float(n);
+            LightRecord lightRec = randomLightSample(lights.tex, iesProfiles, lights.count, p, xi);
+            if ( lightRec.pdf <= 0.0 || lightRec.direction.y <= 0.0 ) continue;
+            sun = lightRec.type == DIR_LIGHT_TYPE;
+            if ( sun && evLook.x <= 0.0 ) continue;
+            probe.direction = lightRec.direction;
+            reach = lightRec.dist;
+            flux = max(vec3(0.0), lightRec.emission * (probe.direction.y / lightRec.pdf));
+            if ( max(flux.r,max(flux.g,flux.b)) <= 0.0 ) continue;
+          }
+          vec3 transmittance = vec3(1.0);
+          if ( j < 0 || evLook.x > 0.0 ) {
+            if ( attenuateHit(state, probe, reach, transmittance) ) transmittance = vec3(0);
+          }
+          float blocked = 1.0 - clamp(dot(transmittance, vec3(0.2126,0.7152,0.0722)),0.0,1.0);
+          if ( j < 0 ) {
+            ao = evLook.y * blocked;
+          } else {
+            // Directional light contributes only its shadow, never a flat wash.
+            float impact = clamp(dot(flux,vec3(0.2126,0.7152,0.0722)) * 0.5, 0.0, 1.0);
+            shade = max(shade, evLook.x * impact * blocked);
+            if ( !sun ) pools += flux * transmittance * evLook.w * float(n) / float(count);
+          }
+        }
+        return mix(plate, plate * (1.0 - ao) * (1.0 - shade) + pools, mask);
+      }
+    `;
+
+    function installCatcher(tracer) {
+      // Pinned three-gpu-pathtracer 0.0.28. Fail visibly on an incompatible
+      // shader instead of silently dropping all ground interaction.
+      const mat = tracer._pathTracer.material;
+      const main = 'void main() {';
+      const miss = 'gl_FragColor.rgb += sampleBackground( ray.direction, rand2( 2 ) ) * state.throughputColor;';
+      const alpha = 'gl_FragColor.a = backgroundAlpha;';
+      const trace = 'int hitType = traceScene( ray, state.fogMaterial, surfaceHit );';
+      if (![main, miss, alpha, trace].every(s => mat.fragmentShader.split(s).length === 2))
+        throw new Error('Incompatible ground shader. Check the path tracer version.');
+      Object.assign(mat.uniforms, catcherPT);
+      mat.fragmentShader = mat.fragmentShader.replace(main, catcherGLSL + '\n' + main)
+        .replace(trace, 'int hitType = (evGroundOnly && state.firstRay && backgroundAlpha > 0.0) ? NO_HIT : traceScene( ray, state.fogMaterial, surfaceHit );')
+        .replace(miss, /* glsl */`
+          vec3 eye = state.firstRay ? cameraWorldMatrix[3].xyz : ray.origin;
+          vec3 d = backgroundAlpha > 0.0 ? evDomeDirection(eye, ray.direction) : ray.direction;
+          vec3 plate = sampleBackground(d, rand2(2));
+          // The secondary camera sets backgroundAlpha to zero. Only reflect
+          // the environment in that view when the user explicitly requests it.
+          if (backgroundAlpha > 0.0) {
+            plate = evCatch(plate, ray, state);
+          } else if (evMirrorHDR) {
+            plate = environmentIntensity * sampleEquirectColor(envMapInfo.map, envRotation3x3 * ray.direction);
+          }
+          gl_FragColor.rgb += plate * state.throughputColor;`)
+        .replace(alpha, 'gl_FragColor.a = evMirrorHDR ? 1.0 : backgroundAlpha;');
+    }
+
+    function syncCatcherPT() {
+      const f = groundFrame;
+      const active = ground.enabled && !ground.litFloor;
+      catcherPT.evDisk.value.set(f.center.x, f.center.y, active ? ground.radius * f.extent : 0, ground.falloff);
+      catcherPT.evLook.value.set(shadowsOn ? ground.cast : 0, ground.occlusion,
+        ground.occlusionRadius * f.extent, ground.lights ? 0.18 / Math.PI : 0);
+      catcherPT.evGroundOnly.value = groundIsolated();
+      catcherPT.evMirrorHDR.value = active && ground.reflectEnvironment && !!env.equirect;
+    }
+
+    function usesMirror() {
+      return ground.enabled && ground.reflections && !(ground.litFloor && ground.reflectEnvironment);
+    }
 
     // Reflection shader, shared by the normal view (three.js Reflector, projective lookup) and the
     // path-traced view (path-traced mirror image, screen-space lookup: SCREEN_SPACE).
@@ -1497,7 +2081,7 @@
       uniform sampler2D tHeight;     // r = height of the reflected surface above the floor, a = coverage
       uniform float strength;
       uniform vec2 fadeCenter;
-      uniform float fadeRadius;
+      uniform float fadeRadius, edgeFraction, hdrHeight;
       uniform float roughness;
       uniform vec3 cameraPos;
       uniform float tanHalfFov;
@@ -1576,6 +2160,7 @@
           float floorDist = distance( cameraPos, vWorld );
           vec4 hb = textureBlur( tHeight, uv, blurLod( hCoarse, floorDist ) );
           float h = mix( hCoarse, hb.r / max( hb.a, 1e-4 ), smoothstep( 0.0, 0.1, hb.a ) );
+          if (hdrHeight > 0.0) h = mix(hdrHeight, h, smoothstep(0.0, 0.35, hb.a));
           float lod = blurLod( h, floorDist );
           // A glossy lobe has a long tail: a main blur plus a wider, fainter one
           acc = mix( textureBlur( tDiffuse, uv, lod ), textureBlur( tDiffuse, uv, lod + 1.5 ), 0.3 );
@@ -1585,7 +2170,8 @@
           reflected = toneMapping( reflected );
         #endif
         vec4 display = linearToOutputTexel( vec4( reflected, 1.0 ) );
-        float fade = 1.0 - smoothstep( 0.0, fadeRadius, distance( vWorld.xz, fadeCenter ) );
+        float radial = distance(vWorld.xz, fadeCenter) / max(fadeRadius, 1e-6);
+        float fade = edgeFraction > 0.0 ? 1.0 - smoothstep(1.0 - edgeFraction, 1.0, radial) : 1.0 - step(1.0, radial);
         gl_FragColor = vec4( display.rgb, clamp( acc.a, 0.0, 1.0 ) * strength * fade );
       }`;
 
@@ -1596,7 +2182,7 @@
       textureMatrix: { value: new THREE.Matrix4() },
       strength: { value: 0.35 },
       fadeCenter: { value: new THREE.Vector2() },
-      fadeRadius: { value: 4 },
+      fadeRadius: { value: 4 }, edgeFraction: { value: 0.5 }, hdrHeight: { value: 0 },
       roughness: { value: 0 },
       cameraPos: { value: new THREE.Vector3() },
       tanHalfFov: { value: 0.47 },
@@ -1655,9 +2241,10 @@
       activeRenderer.setRenderTarget(target);
       activeRenderer.setClearColor(0x000000, 0);
       activeRenderer.clear();
+      const oldOverride = scene.overrideMaterial;
       scene.overrideMaterial = heightMaterial;
       activeRenderer.render(scene, viewCamera);
-      scene.overrideMaterial = null;
+      scene.overrideMaterial = oldOverride;
       activeRenderer.setRenderTarget(oldTarget);
       activeRenderer.setClearColor(heightClear, oldAlpha);
       scene.background = background;
@@ -1666,6 +2253,10 @@
 
     function updateReflectionUniforms(material, texWidth, texHeight) {
       const u = material.uniforms;
+      u.fadeCenter.value.copy(groundFrame.center);
+      u.fadeRadius.value = ground.radius * groundFrame.extent;
+      u.edgeFraction.value = ground.falloff;
+      u.hdrHeight.value = ground.reflectEnvironment && env.equirect ? groundFrame.extent * 3 : 0;
       u.strength.value = ground.strength;
       u.roughness.value = ground.roughness;
       u.cameraPos.value.setFromMatrixPosition(camera.matrixWorld);
@@ -1715,11 +2306,17 @@
       const clearAlpha = activeRenderer.getClearAlpha();
       activeRenderer.setClearColor(0x000000, 0);
 
-      renderMirrorPass.call(this, activeRenderer, scene, activeCamera);
+      const override = scene.overrideMaterial;
+      scene.overrideMaterial = null;
+      try {
+        renderMirrorPass.call(this, activeRenderer, scene, activeCamera);
+      } finally {
+        scene.overrideMaterial = override;
+        activeRenderer.setClearColor(clearColorTemp, clearAlpha);
+        scene.background = background;
+        hidden.forEach(o => { o.visible = true; });
+      }
 
-      activeRenderer.setClearColor(clearColorTemp, clearAlpha);
-      scene.background = background;
-      hidden.forEach(o => { o.visible = true; });
 
       const rt = reflector.getRenderTarget();
       updateReflectionUniforms(reflector.material, rt.width, rt.height);
@@ -1732,11 +2329,10 @@
       }
     };
 
-    // ----- Path-traced reflections (models only) -----
+    // ----- Path-traced mirror (models only, or models plus HDR on the catcher) -----
     // A second path-traced view from a camera mirrored under the floor. It shares the main path
     // tracer's scene, BVH and materials, so the reflection has the same lights, shadows, glass and
-    // colours as the image itself (no light leaking through models, as the normal renderer's lights
-    // would). Misses are made transparent, so only the models end up in the reflection.
+    // colours as the image itself. Misses stay transparent unless HDR reflection is requested.
     const MIRROR_Y = new THREE.Matrix4().makeScale(1, -1, 1);   // the floor is the plane y = 0
     const ptMirror = {
       renderer: null,
@@ -1848,10 +2444,10 @@
       }
     }
 
-    // Path-traced view, models-only reflections: the floor stays matte and the reflection is drawn over
+    // Composite reflected radiance on the catcher (or an optional matte floor) over
     // the path-traced image, hidden behind the models where they stand in front.
     const depthOnlyMaterial = new THREE.MeshBasicMaterial({ colorWrite: false });
-    function drawReflectionOverlay(activeRenderer) {
+    function drawReflectionOverlay(activeRenderer, coverage) {
       const usePathTraced = ptMirror.renderer && !ptMirror.stale && ptMirror.renderer.samples >= 1;
       if (!usePathTraced) return;   // the path-traced reflection arrives with the next sample
 
@@ -1861,18 +2457,17 @@
       scene.background = null;
       activeRenderer.clearDepth();
       scene.overrideMaterial = depthOnlyMaterial;
-      activeRenderer.render(scene, camera);
+      if (!groundIsolated()) activeRenderer.render(scene, camera);
       scene.overrideMaterial = null;
       scene.background = background;
       hidden.forEach((c) => { c.visible = true; });
 
       updateReflectionUniforms(ptReflectionMaterial, ptMirror.color.width, ptMirror.color.height);
-      ptReflectionMaterial.uniforms.fadeCenter.value.copy(reflector.material.uniforms.fadeCenter.value);
-      ptReflectionMaterial.uniforms.fadeRadius.value = reflector.material.uniforms.fadeRadius.value;
+      ptReflectionMaterial.uniforms.strength.value *= coverage;
       activeRenderer.render(ptReflection, camera);
     }
 
-    // Path-traced view: a real floor (matched to the background) that catches shadows and,
+    // Optional Lit floor: a real surface (matched to the background) that catches shadows and,
     // with reflections on, reflects like a glossy studio floor.
     const ptFloor = new THREE.Mesh(
       new THREE.CircleGeometry(1, 128),
@@ -1883,8 +2478,18 @@
     ptFloor.visible = false;   // only visible to the path tracer
     scene.add(ptFloor);
 
+    function placeReflection() {
+      const e = groundFrame.extent * ground.radius;
+      for (const layer of [reflector, ptReflection]) {
+        layer.position.set(groundFrame.center.x, -0.0008, groundFrame.center.y);
+        layer.scale.setScalar(2 * e / layer.geometry.parameters.width);
+      }
+    }
+
+    let hadLitFloor = false;
     function applyGround() {
-      reflector.visible = ground.reflections;
+      placeReflection();
+      reflector.visible = ground.enabled && ground.reflections;
       reflector.material.uniforms.strength.value = ground.strength;
       const mat = ptFloor.material;
       // Glossy path-traced floor only when the HDR should show in the reflection; otherwise the
@@ -1898,7 +2503,12 @@
         mat.specularIntensity = 0;
         mat.specularColor.setScalar(1);
       }
-      markPT('materials');
+      const lit = ground.enabled && ground.litFloor;
+      if (lit !== hadLitFloor) markPT('scene');
+      else if (lit) markPT('materials');
+      else pt.tracer?.reset();
+      hadLitFloor = lit;
+      ptMirror.stale = ptMirror.heightDirty = true;
       syncGroundUI();
       updateStatus();
     }
@@ -1906,7 +2516,7 @@
     // Objects that are only for the normal view: hidden from the mirror pass and the path tracer
     let gizmoHelper = null;
     function helperObjects() {
-      const list = [gridHelper, axesHelper, selectionHelper, shadowFloor, ptFloor];
+      const list = [gridHelper, axesHelper, selectionHelper, shadowFloor, ptFloor, ...catcherHelpers];
       if (gizmoHelper) list.push(gizmoHelper);
       models.forEach(m => list.push(m.boxHelper));
       return list;
@@ -2108,15 +2718,35 @@
     }
     sizeBloomTargets();
 
+    // Keep the original shadow casters and scene lights alive. Only suppress
+    // the camera draw, restoring the real materials for the nested mirror pass.
+    const mutePrimary = new THREE.MeshBasicMaterial({colorWrite:false, depthWrite:false});
+    const groundIsolated = () => ground.enabled && !ground.litFloor && ground.only;
+    function drawPreview(s, c) {
+      if (!groundIsolated()) { renderer.render(s, c); return; }
+      const override = s.overrideMaterial;
+      const receivers = [shadowFloor.material, poolMaterial, reflector.material, outerGuide.material, innerGuide.material];
+      const flags = receivers.map(m => m.allowOverride);
+      try {
+        receivers.forEach(m => { m.allowOverride = false; });
+        s.overrideMaterial = mutePrimary;
+        renderer.render(s, c);
+      } finally {
+        s.overrideMaterial = override;
+        receivers.forEach((m, i) => { m.allowOverride = flags[i]; });
+      }
+    }
+
     // Normal view
     function renderRaster() {
+      updateCatcherPreview();
       if (!bloom.enabled) {
         renderer.setRenderTarget(null);
-        renderer.render(scene, camera);
+        drawPreview(scene, camera);
         return;
       }
       renderer.setRenderTarget(hdrTarget);
-      renderer.render(scene, camera);
+      drawPreview(scene, camera);
       finishBloom();
     }
 
@@ -2182,49 +2812,182 @@
     [bloomUI.strength, bloomUI.radius, bloomUI.threshold].forEach(el => el.addEventListener('change', () => el.blur()));
 
     // =====================================================================
-    // Ground reflection row in the panel (J, Shift+J and K still work)
-    // =====================================================================
-    const groundUI = {
-      row: document.getElementById('groundRow'),
-      on: document.getElementById('groundOn'),
-      strength: document.getElementById('groundStrength'),
-      roughness: document.getElementById('groundRoughness'),
-      hdr: document.getElementById('groundHDR'),
-      strengthOut: document.getElementById('groundStrengthOut'),
-      roughnessOut: document.getElementById('groundRoughnessOut')
-    };
-
-    function syncGroundUI() {
-      groundUI.on.checked = ground.reflections;
-      groundUI.hdr.checked = ground.reflectEnvironment;
-      groundUI.row.classList.toggle('off', !ground.reflections);
-      groundUI.strength.value = ground.strength;
-      groundUI.roughness.value = ground.roughness;
-      groundUI.strengthOut.textContent = ground.strength.toFixed(2);
-      groundUI.roughnessOut.textContent = ground.roughness.toFixed(2);
+    // Reveal the edge and the start of the fade only while sizing the catcher.
+    const guidePoints = Array.from({length:129}, (_, i) => {
+      const a = Math.PI * i / 64;
+      return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    });
+    const guideCircle = new THREE.BufferGeometry().setFromPoints(guidePoints);
+    const outerGuide = new THREE.Line(guideCircle, new THREE.LineBasicMaterial({
+      color:0x73ffe2, depthWrite:false, transparent:true, opacity:0.9, toneMapped:false
+    }));
+    const innerGuide = new THREE.Line(guideCircle, new THREE.LineDashedMaterial({
+      color:0x73ffe2, depthWrite:false, transparent:true, opacity:0.8, toneMapped:false, dashSize:0.06, gapSize:0.05
+    }));
+    innerGuide.computeLineDistances();
+    const catchGuide = new THREE.Group();
+    catchGuide.add(outerGuide, innerGuide);
+    catchGuide.visible = false;
+    scene.add(catchGuide);
+    catcherHelpers.push(catchGuide);
+    let guideTimer;
+    function showGroundGuide() {
+      clearTimeout(guideTimer);
+      const f = groundFrame;
+      catchGuide.position.set(f.center.x, 0.0001, f.center.y);
+      catchGuide.scale.setScalar(ground.radius * f.extent);
+      innerGuide.visible = ground.falloff > 0.001 && ground.falloff < 0.999;
+      innerGuide.scale.setScalar(1 - ground.falloff);
+      catchGuide.visible = true;
+      guideTimer = setTimeout(() => {catchGuide.visible = false;}, 750);
     }
 
-    // Models only: strength and roughness only change the overlay, so the path tracer keeps going.
-    // Models + HDR: they are the path-traced floor's own settings, so it restarts.
+    // The same HDRI and catcher controls move into the phone sheet on touch devices.
+    const domePanel = document.getElementById('envPanel');
+    const domeInputs = Array.from(domePanel.querySelectorAll('[data-dome]'));
+    const hdrDisplay = document.getElementById('hdrDisplay');
+    const hdrFlatten = document.getElementById('hdrFlatten');
+    function syncDomeUI() {
+      const visible = env.showBackground;
+      hdrDisplay.setAttribute('aria-pressed',String(visible));
+      hdrFlatten.setAttribute('aria-pressed',String(visible && hdri.flat));
+      document.getElementById('domeSummary').textContent =
+        (visible ? (hdri.flat ? 'Flat ground' : 'Dome') : 'Lighting only') + ' · ' + hdri.rotation + '°';
+      document.getElementById('domeHint').textContent = !visible
+        ? 'Rotation steers the light. Size or height reveals the panorama.'
+        : hdri.flat ? 'Height sets the camera height of the panorama. Raise it to spread the ground texture.'
+        : 'Size sets the dome radius. Flatten ground places the panorama under your model.';
+      for (const input of domeInputs) {
+        const k = input.dataset.dome, v = hdri[k];
+        input.value = v;
+        const label = k === 'rotation' ? v + '°' : Number(v.toFixed(2)) + '×';
+        input.nextElementSibling.textContent = label;
+        input.setAttribute('aria-valuetext', label);
+      }
+    }
+    domePanel.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button === hdrDisplay) applyHDRI(!env.showBackground);
+      else if (button === hdrFlatten) {
+        hdri.flat = !env.showBackground || !hdri.flat;
+        applyHDRI();
+      } else {
+        domeAnchor = null;
+        Object.assign(hdri,hdriDefaults);
+        applyHDRI(env.showBackground);
+      }
+      if (event.detail) button.blur();
+    });
+    for (const input of domeInputs) {
+      input.addEventListener('input', () => {
+        const k = input.dataset.dome;
+        hdri[k] = Number(input.value);
+        applyHDRI(k !== 'rotation' || env.showBackground);
+      });
+      input.addEventListener('pointerup', () => input.blur());
+    }
+    syncDomeUI();
+
+    const groundUI = { row: document.getElementById('groundRow') };
+    const groundSliders = Array.from(groundUI.row.querySelectorAll('[data-prop]'));
+    const groundMode = () => !ground.enabled ? 'off' : ground.litFloor ? 'lit' : 'catch';
+    const groundName = () => !ground.enabled ? 'Off' : ground.litFloor ? 'Lit floor' : ground.only ? 'Ground only' : 'Catcher';
+    let lastAO = ground.occlusion;
+    function syncGroundUI() {
+      const mode = groundMode();
+      const on = { s:shadowsOn, j:ground.reflections, k:ground.reflectEnvironment,
+        lights:ground.lights, only:ground.only, ao:ground.occlusion > 0 };
+      for (const b of groundUI.row.querySelectorAll('button')) {
+        const key = b.dataset.toggle || b.dataset.key;
+        if (b.dataset.floor) b.setAttribute('aria-pressed', String(mode === b.dataset.floor));
+        else if (key in on) b.setAttribute('aria-pressed', String(on[key]));
+      }
+      document.getElementById('groundSummary').textContent = groundName();
+      document.getElementById('groundHint').textContent = mode === 'off'
+        ? 'Ground effects are hidden. Physics stays on its plane.'
+        : mode === 'lit' ? 'Original HDR-lit surface in path tracing. Real-time view uses the catcher.'
+        : ground.only ? 'Models are hidden from the camera. Their ground effects remain.'
+        : ground.reflectEnvironment && ground.reflections ? 'The HDRI appears in the floor reflection. Size follows the scene.'
+        : hdri.flat && env.showBackground ? 'Shadows and reflections sit over the projected HDRI ground.'
+        : 'The HDRI lights the model. The ground stays clear between effects.';
+      document.getElementById('catcherControls').hidden = mode !== 'catch';
+      document.getElementById('reflectionControls').hidden = mode === 'off';
+      document.getElementById('groundPreset').hidden = mode === 'off';
+      for (const slider of groundSliders) {
+        const k = slider.dataset.prop, v = ground[k];
+        slider.value = v;
+        const value = k === 'radius' || k === 'occlusionRadius' ? v.toFixed(2) + '×'
+          : k === 'roughness' ? v.toFixed(2) : Math.round(v * 100) + '%';
+        slider.nextElementSibling.textContent = value;
+        slider.setAttribute('aria-valuetext', value);
+        slider.parentElement.classList.toggle('muted',
+          (k === 'cast' && !shadowsOn) || (k === 'occlusionRadius' && !on.ao) ||
+          ((k === 'strength' || k === 'roughness') && !ground.reflections));
+      }
+    }
+
+    // In mirror mode, look controls change only the composite. Keep accumulating.
     function setGroundLook(changes) {
       Object.assign(ground, changes);
       ground.reflections = true;
       ptMirror.heightDirty = true;
-      if (ground.reflectEnvironment) applyGround();
+      if (ground.litFloor && ground.reflectEnvironment) applyGround();
       else {
-        reflector.visible = true;
+        reflector.visible = ground.enabled;
         syncGroundUI();
         updateStatus();
       }
     }
 
-    groundUI.on.addEventListener('change', () => { ground.reflections = groundUI.on.checked; applyGround(); groundUI.on.blur(); });
-    groundUI.hdr.addEventListener('change', () => { ground.reflectEnvironment = groundUI.hdr.checked; ground.reflections = true; applyGround(); groundUI.hdr.blur(); });
-    groundUI.strength.addEventListener('input', () => setGroundLook({ strength: Number(groundUI.strength.value) }));
-    groundUI.roughness.addEventListener('input', () => setGroundLook({ roughness: Number(groundUI.roughness.value) }));
-    [groundUI.strength, groundUI.roughness].forEach(el => el.addEventListener('change', () => el.blur()));
+    groundUI.row.addEventListener('click', event => {
+      const b = event.target.closest('button');
+      if (!b) return;
+      catchGuide.visible = false;
+      const { floor, toggle, key } = b.dataset;
+      if (key) {
+        if (touchMode) return;   // the phone command dispatcher handles data-key
+        runShortcut({ key:key.replace('shift+',''), shiftKey:key.startsWith('shift+') });
+      } else {
+        if (floor) {
+          ground.enabled = floor !== 'off';
+          ground.litFloor = floor === 'lit';
+          if (ground.litFloor && hdri.flat) { hdri.flat = false; updateDome(); syncDomeUI(); }
+          ground.only = false;
+        } else if (toggle === 'ao') {
+          if (ground.occlusion) { lastAO = ground.occlusion; ground.occlusion = 0; }
+          else ground.occlusion = lastAO;
+        } else if (toggle) {
+          ground[toggle] = !ground[toggle];
+        } else if (b.id === 'resetGround') {
+          Object.assign(ground, catcherDefaults, {strength:CONFIG.groundReflectionStrength,
+            roughness:CONFIG.groundRoughness, reflections:CONFIG.groundReflections,
+            reflectEnvironment:CONFIG.groundReflectsEnvironment});
+          lastAO = ground.occlusion;
+          shadowsOn = directionalLight.castShadow = true;
+        }
+        applyGround();
+      }
+      if (event.detail) b.blur();
+    });
+    for (const slider of groundSliders) {
+      slider.addEventListener('input', () => {
+        const k = slider.dataset.prop, v = Number(slider.value);
+        if (k === 'roughness' || k === 'strength') { setGroundLook({[k]:v}); return; }
+        ground[k] = v;
+        if (k === 'cast') shadowsOn = directionalLight.castShadow = v > 0;
+        if (k === 'occlusion' && v > 0) lastAO = v;
+        if (k === 'falloff' || k === 'radius') showGroundGuide();
+        applyGround();
+      });
+      slider.addEventListener('pointerup', () => slider.blur());
+    }
 
     function markPT(what) {
+      if (what === 'structure' || what === 'scene') {
+        groundFrame.dirty = true;
+        shadowFrameDirty = true;
+      }
       if (what === 'scene') pt.sceneDirty = true;
       else if (what === 'structure') { pt.sceneDirty = true; pt.structureDirty = true; }
       else if (what === 'lights') pt.lightsDirty = true;
@@ -2245,6 +3008,7 @@
           if (graphicsLost || epoch !== graphicsEpoch) return;
           const { WebGLPathTracer } = pt.lib;
           const tracer = new WebGLPathTracer(renderer);
+          installCatcher(tracer);
           tracer.bounces = CONFIG.ptBounces;
           tracer.transmissiveBounces = CONFIG.ptTransmissiveBounces;
           tracer.filterGlossyFactor = 0;          // keep caustics (filtering would smooth them away)
@@ -2256,8 +3020,9 @@
           // Our own display step: optional firefly filter, then models-only ground reflections
           // With bloom, both the fallback view and the path-traced image go to the HDR buffer first
           tracer.rasterizeSceneCallback = (s, c) => {
+            updateCatcherPreview();
             renderer.setRenderTarget(bloom.enabled ? hdrTarget : null);
-            renderer.render(s, c);
+            drawPreview(s, c);
           };
           tracer.renderToCanvasCallback = (target, activeRenderer, quad) => {
             activeRenderer.setRenderTarget(bloom.enabled ? hdrTarget : null);
@@ -2273,7 +3038,7 @@
             } else {
               quad.render(activeRenderer);
             }
-            if (ground.reflections && !ground.reflectEnvironment) drawReflectionOverlay(activeRenderer);
+            if (usesMirror()) drawReflectionOverlay(activeRenderer, quad.material.opacity);
             activeRenderer.autoClear = autoClear;
           };
           pt.tracer = tracer;
@@ -2396,6 +3161,7 @@
 
     // Returns true when the floor colour changed (the path tracer then needs its materials updated)
     function updatePTFloor() {
+      if (!ground.enabled || !ground.litFloor) return false;
       const { center, radius } = sceneBounds();
       ptFloor.scale.setScalar(Math.max(60, radius * 40));
       ptFloor.position.x = center.x;
@@ -2419,7 +3185,7 @@
       sceneLights.forEach(l => hidden.push(l.proxy));
       const wasVisible = hidden.map(o => o.visible);
       hidden.forEach(o => { o.visible = false; });
-      ptFloor.visible = true;
+      ptFloor.visible = ground.enabled && ground.litFloor;
       const background = scene.background;
       scene.background = (env.showBackground && env.equirect) ? env.equirect : ptBackgroundColor();
       try { fn(); } finally {
@@ -2439,6 +3205,7 @@
         return;
       }
 
+      if (catchGuide.visible) { renderRaster(); return; }
       const tracer = pt.tracer;
       if (pt.sceneDirty) {
         // A full rebuild can take a moment on CAD-density models: show a notice first
@@ -2470,8 +3237,9 @@
         }
         if (pt.cameraDirty) { tracer.updateCamera(); pt.cameraDirty = false; }
       }
+      syncCatcherPT();
       tracer.renderSample();
-      if (ground.reflections && !ground.reflectEnvironment && !tracer.isCompiling && tracer.samples >= 1) renderMirrorSample(tracer);
+      if (usesMirror() && !tracer.isCompiling && tracer.samples >= 1) renderMirrorSample(tracer);
       else ptMirror.stale = true;   // the scene may change while the mirror is idle: start it over next time
       if (bloom.enabled) finishBloom();
     }
@@ -2626,7 +3394,7 @@
         if (envRecords.length) {
           const r = envRecords[0];
           const url = URL.createObjectURL(r.file);
-          await loadEnvironment(url, r.file.name);
+          await loadEnvironment(url, r.file.name, {file:r.file});
           URL.revokeObjectURL(url);
         }
 
@@ -2669,10 +3437,8 @@
             if (offset > 0) {
               const x = start.x + right.x * offset;
               const z = start.y + right.z * offset;
-              entry.root.position.set(x, 0, z);
-              entry.root.position.y = spawnHeight(entry, x, z);
+              placeImport(entry, x, z);
               if (entry.body) syncBodyToModel(entry);
-              else if (physics.state === 'unavailable') snapToGround(entry);
             }
           } catch (error) {
             console.error('Error loading model:', error);
@@ -2833,10 +3599,11 @@
     });
 
     // While a model is being dragged it has no physics body, so it passes through the
-    // others instead of knocking them away; it becomes solid again when released.
+    // others. Dynamic models regain their collider on release. Held models stay manual.
     function beginDrag() {
       followDemo = false;
       dragEntry = selected;
+      syncPlacement();
       if (!dragEntry || dragEntry.kind !== 'model' || !dragEntry.body) return;
       physics.world.removeRigidBody(dragEntry.body);
       dragEntry.body = null;
@@ -2846,10 +3613,11 @@
     function endDrag() {
       const entry = dragEntry;
       dragEntry = null;
+      syncPlacement();
       if (!entry) return;
       if (entry.kind === 'light') { markPT('lights'); return; }
       keepAboveGround(entry);
-      if (physics.state === 'ready') {
+      if (!entry.held && physics.state === 'ready') {
         createBody(entry);
         wakeAllBodies();
       }
@@ -2972,7 +3740,7 @@
     // Shadows + reflection fade follow the models
     // =====================================================================
     let shadowFrameDirty = true;
-    let shadowFrameCounter = 0;
+    let shadowFrameCounter = 0, movedLastFrame = false;
 
     function updateShadowFrame() {
       const { box, center, radius: r } = sceneBounds();
@@ -2989,8 +3757,12 @@
       directionalLight.shadow.normalBias = texel * 1.5;
       directionalLight.shadow.bias = -0.0002;
 
-      reflector.material.uniforms.fadeCenter.value.set(center.x, center.z);
-      reflector.material.uniforms.fadeRadius.value = r * 3 + 1;
+      const extent = Math.max(0.0001, box.getSize(new THREE.Vector3()).length() * 0.5);
+      const f = groundFrame;
+      if (f.center.x !== center.x || f.center.y !== center.z || f.extent !== extent) f.dirty = true;
+      f.center.set(center.x, center.z);
+      f.extent = extent;
+      placeReflection();
     }
 
     // =====================================================================
@@ -3087,7 +3859,7 @@
       models.forEach((entry) => {
         const expandable = partNodes(entry.inner).length > 0;
         const expanded = expandable && treeExpanded.has(entry.root);
-        treeItem({
+        const modelRow = treeItem({
           label: entry.name, dim: !entry.root.visible,
           isSelected: selected === entry && !highlightPart,
           expandable, expanded, onExpand: () => toggleExpanded(entry.root),
@@ -3095,6 +3867,12 @@
           onClick: () => select(entry),
           onDblClick: () => frameEntries([entry])
         });
+        if (entry.held) {
+          const badge = document.createElement('span');
+          badge.className = 'heldTag';
+          badge.textContent = 'Held';
+          modelRow.appendChild(badge);
+        }
         if (expanded) addPartRows(entry, entry.inner, 1);
       });
 
@@ -3121,11 +3899,12 @@
       if (!savedCameras.length) treeNote('No saved cameras yet');
       savedCameras.forEach((cam) => {
         const row = treeItem({
-          label: cam.name, title: `${cam.name} — click to look through it`,
+          label: cam.name, title: cam.look ? cam.name + ' · Recall camera and ' + cam.look.name : cam.name + ' · Recall camera',
           isSelected: cam.id === activeCameraId,
           onClick: () => applyCamera(cam),
           buttons: [
-            treeButton('⟳', 'Update this camera to the current view', () => updateSavedCamera(cam)),
+            ...(cam.look ? [treeButton('☀', 'Recall environment only · ' + cam.look.name, () => restoreShot(cam), 'shotSun')] : []),
+            treeButton('⟳', cam.look ? 'Update camera and environment' : 'Update this camera to the current view', () => updateSavedCamera(cam)),
             treeButton('✎', 'Rename', () => renameCamera(cam, row)),
             treeButton('×', 'Delete this camera', () => deleteCamera(cam))
           ]
@@ -3162,10 +3941,282 @@
       refreshSceneTree();
     }
 
+    // Placement belongs to a model, independently of the global simulation.
+    // A held model has no collider. It can overlap other parts without pushing them.
+    const resetOrigin = document.getElementById('resetOrigin');
+    const originAnchor = document.getElementById('originAnchor');
+    const holdModel = document.getElementById('holdModel');
+    const autoDrop = document.getElementById('autoDrop');
+    const placementHint = document.getElementById('placementHint');
+    const anchorHelp = {
+      base:'Reset puts the base on the floor at X 0, Z 0.',
+      center:'The model center goes to X 0, Y 0, Z 0.',
+      file:'Keep the offsets from the file origin.'
+    };
+
+    function placementTarget() {
+      if (selected) return selected.kind === 'model' && selected.root.visible ? selected : null;
+      let target = null;
+      for (const m of models) {
+        if (!m.root.visible) continue;
+        if (target) return null;
+        target = m;
+      }
+      return target;
+    }
+
+    function syncPlacement() {
+      const entry = placementTarget();
+      resetOrigin.disabled = holdModel.disabled = !entry || !!dragEntry;
+      holdModel.setAttribute('aria-pressed', String(!!entry?.held));
+      autoDrop.setAttribute('aria-pressed', String(physics.autoDrop));
+      const hint = entry ? anchorHelp[originAnchor.value]
+        : models.length ? 'Select a visible model to position it.' : 'Open a model to position it.';
+      if (placementHint.textContent !== hint) placementHint.textContent = hint;
+    }
+
+    function holdForPlacement(entry) {
+      followDemo = false;
+      if (entry.body) physics.world.removeRigidBody(entry.body);
+      entry.body = null;
+      entry.held = true;
+    }
+
+    function resetToOrigin() {
+      if (dragEntry) return;
+      const entry = placementTarget();
+      if (!entry) { showMessage('Select a visible model to reset.'); return; }
+      const anchor = originAnchor.value;
+      holdForPlacement(entry);
+      // Import yaw, file transforms and unit normalization live on the inner
+      // group. Only undo the rotation added by physics or the user's gizmo.
+      entry.root.quaternion.identity();
+      entry.freeHeight = anchor !== 'base';
+      if (anchor === 'file') entry.root.position.copy(entry.fileOffset);
+      else entry.root.position.set(0, anchor === 'base' ? entry.halfExtents.y : 0, 0);
+      entry.root.updateMatrixWorld(true);
+      if (entry.boxHelper.visible) entry.boxHelper.update();
+      markPT('scene');
+      toolMode = 'translate';
+      select(entry);
+      const frameTip = touchMode ? 'Tap the frame icon to center the view.' : 'Press F to frame the model.';
+      showMessage(originAnchor.selectedOptions[0].text + ' at origin · Held. ' + frameTip);
+    }
+
+    function toggleHold() {
+      const entry = placementTarget();
+      if (!entry || dragEntry) return;
+      if (entry.held) {
+        entry.held = entry.freeHeight = false;
+        keepAboveGround(entry);
+        if (physics.state === 'ready') createBody(entry);
+        else if (physics.state === 'unavailable') snapToGround(entry);
+        showMessage(physics.enabled ? 'Hold released' : 'Hold released · Physics paused');
+      } else {
+        holdForPlacement(entry);
+        showMessage('Position held · Move and rotate without gravity');
+      }
+      markPT('scene');
+      refreshSceneTree();
+      updateStatus();
+    }
+    resetOrigin.addEventListener('click', resetToOrigin);
+    holdModel.addEventListener('click', toggleHold);
+    originAnchor.addEventListener('change', () => { syncPlacement(); originAnchor.blur(); });
+    autoDrop.addEventListener('click', () => {
+      physics.autoDrop = !physics.autoDrop;
+      try { localStorage.setItem(AUTO_DROP_KEY, String(physics.autoDrop)); } catch (e) { /* tab only */ }
+      syncPlacement();
+      showMessage(physics.autoDrop ? 'New models will drop with physics' : 'New models will stay on the floor in their imported orientation');
+    });
+    for (const b of [resetOrigin,holdModel,autoDrop]) {
+      b.addEventListener('click', event => { if (event.detail) b.blur(); });
+    }
+
     // ----- Saved cameras (kept in the browser, so they are still there next time) -----
     const CAMERA_STORAGE_KEY = 'gltfViewer.cameras';
     const savedCameras = [];   // { id, name, position: [x, y, z], target: [x, y, z], fov, near, far }
     let activeCameraId = null;
+
+    // A screenshot has a camera plus an independently recallable environment.
+    // Ordinary saved views keep their original, camera-only behavior.
+    const shotFiles = new Map();
+    let shotBusy = false, lastPNG = '', savedShotTimer;
+    function uniqueID() {
+      return window.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
+
+    // Keep dropped HDR / EXR files local. Reuse a single blob across every shot
+    // of the same import. Keys distinguish different files with identical names.
+    function shotFileStore(op, key, file) {
+      return new Promise((resolve,reject) => {
+        const req = indexedDB.open('ExportViewer.environments',1);
+        req.onupgradeneeded = () => req.result.createObjectStore('files');
+        req.onerror = req.onblocked = () => reject(new Error('Environment storage unavailable'));
+        req.onsuccess = () => {
+          const db = req.result;
+          try {
+            const tx = db.transaction('files', op === 'get' ? 'readonly' : 'readwrite');
+            const store = tx.objectStore('files');
+            const job = op === 'put' ? store.put(file,key) : op === 'delete' ? store.delete(key) : store.get(key);
+            tx.oncomplete = () => resolve(job.result);
+            tx.onabort = tx.onerror = () => reject(new Error('Could not store or open this HDRI'));
+          } catch (error) { reject(error); }
+          finally { db.close(); }
+        };
+      });
+    }
+    function keepShotFile(key, file, persist) {
+      if (!key || !file) return;
+      shotFiles.set(key, file);
+      if (!persist) return;
+      shotFileStore('put', key, file).then(() => {
+        if (shotFiles.get(key) === file) shotFiles.delete(key);
+      }).catch(() => showMessage('Camera saved. The imported HDRI is available only in this tab.', {ms:6500}));
+    }
+    function releaseShotFile(key) {
+      if (!key || savedCameras.some(c => c.look?.fileKey === key)) return;
+      shotFiles.delete(key);
+      shotFileStore('delete', key).catch(() => {});
+    }
+    function snapshotLook() {
+      return {
+        version:1, name:env.name, fileKey:env.fileKey || null, visible:env.showBackground,
+        hdri:{...hdri}, anchor:domeAnchor && {...domeAnchor},
+        ground:{...ground}, shadows:shadowsOn, key:directionalLight.visible, ambient:ambientLight.visible,
+        color:'#'+backgroundColor.getHexString(), tone:index, exposure:renderer.toneMappingExposure,
+        bloom:{...bloom}, filter:CONFIG.fireflyFilter, ratio:CONFIG.fireflyRatio
+      };
+    }
+    function validLook(look) {
+      // Only reload the viewer's own named environments or a local blob.
+      if (look?.version !== 1 || typeof look.name !== 'string' || !look.hdri || !look.ground || !look.bloom) return null;
+      if (look.fileKey && typeof look.fileKey !== 'string') return null;
+      if (!/^#[0-9a-f]{6}$/i.test(look.color) || !toneMappingOptions[look.tone] && look.tone !== 0) return null;
+      if (!Number.isFinite(look.exposure) || !FIREFLY_RATIOS.includes(look.ratio)) return null;
+      if (look.anchor && (![look.anchor.x,look.anchor.z,look.anchor.scale].every(Number.isFinite) || look.anchor.scale <= 0)) return null;
+      for (const [obj, live] of [[look.hdri,hdri],[look.ground,ground],[look.bloom,bloom]]) {
+        if (Object.keys(obj).length !== Object.keys(live).length) return null;
+        for (const [k,v] of Object.entries(live)) {
+          if (typeof obj[k] !== typeof v || (typeof v === 'number' && !Number.isFinite(obj[k]))) return null;
+        }
+      }
+      return look;
+    }
+    async function restoreShot(cam) {
+      const look = validLook(cam.look);
+      if (!look) return;
+      const request = ++environmentRequest;
+      let ok = true;
+      const builtIns = ['FlashLight_ENV.hdr','FlashLight_ENV_2K.hdr','Studio-Three-Point-4K.hdr'];
+      if (look.fileKey && look.fileKey !== env.fileKey) {
+        let file = shotFiles.get(look.fileKey);
+        if (!file) try { file = await shotFileStore('get',look.fileKey); } catch (error) { /* session only */ }
+        if (request !== environmentRequest) return;
+        if (file instanceof Blob) {
+          const url = URL.createObjectURL(file);
+          try { ok = await loadEnvironment(url,look.name,{quiet:true,file,fileKey:look.fileKey,request}); }
+          finally { URL.revokeObjectURL(url); }
+        } else ok = false;
+      } else if (!look.fileKey && (env.fileKey || env.name !== look.name)) {
+        if (builtIns.includes(look.name)) ok = await loadEnvironment(look.name,look.name,{quiet:true,request});
+        else if (look.name === 'Neutral studio (built-in)') applyEnvironment(createStudioEnvironment(),look.name);
+        else ok = false;
+      }
+      if (request !== environmentRequest) return;
+      Object.assign(ground, look.ground);
+      Object.assign(hdri, look.hdri);
+      domeAnchor = look.anchor && {...look.anchor};
+      catchGuide.visible = false;
+      lastAO = ground.occlusion || catcherDefaults.occlusion;
+      shadowsOn = directionalLight.castShadow = !!look.shadows;
+      directionalLight.visible = !!look.key;
+      ambientLight.visible = !!look.ambient;
+      renderer.toneMapping = toneMappingOptions[index = look.tone];
+      renderer.toneMappingExposure = look.exposure;
+      CONFIG.fireflyFilter = !!look.filter;
+      CONFIG.fireflyRatio = look.ratio;
+      setBloom(look.bloom,{save:false});
+      setBackgroundColor(look.color,{save:false,quiet:true});
+      applyGround();
+      applyHDRI(!!look.visible);
+      markPT('lights');
+      refreshSceneTree();
+      showMessage(ok ? cam.name + ' · ' + look.name : cam.name + ' · Reopen ' + look.name + ' to match the lighting.',
+        {error:!ok,ms:ok?3000:7500});
+    }
+
+    function captureFrame() {
+      // WebGL can discard the framebuffer after presentation. Render and copy
+      // within this same event, preserving any accumulated path-traced image.
+      const helpers = [gridHelper, axesHelper, selectionHelper, gizmoHelper, catchGuide,
+        ...models.map(m=>m.boxHelper),...sceneLights.map(l=>l.proxy)].filter(o=>o?.visible);
+      helpers.forEach(o=>{o.visible=false;});
+      try {
+        if (pt.enabled && pt.tracer) renderPathTraced();
+        else renderRaster();
+        if (renderer.getContext().isContextLost()) throw new Error('Graphics context unavailable');
+        return new Promise((resolve,reject) => canvas.toBlob(blob => {
+          if (blob?.size) resolve(blob);
+          else reject(new Error('Empty PNG'));
+        },'image/png'));
+      } finally { helpers.forEach(o=>{o.visible=true;}); }
+    }
+    function offerPNG(png,filename,cam) {
+      const url = URL.createObjectURL(png);
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = url;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // A user-initiated link also works in browsers that suppress downloads.
+      if (lastPNG) {
+        const old = lastPNG;
+        setTimeout(()=>URL.revokeObjectURL(old),30000);
+      }
+      lastPNG = url;
+      const link = document.getElementById('shotLink');
+      link.href = url;
+      link.textContent = cam.name + ' · Open PNG ↗';
+      link.hidden = false;
+      clearTimeout(savedShotTimer);
+      savedShotTimer = setTimeout(()=>{ link.hidden=true; },15000);
+    }
+    async function saveScreenshot() {
+      if (shotBusy) return;
+      if (graphicsLost || pt.loading || importing || !env.equirect || loadingDemo) {
+        showMessage('Wait for the scene to finish loading, then save the screenshot.'); return;
+      }
+      shotBusy = true;
+      const button = document.getElementById(touchMode ? 'phoneShot' : 'saveShot');
+      button.disabled = true;
+      try {
+        const pose = cameraState(), look = snapshotLook(), file = env.file;
+        const png = await captureFrame();
+        let n = 1;
+        while (savedCameras.some(c => c.name === 'Shot ' + String(n).padStart(3,'0'))) n++;
+        const name = 'Shot ' + String(n).padStart(3,'0');
+        const cam = {id:uniqueID(), name, ...pose, look};
+        savedCameras.push(cam);
+        followDemo = false;
+        activeCameraId = cam.id;
+        const saved = storeCameras();
+        keepShotFile(look.fileKey, file, saved);
+        refreshSceneTree();
+        offerPNG(png, name.replace(' ','-')+'.png',cam);
+        showMessage(saved ? name + ' · Camera and environment saved' : name + ' · Camera available only in this tab');
+        return cam;
+      } catch (error) {
+        console.warn('Screenshot failed',error);
+        showMessage('Could not save the PNG. Wait for the viewport to finish drawing and try again.',{error:true});
+      } finally {
+        button.disabled = false;
+        shotBusy = false;
+      }
+    }
+
+    document.getElementById('saveShot').addEventListener('click',saveScreenshot);
 
     function cameraState() {
       return {
@@ -3175,7 +4226,7 @@
     }
 
     function storeCameras() {
-      try { localStorage.setItem(CAMERA_STORAGE_KEY, JSON.stringify(savedCameras)); } catch (e) { /* storage unavailable */ }
+      try { localStorage.setItem(CAMERA_STORAGE_KEY, JSON.stringify(savedCameras)); return true; } catch (e) { return false; }
     }
 
     function restoreCameras() {
@@ -3187,7 +4238,8 @@
         if (!c || !numbers(c.position, 3) || !numbers(c.target, 3) || !numbers([c.fov, c.near, c.far], 3)) return;
         savedCameras.push({
           id: String(c.id ?? savedCameras.length), name: String(c.name || `Camera ${savedCameras.length + 1}`).slice(0, 60),
-          position: c.position, target: c.target, fov: c.fov, near: c.near, far: c.far, aspect: c.aspect
+          position: c.position, target: c.target, fov: c.fov, near: c.near, far: c.far, aspect: c.aspect,
+          look:validLook(c.look)
         });
       });
     }
@@ -3224,22 +4276,27 @@
       activeCameraId = cam.id;
       refreshSceneTree();
       phoneUI?.sync();
+      if (cam.look) return restoreShot(cam);
       showMessage(cam.name);
     }
 
     function updateSavedCamera(cam) {
+      const oldKey = cam.look?.fileKey;
+      if (cam.look) cam.look = snapshotLook();
       Object.assign(cam, cameraState());
       activeCameraId = cam.id;
-      storeCameras();
+      const stored = storeCameras();
+      if (cam.look) keepShotFile(cam.look.fileKey, env.file, stored);
+      if (stored) releaseShotFile(oldKey);
       refreshSceneTree();
-      showMessage(`${cam.name} updated to the current view`);
+      showMessage(stored ? cam.name + ' updated' : 'View updated in this tab only');
     }
 
     function deleteCamera(cam) {
       if (touchMode && !window.confirm('Delete '+cam.name+'?')) return;
       savedCameras.splice(savedCameras.indexOf(cam), 1);
       if (activeCameraId === cam.id) activeCameraId = null;
-      storeCameras();
+      if (storeCameras()) releaseShotFile(cam.look?.fileKey);
       refreshSceneTree();
       showMessage(`${cam.name} deleted`);
     }
@@ -3280,6 +4337,7 @@
     // Status line + Keyboard Shortcuts UI
     // =====================================================================
     function updateStatus() {
+      syncPlacement();
       phoneUI?.sync();
       const physicsLabel = {
         loading: 'Loading…',
@@ -3297,7 +4355,7 @@
         `<b>Tool</b> ${TOOL_LABEL[toolMode]}`,
         `<b>Physics</b> ${physicsLabel}`,
         `<b>HDR</b> ${env.name ? escapeHTML(env.name) : 'none'}`,
-        `<b>Ground reflections</b> ${ground.reflections ? `${Math.round(ground.strength * 100)}%, ${ground.reflectEnvironment ? 'models + HDR' : 'models only'}${ground.roughness > 0.001 ? `, roughness ${ground.roughness.toFixed(2)}` : ''}` : 'Off'}`,
+        `<b>Ground</b> ${groundName()} · <b>Reflections</b> ${ground.enabled && ground.reflections ? `${Math.round(ground.strength * 100)}%, ${ground.reflectEnvironment ? 'models + HDR' : 'models only'}${ground.roughness > 0.001 ? `, roughness ${ground.roughness.toFixed(2)}` : ''}` : 'Off'}`,
         `<b>Import scale</b> ${CONFIG.normalizeImports ? 'Normalized' : 'Real-world'}`
       ];
       if (animatedModels().length) parts.splice(3, 0, `<b>Animation</b> ${animation.playing ? 'Playing' : 'Paused'}`);
@@ -3307,12 +4365,13 @@
       statusEl.innerHTML = parts.join('<span class="sep">·</span>');
     }
 
-    const helpText = document.createElement("div");
+    const helpText = document.createElement("details");
+    helpText.open = window.innerWidth >= 1500;
     helpText.id = "helpText";
     helpText.className = "panel";
     helpText.style.display = "block";
     helpText.innerHTML = `
-      <b>Keyboard Shortcuts:</b>
+      <summary>Keyboard shortcuts</summary>
       <div class="group"><span class="title">Mouse</span><br>
         Left drag: Orbit · Middle drag: Pan<br>
         Wheel: Zoom
@@ -3324,13 +4383,13 @@
         <kbd>R</kbd> Reset Camera<br>
         <kbd>F</kbd> Frame selected / all<br>
         <kbd>V</kbd> Show HDR as background<br>
-        <kbd>J</kbd> Ground reflections · <kbd>Shift</kbd>+<kbd>J</kbd> strength (roughness in the panel, top left)<br>
-        <kbd>K</kbd> Ground reflects models only / models + HDR<br>
+        <kbd>J</kbd> Ground reflections · <kbd>Shift</kbd>+<kbd>J</kbd> strength<br>
+        <kbd>K</kbd> Include the HDRI in reflections<br>
         <kbd>X</kbd> Firefly filter · <kbd>Shift</kbd>+<kbd>X</kbd> strength<br>
         <kbd>Z</kbd> Next background colour (or use the panel, top left)<br>
         <kbd>L</kbd> Bloom on / off (settings in the panel, top left)<br>
         <kbd>I</kbd> KeyShot glass: OpenPBR / strict glTF reading<br>
-        <kbd>S</kbd> Toggle shadows
+        <kbd>S</kbd> Cast shadows · adjust occlusion in Ground
       </div>
       <div class="group"><span class="title">Lights</span><br>
         <kbd>1</kbd> Point · <kbd>2</kbd> Spot · <kbd>3</kbd> Area · <kbd>4</kbd> Directional (sun)<br>
@@ -3343,6 +4402,7 @@
         Click to select · <kbd>Esc</kbd> deselect<br>
         Scene panel (left): select, show / hide, saved cameras<br>
         <kbd>Q</kbd> Select · <kbd>W</kbd> Move · <kbd>E</kbd> Rotate<br>
+        <kbd>0</kbd> Reset model to origin and hold position<br>
         <kbd>D</kbd> Drop again · <kbd>Shift</kbd>+<kbd>D</kbd> Tumble drop<br>
         <kbd>Space</kbd> Play / pause animations · <kbd>C</kbd> Next clip<br>
         <kbd>P</kbd> Pause / resume physics<br>
@@ -3381,8 +4441,8 @@
     // =====================================================================
     window.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.target instanceof HTMLInputElement) return;   // keys belong to a panel control while it has focus
-      if (event.key===' ' && event.target instanceof HTMLButtonElement) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;   // keys belong to a panel control while it has focus
+      if (event.key===' ' && (event.target instanceof HTMLButtonElement || event.target.tagName === 'SUMMARY')) return;
       runShortcut(event);
       phoneUI?.sync();
     });
@@ -3450,6 +4510,9 @@
         case 'f':
           frameEntries(touchMode && highlightPart ? [{kind:'model',root:highlightPart}] : selected ? [selected] : models);
           break;
+        case '0':
+          if (!event.repeat) resetToOrigin();
+          break;
         case 'd':
           if (dragEntry) break;
           modelTargets.forEach(m => dropAgain(m, event.shiftKey));
@@ -3491,6 +4554,7 @@
           applyBackground();
           break;
         case 'j':
+          if (ground.enabled === false) { ground.enabled=true; ground.reflections=false; }
           if (event.shiftKey) {
             const i = REFLECTION_STRENGTHS.indexOf(ground.strength);
             ground.strength = REFLECTION_STRENGTHS[(i + 1) % REFLECTION_STRENGTHS.length];
@@ -3502,6 +4566,7 @@
           showMessage(ground.reflections ? `Ground reflections ${Math.round(ground.strength * 100)}%` : 'Ground reflections off');
           break;
         case 'k':
+          ground.enabled = true;
           ground.reflectEnvironment = !ground.reflectEnvironment;
           ground.reflections = true;
           applyGround();
@@ -3545,6 +4610,8 @@
           shadowsOn = !shadowsOn;
           directionalLight.castShadow = shadowsOn;
           shadowFloor.visible = shadowsOn;
+          if(shadowsOn && !ground.cast) ground.cast=0.35;
+          applyGround();
           break;
 
         // ----- Lights -----
@@ -3583,6 +4650,7 @@
         close:'M6 6l12 12M6 18 18 6',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',
         expand:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
         collapse:'M8 4v5H3m18 0h-5V4M8 20v-5H3m18 0h-5v5',
+        capture:'M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
         frame:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 8h8v8H8Z',
         select:'M5 3l15 9-7 1-3 7Z',move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
         rotate:'M4 11a8 8 0 1 1 2 6M4 5v6h6',drop:'M12 3v13m-5-5 5 5 5-5M4 20h16',
@@ -3616,6 +4684,7 @@
       phoneStage.insertAdjacentHTML('beforeend',`
         <div class="float north">
           <button id="modeBadge" data-key="m" aria-label="Toggle path tracing"><span></span></button>
+          <button id="phoneShot" class="iconOnly" aria-label="Save screenshot" title="Save screenshot">${svg('capture')}</button>
           <button class="iconOnly" id="cleanButton" data-key="h" aria-label="Hide controls">${svg('expand')}</button>
         </div>
         <div class="float south">
@@ -3624,6 +4693,8 @@
           <button id="fitButton" class="iconOnly" aria-label="Frame selection or scene" data-key="f">${svg('frame')}</button>
         </div>`);
       phoneStage.appendChild(toastEl);
+      phoneStage.appendChild(el('shotLink'));
+      el('phoneShot').addEventListener('click', saveScreenshot);
       toastEl.setAttribute('role','status');
       const content = {
         scene:`
@@ -3666,13 +4737,8 @@
           <div class="pair"><button data-env="FlashLight_ENV_2K.hdr">FlashLight 2K</button><button data-env="Studio-Three-Point-4K.hdr">Studio 4K</button></div>
           <p id="lightFile"></p>
           <p>Use Open for HDR, EXR or IES files. IES profiles appear in path tracing.</p>`,
-        ground:`
-          ${toggle('j','Reflections')}
-          ${toggle('k','Include HDR in reflections')}
-          <div id="groundMount"></div>
-          ${cycle('shift+j','Strength preset','groundValue')}
-          ${toggle('s','Shadows')}
-          <p>Raise roughness to soften reflections farther from the contact point. The HDR switch includes the environment in the floor.</p>`,
+        ground:`<div id="domeMount"></div><div id="groundMount"></div>`,
+
         render:`
           ${toggle('m','Path tracing')}
           <p id="renderHint"></p>
@@ -3704,7 +4770,7 @@
       }
       const palette = bgInput.parentElement;
       palette.classList.add('palette');
-      for(const [target,node] of Object.entries({sceneMount:el('scenePanel'),paletteMount:palette,lightMount:lightUI.row,groundMount:groundUI.row,bloomMount:bloomUI.row})) {
+      for(const [target,node] of Object.entries({sceneMount:el('scenePanel'),paletteMount:palette,lightMount:lightUI.row,domeMount:domePanel,groundMount:groundUI.row,bloomMount:bloomUI.row})) {
         el(target).appendChild(node);
       }
       bgInput.setAttribute('aria-label','Background color');
@@ -3751,7 +4817,7 @@
         el('selectionActions').hidden=!selected;
         el('lightSettings').hidden=!light;
         el('lightHint').hidden=light;
-        const summary={scene:sel||`${models.length} model${models.length===1?'':'s'}`,view:camera.fov+'°',lights:`${sceneLights.length} added`,ground:ground.reflections?Math.round(ground.strength*100)+'%':'Off',render:tracing,guide:''};
+        const summary={scene:sel||`${models.length} model${models.length===1?'':'s'}`,view:camera.fov+'°',lights:`${sceneLights.length} added`,ground:groundName(),render:tracing,guide:''};
         write(el('sheetMeta'),summary[active]||'');
         if(light)write(el('lightName'),selected.name+' · '+selected.light.intensity.toFixed(2)+' '+LIGHT_UNITS[selected.type]);
         write(el('lightFile'),env.name||'Loading environment…');
@@ -3759,7 +4825,6 @@
         write(el('filterValue'),['Light','Medium','Strong'][FIREFLY_RATIOS.indexOf(CONFIG.fireflyRatio)]);
         write(el('glassValue'),glassReading.openPBR?'OpenPBR':'Strict glTF');
         write(el('scaleValue'),CONFIG.normalizeImports?'Normalized':'Real-world');
-        write(el('groundValue'),Math.round(ground.strength*100)+'%');
         write(el('phoneFov'),camera.fov+'°');
         write(el('renderHint'),pt.enabled && anim.length && animation.playing?'Pause playback in Scene to start refining.':pt.enabled?'Hold the camera still to refine the image.':'Use real-time mode for smooth navigation. Path tracing uses more memory and battery.');
         write(el('clipInfo'),anim.length?(selected?.mixer?clipLabel(selected):'Clips play on all animated models.'):'No animation clips in this scene.');
@@ -3850,13 +4915,17 @@
       if (boxHelpersVisible) models.forEach(m => m.boxHelper.update());
       if (selected) selectionHelper.setFromObject(selectionTarget());
 
-      if (shadowsOn && (shadowFrameDirty || ++shadowFrameCounter % 20 === 0)) {
+      const movingModels = physicsBusy() || dragEntry?.kind === 'model' || (animation.playing && models.some(m => m.mixer));
+      if (movingModels || movedLastFrame) groundFrame.dirty = true;
+      if (movingModels || movedLastFrame || shadowFrameDirty || ++shadowFrameCounter % 20 === 0) {
         updateShadowFrame();
         shadowFrameDirty = false;
       }
+      movedLastFrame = movingModels;
       fitDirectionalShadows();
 
       controls.update();
+      if (env.showBackground) updateDome();
 
       if (pt.enabled && pt.tracer) {
         if (touchMode) {
@@ -3947,11 +5016,11 @@
     window.viewer = {
       renderFrame: () => { if (pt.enabled && pt.tracer) renderPathTraced(); else renderRaster(); },
       THREE, scene, camera, renderer, controls, gizmo, models, sceneLights, physics, env, pt, ground, CONFIG,
-      handleFiles, addModel, removeModel, frameEntries, select, deselect, setTool,
+      hdri, applyHDRI, handleFiles, addModel, removeModel, frameEntries, select, deselect, setTool, resetToOrigin,
       addLight, removeLight, togglePathTracing, applyGround, stepPhysics, lowestPointOffset,
       readDroppedItems, ptBackgroundColor, floorIrradiance,
       setBackgroundColor, backgroundColor, toggleGlassReading, glassReading, bloom, setBloom,
-      setEntryVisible, setPartVisible, refreshSceneTree, savedCameras, saveCamera, applyCamera
+      setEntryVisible, setPartVisible, refreshSceneTree, savedCameras, saveCamera, applyCamera, saveScreenshot
     };
   </script>
 </body>

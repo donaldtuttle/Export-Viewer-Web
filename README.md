@@ -10,7 +10,13 @@ Export Viewer lets you inspect GLB, glTF and USD files in a browser. Drop two ex
 
 ## Why it’s cool
 
-**You can see what changes when you swap just one thing.** Save a camera angle on the included Locator, switch from the original HDR to the three-point studio and watch the highlights move across the colored axes. Turn on ground reflections and compare the sharp detail at the contact point with the softer reflection of the upper arms.
+**Position one model while the others settle.** Select a model and choose **Scene → Reset to origin** (`0`). This centers its base on the floor, restores its import orientation and turns on **Hold position**. Turn off **Auto-drop new models** to place future imports by hand. See [placement options](docs/guide.md#position-the-product) to align parts by their file origins.
+
+**Keep the studio lighting and lose the floor horizon.** In **Ground → Catcher**, the HDRI lights the model while the background shows through between shadows, reflections and pools of light. Set the radius and soften the edge with **Falloff**. Choose **Ground only** to hide the model from the camera while keeping its effects visible.
+
+**Place the model in a panorama.** Expand **HDRI** above **Ground** on desktop or open **Ground → HDRI** on a phone. Rotate the lighting, then choose **Flatten ground** to project the panorama onto the floor. Adjust [Size and Height](docs/guide.md#hdri-controls) to line up the surroundings. Try an HDRI with visible paving or floorboards for a clearer reference than the included studio lights.
+
+**Return to the same shot.** Choose **Save screenshot** in the Background row or tap the camera beside the expand icon on a phone. Each clean PNG gets a matching [camera and environment](docs/guide.md#save-a-screenshot) in **Scene → Cameras**. Select the shot to restore both, or tap **☀** to reuse just the environment.
 
 For tinted glass, load a KeyShot GLB with a volume color and press `I`. If both the base color and the volume carry the same tint, the strict glTF interpretation can make the glass look darker. Switch back to the OpenPBR interpretation to see the difference on the same file.
 
@@ -18,15 +24,15 @@ For tinted glass, load a KeyShot GLB with a volume color and press `I`. If both 
 
 - **Product visualization artists** comparing a render with an exported model.
 - **Designers and web developers** checking textures, lighting and scale before a handoff.
-- **Webinar attendees** following the GLB and USD export exercises with the Locator or their own files.
+- **3D artists** checking GLB and USD exports with the included Locator or their own files.
 
 ## On your phone
 
-Open the [touch viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1) in Safari or Chrome. Drag with one finger to orbit, pinch to zoom and drag with two fingers to pan. Tap a model for Move and Rotate. Tap **Open** to add files from your device.
+Open the [phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1) in Safari or Chrome. Drag with one finger to orbit, pinch to zoom and drag with two fingers to pan. Tap a model for Move and Rotate. Tap **Open** to add files from your device.
 
-**Scene**, **View**, **Lights**, **Ground** and **Render** contain the keyboard commands as buttons. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
+**Scene**, **View**, **Lights**, **Ground** and **Render** give you touch controls for each keyboard command. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
 
-Phones start with a lighter 2K copy of the studio lighting. Desktop keeps the original 8K environment and keyboard controls.
+Phones load the 2K studio HDRI with ground reflections off. Tap **Ground → Reflections** to enable them. Desktop starts with the original 8K environment and reflections on. **Reflect HDRI** starts off in both layouts.
 
 ## Run it locally
 
@@ -36,14 +42,14 @@ Extract the ZIP and open a terminal in the folder containing [gltf_viewer.html](
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [Export Viewer on this computer](http://127.0.0.1:8000/) in Chrome or Edge with WebGL 2. Keep the terminal open. The viewer loads its libraries from jsDelivr, so it needs internet access. Path tracing requires a capable GPU.
+Open [the local viewer](http://127.0.0.1:8000/gltf_viewer.html) or [its phone layout](http://127.0.0.1:8000/gltf_viewer.html?mobile=1) on this computer in Chrome or Edge with WebGL 2. Keep the terminal open. The viewer loads its libraries from jsDelivr, so it needs internet access. Path tracing requires a capable GPU.
 
 ## Try it with the Locator
 
 1. Let the Locator settle. Orbit with the left mouse button, zoom with the wheel and choose **+ Save view** in the Scene panel.
-2. Press `J` for ground reflections and `M` for path tracing. Stop moving the camera and watch the image refine.
-3. In **Reflection**, move **Roughness** from 0 to 0.35. Watch the reflected tip touching the floor and the reflection of the opposite tip.
-4. Press `K` to include the HDR in the floor. Drop the second HDR into the viewer and recall the saved camera to compare lighting.
+2. Choose a light background and press `M` for path tracing. In **Ground**, compare **Lit floor** with **Catcher**. Let the image refine after each change.
+3. In **Catcher**, adjust **Size** and **Falloff**. Turn off **Cast shadows** to tune **AO strength** and **AO reach** in isolation. Turn the shadows back on.
+4. Press `2` to add a spot light. Turn on **Ground only**, then toggle **Light pools** and **Reflections** separately. **Reset ground** restores the default view of the model and its ground effects.
 5. For a scale check, press `N` to select real-world size **before** importing matching GLB and USDZ files. Press `Esc`, then `F`, to frame the scene.
 
 The Locator has opaque materials. For the glass exercise, use a [KeyShot export with tinted glass](docs/guide.md#compare-tinted-glass). See the [full text guide](Hosting_the_WebGL_Viewer.txt) for the remaining controls.
