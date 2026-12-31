@@ -234,15 +234,23 @@ MP4 needs a browser with H.264 encoding, and loads its writer from the web on th
 
 ### Save the scene as a GLB
 
-Choose **Scene GLB** as the format, then **Export scene**. The file holds:
+Combine a self-contained GLB with a USDZ scan by opening both files. On a phone, tap **Motion**, choose a motion or **No motion**, then select **Scene GLB → Export scene**. On desktop, use the same controls in the animation panel.
 
-- Every visible model, placed as shown. Materials, textures and existing clips stay as exported.
+**Try it on your phone.** Choose **Scene → Examples → Turned driftwood**. Use **Open** to add a GLB from Files. Choose **Turntable** and export. To check the result, reload the viewer, remove the Locator and open the downloaded GLB.
+
+The scene file contains the following items.
+
+- Every visible model, placed as shown. The viewer copies the original GLB materials, textures and clips. It converts USD models locally, one at a time, using the geometry, materials, textures and animation tracks it loaded.
 - The current view and every saved camera, with their names and lenses. Save a camera or a screenshot for each angle you want to keep.
 - The chosen motion as one clip. **Camera orbit** animates the current view. Turntables and physics recordings animate the models. Cameras that came with a model stay still, so each one shows the motion.
 
 The file does not hold the HDRI, ground, lights you added or the glass reading, because glTF has no standard place for most of them. Hidden models are left out. Parts hidden inside a visible model come back. If a file contains several scenes, only the one on screen is saved.
 
-Models must be self-contained `.glb` files. The scene keeps the size shown in the viewer, with embedded lights and colored glass adjusted to match. For real-world scale, press `N` before importing.
+The scene keeps the size shown in the viewer, with embedded lights and colored glass adjusted to match. For real-world scale, use **Scene → Import scale** or press `N` before importing.
+
+USDZ packages keep textures together. When opening loose USD files, include their textures. USD features the viewer cannot read, such as unsupported shader networks, cannot carry over. A separate `.gltf` or a GLB with linked resources still requires a self-contained GLB for scene export.
+
+Existing Draco-compressed GLB meshes keep their compression. The viewer does not apply Draco to converted USDZ geometry. A scene GLB can be larger than its source files. If your phone runs low on memory, hide models you can leave out and export again.
 
 Open the file here again to replay it with its cameras, or use it in another application. A saved turntable or orbit starts at once.
 
