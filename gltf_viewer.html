@@ -4829,6 +4829,26 @@
       return shown.nodes.map(node => node + shift.nodes);
     }
 
+    // Takes the cameras out of a model that is about to turn or fall, so they stay where they are and show it move.
+    // Returns the remaining top nodes. Each group of cameras keeps its place through a parent of its own.
+    function releaseCameras(doc, nodes, world, groups) {
+      const clipped = new Set((doc.animations ?? []).flatMap(clip => clip.channels.map(channel => channel.target.node)));
+      const isCamera = i => doc.nodes[i].camera !== undefined && doc.nodes[i].mesh === undefined && !doc.nodes[i].children;
+      const visit = (list, at) => {
+        const cameras = list.filter(isCamera), others = list.filter(i => !isCamera(i));
+        if (cameras.length) groups.push({ cameras, at });
+        for (const node of others.filter(i => !clipped.has(i)).map(i => doc.nodes[i])) {
+          if (!node.children) continue;
+          const local = node.matrix ? new THREE.Matrix4().fromArray(node.matrix) : new THREE.Matrix4().compose(
+            new THREE.Vector3(...(node.translation ?? [0, 0, 0])), new THREE.Quaternion(...(node.rotation ?? [0, 0, 0, 1])), new THREE.Vector3(...(node.scale ?? [1, 1, 1])));
+          const kept = visit(node.children, at.clone().multiply(local));
+          if (kept.length) node.children = kept; else delete node.children;
+        }
+        return others;
+      };
+      return visit(nodes, world);
+    }
+
     async function exportScene(kind, times) {
       const list = models.filter(m => m.root.visible);
       if (!list.length) throw new Error('Every model is hidden');
@@ -4837,6 +4857,8 @@
       const pose = o => [...o.position.toArray(), ...o.quaternion.toArray()];
       // Models rest where they are, except that a recorded drop rests at its end, on the floor.
       const rest = new Map([...list.map(m => m.root), camera].map(o => [o, pose(o)]));
+      list.forEach(m => m.inner.updateWorldMatrix(true, false));
+      const placements = new Map(list.map(m => [m, m.inner.matrixWorld.clone()]));
       const tracks = new Map((kind === 'orbit' ? [camera] : times.length ? list.map(m => m.root) : []).map(o => [o, []]));
       times.forEach(t => {
         poseMotion(t);
@@ -4855,11 +4877,18 @@
       for (const m of list) {
         const source = readGLB(await (typeof m.file === 'string' ? await fetch(m.file) : m.file).arrayBuffer(), m.name);
         scaleGLB(source.doc, m.inner.scale.x);
-        const children = mergeGLB(out, source, m.name);
+        const groups = [];
+        let children = mergeGLB(out, source, m.name);
+        if (tracks.has(m.root)) children = releaseCameras(out.doc, children, placements.get(m), groups);
         // The inner node holds the viewer's size and centering, the outer one its place and motion.
         const placed = add('nodes', { name: 'Placement', children, ...place(pose(m.inner)), scale: m.inner.scale.toArray() });
         node.set(m.root, add('nodes', { name: m.name.replace(/\.[^.]+$/, ''), children: [placed], ...place(rest.get(m.root)) }));
         top.push(node.get(m.root));
+        for (const { cameras, at } of groups) {
+          const [p, q, s] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
+          at.decompose(p, q, s);
+          top.push(add('nodes', { name: 'Cameras', children: cameras, ...place([...p.toArray(), ...q.toArray()]), scale: s.toArray() }));
+        }
       }
       views.forEach((view, i) => {
         const lens = new THREE.PerspectiveCamera();
@@ -5083,10 +5112,16 @@
       camera.updateMatrixWorld(true);
     }
 
-    // True when a clip moves the camera or a group that holds it
+    // True when a clip moves the camera itself. A camera carried by a moving model does not count,
+    // because the model would look still through it.
     function cameraMoves(entry, cam) {
       const names = new Set(entry.clips.flatMap(clip => clip.tracks.map(t => THREE.PropertyBinding.parseTrackName(t.name).nodeName)));
-      for (let node = cam; node && node !== entry.root; node = node.parent) if (names.has(node.name) || names.has(node.uuid)) return true;
+      for (let node = cam; node && node !== entry.root; node = node.parent) {
+        if (!names.has(node.name) && !names.has(node.uuid)) continue;
+        let carriesModel = false;
+        node.traverse(part => { carriesModel ||= !!part.isMesh; });
+        return !carriesModel;
+      }
       return false;
     }
 

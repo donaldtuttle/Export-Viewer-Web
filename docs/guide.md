@@ -77,7 +77,7 @@ Hiding a model removes it from physics, shadows and reflections. Hiding an indiv
 
 Choose **+ Save view** to store only the camera position, target and field of view. Use the controls on a saved view to update, rename or delete it. Local and hosted copies keep separate saved views.
 
-Perspective cameras inside a GLB, including KeyShot exports, are listed under the file's name in **Cameras**. Select one to look through it. If a clip moves a camera, the view follows it as soon as you open the file. Drag, frame or reset to take over. These cameras leave the list when you remove the model.
+Perspective cameras inside a GLB, including KeyShot exports, are listed under the file's name in **Cameras**. Select one to look through it. If a clip moves a camera on its own path, the view follows it as soon as you open the file. A camera attached to a moving model is only listed, because the model looks still through it. Drag, frame or reset to take over. These cameras leave the list when you remove the model.
 
 ### Save a screenshot
 
@@ -238,7 +238,7 @@ Choose **Scene GLB** as the format, then **Export scene**. The file holds:
 
 - Every visible model, placed as shown. Materials, textures and existing clips stay as exported.
 - The current view and every saved camera, with their names and lenses. Save a camera or a screenshot for each angle you want to keep.
-- The chosen motion as one clip. **Camera orbit** animates the current view. Turntables and physics recordings animate the models.
+- The chosen motion as one clip. **Camera orbit** animates the current view. Turntables and physics recordings animate the models. Cameras that came with a model stay still, so each one shows the motion.
 
 The file does not hold the HDRI, ground, lights you added or the glass reading, because glTF has no standard place for most of them. Hidden models are left out. Parts hidden inside a visible model come back. If a file contains several scenes, only the one on screen is saved.
 
