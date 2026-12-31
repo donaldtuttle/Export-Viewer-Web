@@ -10,6 +10,10 @@ Export Viewer lets you inspect GLB, glTF and USD files in a browser. Drop two ex
 
 ## Why it’s cool
 
+**Play a recorded drop.** Choose **Examples** next to **Models** on desktop or **Scene → Examples** on a phone. Pick **Locator drop** to see its built-in animation, or compare a KeyShot cigar assembly with two textured USDZ scans. [Switch examples](docs/guide.md#try-an-example) without removing files you opened.
+
+**Record your own motion on desktop.** In real-time mode, choose **Record physics** and press `D` to drop a model. Save the motion as an animated GLB, a sequence of PNGs or H.264 video. You can also [spin a product or orbit the camera](docs/guide.md#create-and-export-an-animation) and [save transparent PNGs](docs/guide.md#save-a-screenshot) with or without ground effects.
+
 **Position one model while the others settle.** Select a model and choose **Scene → Reset to origin** (`0`). This centers its base on the floor, restores its import orientation and turns on **Hold position**. Turn off **Auto-drop new models** to place future imports by hand. See [placement options](docs/guide.md#position-the-product) to align parts by their file origins.
 
 **Keep the studio lighting and lose the floor horizon.** In **Ground → Catcher**, the HDRI lights the model while the background shows through between shadows, reflections and pools of light. Set the radius and soften the edge with **Falloff**. Choose **Ground only** to hide the model from the camera while keeping its effects visible.
@@ -76,6 +80,12 @@ Start [Claude Code](https://code.claude.com/docs/en/skills) in that project and 
 
 ### Try these prompts
 
+**Animate a product.**
+
+> Use the export-viewer skill to make a four-second turntable from my GLB at 15 fps. Keep the camera and studio fixed. Return the MP4 and animation JSON. Check the sequence for cropped frames.
+
+The local animation script uses FFmpeg for MP4 output. See [animation settings](skills/export-viewer/references/shots.md) for frame ranges and transparent PNGs.
+
 **Start with the included Locator.** No model upload is needed.
 
 > Use the export-viewer skill to render the Locator demo at 512 × 512. Use the default 2K studio, a charcoal background (#30343c) and a soft ground reflection. Set model rotation to [35, 0, 45] degrees, camera azimuth to −18°, elevation to 20° and key to 0.32. Keep the other defaults. Return locator.png and locator.json.
@@ -118,9 +128,15 @@ This quick check uses the default camera and writes `work/demo.png` and `work/de
 
 ## Included assets
 
+The four models in `examples/` download individually when selected. Keep that folder next to `gltf_viewer.html` for local use.
+
 | File | Use | Created by |
 | --- | --- | --- |
 | [Locator_OpenPBR.glb](Locator_OpenPBR.glb) | Startup model with colored X, Y and Z axes | Don Tuttle |
+| [examples/locator_physics_drop.glb](examples/locator_physics_drop.glb) | Locator with a 2.52-second baked physics clip | Don Tuttle’s Locator, animated in Export Viewer |
+| [examples/Cigar_ASM_KS2024.glb](examples/Cigar_ASM_KS2024.glb) | KeyShot assembly with embedded textures | Don Tuttle |
+| [examples/TurnedDriftWood.usdz](examples/TurnedDriftWood.usdz) | Textured driftwood scan | Scanned by Don Tuttle |
+| [examples/StuffedAnimalToy_Evil.usdz](examples/StuffedAnimalToy_Evil.usdz) | Textured stuffed toy scan | Scanned by Don Tuttle |
 | [FlashLight_ENV.hdr](FlashLight_ENV.hdr) | Desktop startup environment, 8000 × 4000 | Don Tuttle |
 | [FlashLight_ENV_2K.hdr](FlashLight_ENV_2K.hdr) | Touch startup environment, 2048 × 1024 | Downsampled from Don Tuttle’s original |
 | [Studio-Three-Point-4K.hdr](Studio-Three-Point-4K.hdr) | Alternate three-point studio, 4096 × 2048 | AI-generated |
@@ -129,7 +145,7 @@ This quick check uses the default camera and writes `work/demo.png` and `work/de
 
 The Export Viewer code and documentation are licensed under the [MIT License](LICENSE). Third-party libraries retain their own licenses, listed in the [credits](#credits).
 
-The [sample GLB and three HDR files](#included-assets) are covered by [separate asset terms](ASSET-TERMS.md). You may use them only with Export Viewer and redistribute them only as part of the original or a modified version of Export Viewer.
+The [sample GLB, USDZ and HDR files](#included-assets) are covered by [separate asset terms](ASSET-TERMS.md). You may use them only with Export Viewer and redistribute them only as part of the original or a modified version of Export Viewer.
 
 ## Credits
 
@@ -147,6 +163,8 @@ Versions are the ones the viewer loads from the jsDelivr CDN.
 - Rapier (@dimforge/rapier3d-compat 0.14.0, falls back to 0.12.0): physics. Dimforge. Apache 2.0 licence.
   JavaScript package: <https://github.com/dimforge/rapier.js>
   Physics engine:     <https://github.com/dimforge/rapier>
+- Mediabunny 1.66.8 packages H.264 video on the first MP4 export. Vanilagy, MPL 2.0.
+  <https://github.com/Vanilagy/mediabunny>
 - jsDelivr: the free CDN all of the above is loaded from.
   <https://github.com/jsdelivr/jsdelivr>
 

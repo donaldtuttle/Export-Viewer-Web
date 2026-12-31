@@ -307,7 +307,13 @@
     #leftColumn:has(#envPanel[open]) {overflow-y:auto;max-width:calc(100vw - 20px);pointer-events:none}
     #leftColumn:has(#envPanel[open]) #groundPanel {flex-shrink:0}
     #leftColumn:has(#envPanel[open]) #scenePanel {flex-shrink:0;max-height:30vh}
-    #saveShot {display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:inherit;font-weight:600;cursor:pointer;background:#a6f1de;color:#14332b;border:0;border-radius:7px;padding:6px 11px}
+    #bgPanel #pngMode {margin-left:auto;white-space:nowrap}
+    html:not(.touch) #bgPanel {max-width:calc(100vw - 210px)}   /* clear of the shortcuts panel */
+    html:not(.touch) #bgPanel .row {flex-wrap:wrap}
+    #pngBackground,#motionKind,#animFormat {font:inherit;font-size:12px;color:#fff;background:#3a4147;border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:3px 4px}
+    #saveShot {display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:600;cursor:pointer;background:#a6f1de;color:#14332b;border:0;border-radius:7px;padding:6px 11px}
+    #bgPanel :disabled {opacity:.45}
+    #bgPanel #animFps,#bgPanel #motionSeconds {width:52px;font:inherit;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:2px 4px}
     #saveShot svg {height:16px;width:16px;fill:none;stroke:currentColor;stroke-width:1.6}
     #phoneStage #phoneShot {margin-left:auto;color:#9ef3da}
     #phoneApp.clean #phoneShot {margin-left:0}
@@ -337,6 +343,20 @@
     #phoneSheet #scenePanel #modelPlacement :is(button,select) {min-height:44px;font-size:13px;padding-block:6px;border-radius:10px}
     #phoneSheet #placementHint {font-size:13px;line-height:1.4}
     #phoneSheet #scenePanel #modelPlacement select {font-size:16px}
+    #scenePanel button.add.examples {background:#224941;color:#a3eedc;border-color:#478574;border-radius:7px;padding:4px 10px;font-weight:600}
+    #exampleDialog {box-sizing:border-box;width:min(360px,92vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #ffffff26;border-radius:18px;background:#171c21;color:#f2f5f7;padding:12px 16px 16px;font-size:14px}
+    #exampleDialog::backdrop {background:#05090db3}
+    #exampleDialog header {display:flex;align-items:center;justify-content:space-between}
+    #exampleDialog h2 {margin:0;font-size:18px}
+    #exampleDialog p {margin:3px 0 14px;color:#bbc8d1;line-height:1.4;font-size:13px}
+    #exampleDialog button {background:none;color:inherit;min-height:44px;min-width:44px;border:0;cursor:pointer;font:inherit;border-radius:10px}
+    #exampleDialog header button {font-size:24px;margin-right:-8px}
+    #exampleDialog button[data-file] {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:12px;width:100%;margin-top:7px;background:#293139;font-weight:600}
+    #exampleDialog small {color:#a3eedc;font-weight:500;font-size:12px}
+    #exampleDialog button:hover:enabled {background:#314840}
+    #exampleDialog button:focus-visible {outline:2px solid #8ff2d9}
+    #exampleDialog button:disabled {opacity:.5;cursor:wait}
+    #exampleDialog [role=status]:not(:empty) {margin:12px 2px 0;color:#a3eedc}
     @media(max-height:500px) { #leftColumn {overflow-y:auto} #leftColumn > #scenePanel {flex:none;max-height:240px} }
     #toast {z-index:8;pointer-events:none}
     html:not(.touch) #toast {background:rgba(11,18,22,.92);border:1px solid #ffffff20;border-radius:10px;overflow-wrap:anywhere}
@@ -388,6 +408,16 @@
   </div>
   <a id="shotLink" target="_blank" rel="noopener" hidden></a>
   <div id="toast" class="panel"></div>
+  <dialog id="exampleDialog" aria-labelledby="exampleTitle" aria-describedby="exampleHint">
+    <header><h2 id="exampleTitle">Examples</h2><button type="button" aria-label="Close examples">×</button></header>
+    <p id="exampleHint">Each choice replaces the previous example. Files you open stay in the scene.</p>
+    <button type="button" data-file="examples/locator_physics_drop.glb" data-animated>Locator drop <small>Animated GLB · 4.6 MB</small></button>
+    <button type="button" data-file="examples/Cigar_ASM_KS2024.glb">Cigar <small>GLB · 9.6 MB</small></button>
+    <button type="button" data-file="examples/TurnedDriftWood.usdz">Turned driftwood <small>USDZ · 10.4 MB</small></button>
+    <button type="button" data-file="examples/StuffedAnimalToy_Evil.usdz">Stuffed toy <small>USDZ · 9.8 MB</small></button>
+    <button type="button" data-file="Locator_OpenPBR.glb">Locator <small>Default GLB · 4.5 MB</small></button>
+    <div role="status"></div>
+  </dialog>
   <div id="status" class="panel"></div>
   <div id="leftColumn">
   <div id="bgPanel" class="panel">
@@ -395,7 +425,40 @@
       <span class="name">Background</span>
       <input id="bgColor" type="color" value="#3d3d3d" title="Pick any background colour">
       <span id="bgSwatches"></span>
+      <label id="pngMode" title="What a saved PNG or exported animation shows behind the model">PNG background
+        <select id="pngBackground">
+          <option value="visible">Visible</option>
+          <option value="subject">Transparent: subject only</option>
+          <option value="ground">Transparent: subject + ground</option>
+        </select>
+      </label>
       <button type="button" id="saveShot" title="Save a PNG and a matching camera and environment"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg>Save screenshot</button>
+    </div>
+    <div class="row" id="animRow" hidden>
+      <span class="name">Animation</span>
+      <select id="motionKind" aria-label="Motion" title="What moves during the animation">
+        <option value="clips">Model clips</option>
+        <option value="turntable">Turntable</option>
+        <option value="orbit">Camera orbit</option>
+        <option value="physics">Physics recording</option>
+      </select>
+      <label title="Length of one turn. Clips and recordings set their own length"><input id="motionSeconds" type="number" min="1" max="120" step="0.5" value="4"> seconds</label>
+      <button type="button" class="preset" id="motionPreview" title="Play the motion in a loop. Click the scene or press any key to stop">Preview</button>
+      <button type="button" class="preset" id="recordPhysics" title="Record models as they drop, tumble and settle">Record physics</button>
+    </div>
+    <div class="row" id="exportRow" hidden>
+      <span class="name">Export</span>
+      <button type="button" class="preset" data-fps="15">15</button>
+      <button type="button" class="preset" data-fps="30">30</button>
+      <button type="button" class="preset" data-fps="60">60</button>
+      <label title="Frames saved for each second"><input id="animFps" type="number" min="1" max="120" step="1" value="15"> fps</label>
+      <select id="animFormat" aria-label="Animation format" title="Transparent PNG backgrounds apply to the frames. MP4 always shows the normal view">
+        <option value="png">PNG frames</option>
+        <option value="mp4">MP4 video</option>
+        <option value="both">PNG frames + MP4</option>
+        <option value="glb">Animated GLB</option>
+      </select>
+      <button type="button" class="preset" id="saveAnim" title="Save the motion shown above">Export animation</button>
     </div>
     <div class="row" id="bloomRow">
       <label class="name" title="Glow around bright lights, emissive parts and highlights (L)"><input id="bloomOn" type="checkbox"> Bloom</label>
@@ -536,6 +599,7 @@
         'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js',
         'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/rapier.es.js'
       ],
+      mp4URL: 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs',   // loaded on the first MP4 export
       gravity: -9.81,
       friction: 0.7,
       restitution: 0.05,
@@ -1087,6 +1151,7 @@
         physics.world.step();
         physics.accumulator -= physics.step;
         settleAssist(physics.step);
+        if (recorder) recordStep();
       }
 
       for (const entry of models) {
@@ -1366,7 +1431,8 @@
         hullPoints: reducePoints(rawPoints, CONFIG.maxHullPoints),
         halfExtents,
         fileOffset: center.clone(),
-        held: !physics.autoDrop,
+        example: !!source.example,
+        held: source.held || !physics.autoDrop,
         freeHeight: false,
         radius: halfExtents.length(),
         body: null,
@@ -1374,6 +1440,7 @@
         clips: clips || [],
         clipIndex: -1,        // -1 = all clips together
         mixer: null,
+        file: source.file,    // the original File or URL, for the animated GLB export
         glass: glassRecords   // KeyShot glass whose colour depends on the glass reading (I)
       };
 
@@ -3256,8 +3323,9 @@
     function loadDefaultModel() {
       const loader = createGLTFLoader();
       loader.load(CONFIG.defaultModel, (gltf) => {
+        if (!loadingDemo) { disposeObject(gltf.scene); return; } // An example finished first.
         loadingDemo = false;
-        addModel(gltf.scene, CONFIG.defaultModel, undefined, gltf.animations, { generator: gltf.asset && gltf.asset.generator });
+        addModel(gltf.scene, CONFIG.defaultModel, undefined, gltf.animations, { generator: gltf.asset && gltf.asset.generator, file: CONFIG.defaultModel, example: true });
       }, undefined, (error) => {
         loadingDemo = false;
         phoneUI?.sync();
@@ -3265,6 +3333,92 @@
         if (models.length === 0) showMessage(touchMode ? 'Tap Open to choose a model.' : 'Drag a GLB / glTF into the window to begin.', { ms: 6000 });
       });
     }
+
+    // Examples share the regular file loaders. Only models created here or at
+    // startup are replaceable, even if an imported file has the same name.
+    const exampleDialog = document.getElementById('exampleDialog');
+    const exampleStatus = exampleDialog.querySelector('[role=status]');
+    const exampleButtons = exampleDialog.querySelectorAll('[data-file]');
+    let exampleRequest = null;
+
+    function showExamples() {
+      if (shotBusy || recorder || dragEntry || importing) {
+        showMessage('Finish the current recording, export or import before switching examples.');
+        return;
+      }
+      stopPreview();
+      exampleStatus.textContent = models.some(m => m.example && recording?.tracks.has(m))
+        ? 'Switching examples also removes the current example’s physics recording.' : '';
+      exampleDialog.showModal();
+    }
+
+    function closeExamples() {
+      exampleRequest?.abort();
+      exampleDialog.close();
+    }
+    exampleDialog.querySelector('header button').addEventListener('click', closeExamples);
+    exampleDialog.addEventListener('cancel', closeExamples);
+    exampleDialog.addEventListener('keydown', e => e.stopPropagation());
+    exampleButtons.forEach(button => button.addEventListener('click', async () => {
+      if (exampleRequest) return;
+      const url = button.dataset.file, name = url.split('/').pop();
+      const animated = button.hasAttribute('data-animated');
+      const request = exampleRequest = new AbortController();
+      exampleButtons.forEach(b => b.disabled = true);
+      exampleStatus.textContent = `Loading ${button.firstChild.textContent.trim()}…`;
+      importing++;
+      try {
+        const response = await fetch(url, {signal: request.signal});
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const record = {file: new File([await response.blob()], name), path: name};
+        const gltf = await loadModelRecord(record, [record]);
+        if (request.signal.aborted) { disposeObject(gltf.scene); return; }
+        const previous = models.filter(m => m.example);
+        const entry = addModel(gltf.scene, name, undefined, gltf.animations, {
+          generator: gltf.asset?.generator, file: record.file, example: true, held: animated
+        });
+        if (!entry) throw new Error('No mesh geometry');
+        loadingDemo = false;
+        previous.forEach(removeModel);
+        deselect();
+        clearActiveCamera();
+        // Place alongside user files. Recalculate the drop height without the old example.
+        const others = models.filter(m => m !== entry && m.root.visible);
+        const bounds = new THREE.Box3();
+        others.forEach(m => bounds.expandByObject(m.root));
+        const center = bounds.getCenter(new THREE.Vector3());
+        if (others.length) {
+          const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+          right.y = 0;
+          center.addScaledVector(right.normalize(), 1.1 * (bounds.getBoundingSphere(new THREE.Sphere()).radius + entry.radius));
+        }
+        placeImport(entry, center.x, center.z);
+        if (entry.body) syncBodyToModel(entry);
+        if (animated && entry.mixer) {
+          // Frame the full recorded trajectory, including the airborne starting pose.
+          for (let i = 0; i < 24; i++) {
+            entry.mixer.setTime(entry.clips[0].duration * i / 24);
+            bounds.expandByObject(entry.root);
+          }
+          entry.mixer.setTime(0);
+          if (!others.some(m => m.mixer)) animation.playing = true;
+        } else bounds.expandByObject(entry.root);
+        frameEntries([], bounds);
+        exampleDialog.close();
+        phoneUI?.closePanel();
+        updateStatus();
+        showMessage(animated ? 'Locator drop · Recorded motion · Held' : `Loaded ${name}`);
+      } catch (error) {
+        if (!request.signal.aborted) {
+          console.warn('Example load failed', name, error);
+          exampleStatus.textContent = 'Could not load this example. Check your connection and try again.';
+        }
+      } finally {
+        importing--;
+        exampleRequest = null;
+        exampleButtons.forEach(b => b.disabled = false);
+      }
+    }));
 
     function normalizePath(path) {
       const parts = [];
@@ -3369,6 +3523,7 @@
       const rect = renderer.domElement.getBoundingClientRect();
       clientX ??= rect.left + rect.width / 2;
       clientY ??= rect.top + rect.height / 2;
+      stopPreview();
       const job = importBusy.then(() => importRecords(records, clientX, clientY, fromPicker));
       importBusy = job.catch(() => {});
       return job;
@@ -3429,7 +3584,7 @@
           try {
             const gltf = await loadModelRecord(record, records);
             // Add at the start point first, then shift along the row using its real width
-            const entry = addModel(gltf.scene, record.file.name, start.clone(), gltf.animations, { generator: gltf.asset && gltf.asset.generator });
+            const entry = addModel(gltf.scene, record.file.name, start.clone(), gltf.animations, { generator: gltf.asset && gltf.asset.generator, file: record.file });
             if (!entry) continue;
             const halfWidth = Math.max(entry.halfExtents.x, entry.halfExtents.z);
             if (previousHalfWidth > 0) offset += previousHalfWidth + halfWidth + 0.1 * (previousHalfWidth + halfWidth);
@@ -3710,9 +3865,8 @@
     // =====================================================================
     // Camera framing
     // =====================================================================
-    function frameEntries(list) {
+    function frameEntries(list, box = new THREE.Box3()) {
       followDemo = false;
-      const box = new THREE.Box3();
       list.forEach(m => box.expandByObject(m.kind === 'light' ? m.proxy : m.root));
       if (box.isEmpty()) return;
 
@@ -3854,7 +4008,7 @@
     function refreshSceneTree() {
       sceneTreeEl.textContent = '';
 
-      treeHead('Models');
+      treeHead('Models', treeButton('Examples', 'Examples', showExamples, 'add examples'));
       if (!models.length) treeNote(touchMode ? 'Tap Open to add a model.' : 'Drag a GLB, glTF or USD in');
       models.forEach((entry) => {
         const expandable = partNodes(entry.inner).length > 0;
@@ -4146,21 +4300,70 @@
         {error:!ok,ms:ok?3000:7500});
     }
 
-    function captureFrame() {
-      // WebGL can discard the framebuffer after presentation. Render and copy
-      // within this same event, preserving any accumulated path-traced image.
+    const pngBackground = document.getElementById('pngBackground');
+    pngBackground.addEventListener('change', () => pngBackground.blur());   // keys stay with the viewer
+
+    // The canvas is opaque, so draw the frame on black and on white: whatever differs
+    // shows through. This recovers soft shadows, reflections and edges for any scene.
+    function drawCutout(withGround) {
+      const saved = { background: scene.background, dome: domeBackdrop.visible, bloom: bloom.enabled,
+        ground: ground.enabled, mirror: reflector.visible };
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const ctx = copy.getContext('2d', { willReadFrequently: true });
+      const plate = color => {
+        scene.background = new THREE.Color(color);
+        renderRaster();
+        ctx.drawImage(canvas, 0, 0);
+        return ctx.getImageData(0, 0, copy.width, copy.height);
+      };
+      domeBackdrop.visible = bloom.enabled = false;   // a glow has no edge to cut out
+      if (!withGround) ground.enabled = reflector.visible = false;
+      try {
+        const black = plate(0x000000).data, image = plate(0xffffff), out = image.data;
+        for (let i = 0; i < out.length; i += 4) {
+          // Tinted glass passes each channel differently, but a PNG has one alpha. The least
+          // clear channel sets it, which keeps the tint and matches the white plate.
+          const clear = Math.max(0, Math.min(out[i] - black[i], out[i + 1] - black[i + 1], out[i + 2] - black[i + 2]));
+          const alpha = 255 - clear;
+          for (let c = i; c < i + 3; c++) out[c] = alpha ? (out[c] - clear) * 255 / alpha : 0;
+          out[i + 3] = alpha;
+        }
+        ctx.putImageData(image, 0, 0);
+        return copy;
+      } finally {
+        scene.background = saved.background;
+        domeBackdrop.visible = saved.dome;
+        bloom.enabled = saved.bloom;
+        ground.enabled = saved.ground;
+        reflector.visible = saved.mirror;
+      }
+    }
+
+    // Draws the scene without its helpers and returns the canvas that holds it.
+    function drawFrame(background) {
       const helpers = [gridHelper, axesHelper, selectionHelper, gizmoHelper, catchGuide,
         ...models.map(m=>m.boxHelper),...sceneLights.map(l=>l.proxy)].filter(o=>o?.visible);
       helpers.forEach(o=>{o.visible=false;});
       try {
-        if (pt.enabled && pt.tracer) renderPathTraced();
+        let image = canvas;
+        if (background !== 'visible') image = drawCutout(background === 'ground');
+        else if (pt.enabled && pt.tracer) renderPathTraced();
         else renderRaster();
         if (renderer.getContext().isContextLost()) throw new Error('Graphics context unavailable');
-        return new Promise((resolve,reject) => canvas.toBlob(blob => {
-          if (blob?.size) resolve(blob);
-          else reject(new Error('Empty PNG'));
-        },'image/png'));
+        return image;
       } finally { helpers.forEach(o=>{o.visible=true;}); }
+    }
+
+    function captureFrame() {
+      // WebGL can discard the framebuffer after presentation. Render and copy
+      // within this same event, preserving any accumulated path-traced image.
+      const image = drawFrame(pngBackground.value);
+      return new Promise((resolve,reject) => image.toBlob(blob => {
+        if (blob?.size) resolve(blob);
+        else reject(new Error('Empty PNG'));
+      },'image/png'));
     }
     function offerPNG(png,filename,cam) {
       const url = URL.createObjectURL(png);
@@ -4187,6 +4390,9 @@
       if (shotBusy) return;
       if (graphicsLost || pt.loading || importing || !env.equirect || loadingDemo) {
         showMessage('Wait for the scene to finish loading, then save the screenshot.'); return;
+      }
+      if (pt.enabled && pngBackground.value !== 'visible') {
+        showMessage('Transparent PNGs need normal mode. Press M to leave path tracing, or set PNG background to Visible.', { ms: 6000 }); return;
       }
       shotBusy = true;
       const button = document.getElementById(touchMode ? 'phoneShot' : 'saveShot');
@@ -4217,6 +4423,401 @@
     }
 
     document.getElementById('saveShot').addEventListener('click',saveScreenshot);
+
+    // =====================================================================
+    // Export animation: numbered PNGs, MP4 or an animated GLB
+    // =====================================================================
+    const motionUI = Object.fromEntries(['animRow', 'exportRow', 'motionKind', 'motionSeconds', 'motionPreview', 'recordPhysics',
+      'animFps', 'animFormat', 'saveAnim'].map(id => [id, document.getElementById(id)]));
+    const fpsPresets = [...document.querySelectorAll('#exportRow [data-fps]')];
+    let animExport = null;   // { cancelled } while an animation is being saved
+
+    // =====================================================================
+    // Motion: model clips, turntable, camera orbit and recorded physics
+    // =====================================================================
+    // base remembers the scene, so every preview and export puts it back afterwards.
+    const motion = { base: null, playing: false, time: 0, kind: '', seconds: 0, length: 4, hadClips: false };
+    let recorder = null;    // { count, tracks: Map(model -> poses) } from the first movement until everything rests
+    let recording = null;   // the same, once finished
+    const POSE = 7;         // x y z, then the quaternion x y z w
+
+    const playedClips = m => m.clipIndex < 0 ? m.clips : [m.clips[m.clipIndex]];
+
+    function motionSeconds(kind) {
+      if (kind === 'clips') return Math.max(0, ...animatedModels().flatMap(m => playedClips(m).map(clip => clip.duration)));
+      if (kind === 'physics') return recording ? (recording.count - 1) * physics.step : 0;
+      return motion.length;
+    }
+
+    function beginMotion() {
+      followDemo = false;
+      recorder = null;
+      motion.kind = motionUI.motionKind.value;
+      motion.seconds = motionSeconds(motion.kind);
+      motion.base = {
+        center: sceneBounds().center, camera: camera.position.clone(), target: controls.target.clone(),
+        models: models.map(m => ({ m, position: m.root.position.clone(), rotation: m.root.quaternion.clone(), time: m.mixer?.time })),
+        orbit: controls.enabled, simulate: physics.enabled, clips: animation.playing
+      };
+      controls.enabled = physics.enabled = animation.playing = false;
+    }
+
+    function poseMotion(t) {
+      const { base, kind, seconds } = motion;
+      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 2 * Math.PI * t / seconds);
+      if (kind === 'orbit') {
+        camera.position.copy(base.camera).sub(base.target).applyQuaternion(turn).add(base.target);
+        camera.lookAt(base.target);
+        camera.updateMatrixWorld(true);
+      }
+      for (const { m, position, rotation } of base.models) {
+        if (m.mixer && (kind === 'clips' || base.clips)) m.mixer.setTime(t);
+        if (kind === 'turntable') {
+          m.root.position.copy(position).sub(base.center).applyQuaternion(turn).add(base.center);
+          m.root.quaternion.copy(rotation).premultiply(turn);
+        }
+        const poses = kind === 'physics' && recording.tracks.get(m);
+        if (poses) {
+          const at = Math.min(t / physics.step, recording.count - 1), i = Math.floor(at), next = Math.min(i + 1, recording.count - 1);
+          m.root.position.fromArray(poses, i * POSE).lerp(new THREE.Vector3().fromArray(poses, next * POSE), at - i);
+          m.root.quaternion.fromArray(poses, i * POSE + 3).slerp(new THREE.Quaternion().fromArray(poses, next * POSE + 3), at - i);
+        }
+      }
+      groundFrame.dirty = true;
+    }
+
+    // Shadows and contact shading normally follow a moving model once per screen refresh.
+    function settleFrame() {
+      scene.updateMatrixWorld(true);
+      updateShadowFrame();
+      fitDirectionalShadows();
+      if (env.showBackground) updateDome();
+    }
+
+    function endMotion() {
+      const { base } = motion;
+      base.models.forEach(({ m, position, rotation, time }) => {
+        m.root.position.copy(position);
+        m.root.quaternion.copy(rotation);
+        if (m.mixer) m.mixer.setTime(time);
+      });
+      camera.position.copy(base.camera);
+      controls.target.copy(base.target);
+      controls.update();
+      controls.enabled = base.orbit;
+      physics.enabled = base.simulate;
+      animation.playing = base.clips;
+      motion.base = null;
+      groundFrame.dirty = true;
+      settleFrame();
+      markPT('scene');
+    }
+
+    function motionReady() {
+      if (pt.enabled || pt.loading) { showMessage('Animation needs normal mode. Press M to leave path tracing.'); return false; }
+      if (graphicsLost || importing || loadingDemo || !env.equirect || dragEntry || physicsBusy()) {
+        showMessage('Wait for the scene to finish loading and settle, then try again.'); return false;
+      }
+      return models.length > 0;
+    }
+
+    function startPreview() {
+      if (shotBusy || !motionReady()) return;
+      beginMotion();
+      motion.time = 0;
+      motion.playing = true;
+      updateStatus();
+    }
+
+    function stopPreview() {
+      if (!motion.playing) return;
+      motion.playing = false;
+      endMotion();
+      updateStatus();
+    }
+
+    // Called after each fixed physics step, so a slow computer still records every pose.
+    function recordStep() {
+      const active = physicsBusy() || dragEntry;
+      if (!recorder.count && (!physicsBusy() || dragEntry)) return;
+      for (const m of models) {
+        const p = m.body ? m.body.translation() : m.root.position, q = m.body ? m.body.rotation() : m.root.quaternion;
+        const pose = [p.x, p.y, p.z, q.x, q.y, q.z, q.w];
+        // A model added during the recording waits at its first pose.
+        if (!recorder.tracks.has(m)) recorder.tracks.set(m, Array.from({ length: recorder.count }, () => pose).flat());
+        recorder.tracks.get(m).push(...pose);
+      }
+      recorder.count++;
+      if (!active || recorder.count * physics.step >= 60) stopRecording();
+    }
+
+    function startRecording() {
+      if (shotBusy || graphicsLost || importing || loadingDemo) { showMessage('Wait for the scene to finish loading, then record.'); return; }
+      if (physics.state !== 'ready') { showMessage(`Physics is ${physics.state}`); return; }
+      if (!physics.enabled) { showMessage('Physics is paused. Press P to turn it on, then record.'); return; }
+      recorder = { count: 0, tracks: new Map() };
+      showMessage('Recording. Select a model, then press D to drop it or Shift+D to tumble it. It stops when everything settles.', { ms: 9000 });
+      updateStatus();
+    }
+
+    function stopRecording() {
+      const { count, tracks } = recorder;
+      recorder = null;
+      tracks.forEach((poses, m) => { if (!models.includes(m)) tracks.delete(m); });
+      if (!count || !tracks.size) { showMessage('Nothing moved, so nothing was recorded'); updateStatus(); return; }
+      // Physics rests a while before it sleeps. Keep half a second after the last visible movement.
+      let last = count - 1;
+      const resting = i => [...tracks].every(([m, poses]) => {
+        const a = i * POSE, z = (count - 1) * POSE;
+        const moved = Math.hypot(poses[a] - poses[z], poses[a + 1] - poses[z + 1], poses[a + 2] - poses[z + 2]);
+        const facing = Math.abs(poses[a + 3] * poses[z + 3] + poses[a + 4] * poses[z + 4] + poses[a + 5] * poses[z + 5] + poses[a + 6] * poses[z + 6]);
+        return moved < 0.002 * m.radius && facing > 1 - 1e-6;
+      });
+      while (last > 0 && resting(last - 1)) last--;
+      recording = { tracks, count: Math.min(count, last + 1 + Math.round(0.5 / physics.step)) };
+      motionUI.motionKind.value = 'physics';
+      updateStatus();
+      showMessage(`Recorded ${motionSeconds('physics').toFixed(1)} s. Preview or export it from the Animation row.`, { ms: 6000 });
+    }
+
+    const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+      for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+      return n;
+    });
+
+    // PNGs are already compressed, so the ZIP stores them as they are.
+    async function zipFiles(files) {
+      const parts = [], index = [];
+      let offset = 0, indexSize = 0;
+      for (const { name, blob } of files) {
+        const label = new TextEncoder().encode(name);
+        let crc = 0xffffffff;
+        for (const byte of new Uint8Array(await blob.arrayBuffer())) crc = CRC_TABLE[(crc ^ byte) & 255] ^ (crc >>> 8);
+        const info = new DataView(new ArrayBuffer(26));   // fields shared by both headers
+        info.setUint16(0, 20, true);
+        info.setUint16(8, 0x21, true);                    // 1 January 1980
+        info.setUint32(10, ~crc >>> 0, true);
+        info.setUint32(14, blob.size, true);
+        info.setUint32(18, blob.size, true);
+        info.setUint16(22, label.length, true);
+        const extra = new DataView(new ArrayBuffer(14));
+        extra.setUint32(10, offset, true);
+        parts.push(Uint8Array.of(80, 75, 3, 4), info, label, blob);
+        index.push(Uint8Array.of(80, 75, 1, 2, 20, 0), info, extra, label);
+        offset += 30 + label.length + blob.size;
+        indexSize += 46 + label.length;
+        if (offset + indexSize > 0xffffffff || files.length > 0xffff) throw new Error('The sequence is too large for one ZIP');
+      }
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x504b0506);
+      end.setUint16(8, files.length, true);
+      end.setUint16(10, files.length, true);
+      end.setUint32(12, indexSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...index, end], { type: 'application/zip' });
+    }
+
+    function syncAnimationExport() {
+      const ui = motionUI, clips = animatedModels().length > 0;
+      if (recording) {
+        recording.tracks.forEach((poses, m) => { if (!models.includes(m)) recording.tracks.delete(m); });
+        if (!recording.tracks.size) recording = null;
+      }
+      const allow = (select, value, on) => { select.querySelector(`[value=${value}]`).disabled = !on; };
+      allow(ui.motionKind, 'clips', clips);
+      allow(ui.motionKind, 'physics', !!recording);
+      if (clips && !motion.hadClips) ui.motionKind.value = 'clips';
+      motion.hadClips = clips;
+      if (ui.motionKind.selectedOptions[0].disabled) ui.motionKind.value = clips ? 'clips' : 'turntable';
+      const kind = ui.motionKind.value, fixed = kind === 'clips' || kind === 'physics';
+      allow(ui.animFormat, 'glb', kind === 'turntable' || kind === 'physics');
+      if (ui.animFormat.selectedOptions[0].disabled) ui.animFormat.value = 'png';
+      ui.motionSeconds.disabled = fixed;
+      if (document.activeElement !== ui.motionSeconds) ui.motionSeconds.value = +motionSeconds(kind).toFixed(2);
+      ui.animRow.hidden = ui.exportRow.hidden = !animExport && !models.length;
+      ui.motionPreview.textContent = motion.playing ? 'Stop preview' : 'Preview';
+      ui.recordPhysics.textContent = recorder ? 'Stop recording' : 'Record physics';
+      ui.saveAnim.textContent = animExport ? 'Cancel export' : 'Export animation';
+      [ui.motionKind, ui.motionPreview, ui.recordPhysics, ui.animFormat].forEach(el => { el.disabled = !!animExport; });
+      fpsPresets.forEach(b => b.classList.toggle('current', b.dataset.fps === ui.animFps.value));
+    }
+
+    function saveBlob(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+
+    // Every frame goes to the browser's own H.264 encoder at its exact time.
+    async function createVideo(fps) {
+      let lib;
+      try { lib = await import(CONFIG.mp4URL); } catch (e) { throw new Error('The MP4 writer did not load. Check the connection or export PNG frames'); }
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width & ~1;     // H.264 needs even dimensions
+      copy.height = canvas.height & ~1;
+      const ctx = copy.getContext('2d'), quality = lib.QUALITY_VERY_HIGH;
+      if (!window.VideoEncoder || !await lib.canEncodeVideo('avc', { width: copy.width, height: copy.height, quality })) {
+        throw new Error(`This browser cannot make H.264 video at ${copy.width} x ${copy.height}. Export PNG frames or try a smaller window`);
+      }
+      const output = new lib.Output({ format: new lib.Mp4OutputFormat(), target: new lib.BufferTarget() });
+      const source = new lib.CanvasSource(copy, { codec: 'avc', quality });
+      output.addVideoTrack(source, { frameRate: fps });
+      await output.start();
+      return {
+        add(i) { ctx.drawImage(drawFrame('visible'), 0, 0); return source.add(i / fps, 1 / fps); },
+        async finish() { await output.finalize(); return new Blob([output.target.buffer], { type: 'video/mp4' }); },
+        cancel: () => output.cancel()
+      };
+    }
+
+    // Adds the motion to a copy of the original file, so its materials, textures and clips stay as exported.
+    function animateGLB(buffer, m, name, times, poses) {
+      const head = new DataView(buffer);
+      if (buffer.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) throw new Error(`${m.name} is not a GLB. Export frames or video instead`);
+      const jsonSize = head.getUint32(12, true), at = 20 + jsonSize;
+      const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonSize)));
+      if (buffer.byteLength < at + 8 || !doc.buffers?.length || doc.buffers[0].uri) throw new Error(`${m.name} keeps its data in other files. Export frames or video instead`);
+      // Reparenting a root shared by two scenes would invalidate the other scene.
+      const shown = doc.scenes?.[doc.scene ?? 0];
+      if (!shown?.nodes?.length) throw new Error(`${m.name} has no active scene with geometry`);
+      const roots = new Set(shown.nodes);
+      if (doc.scenes.some(scene => scene !== shown && scene.nodes?.some(i => roots.has(i)))) {
+        throw new Error(`${m.name} shares root nodes across scenes. Export a single scene first or save frames or video`);
+      }
+      const source = new Uint8Array(buffer, at + 8, head.getUint32(at, true));
+      const start = Math.ceil(source.length / 4) * 4, count = times.length;
+      const keys = new Float32Array([...times, ...poses.flatMap(p => p.slice(0, 3)), ...poses.flatMap(p => p.slice(3))]);
+      const bin = new Uint8Array(start + keys.byteLength);
+      bin.set(source);
+      bin.set(new Uint8Array(keys.buffer), start);
+      doc.buffers[0].byteLength = bin.length;
+
+      const add = (list, item) => (doc[list] ??= []).push(item) - 1;
+      const bufferView = add('bufferViews', { buffer: 0, byteOffset: start, byteLength: keys.byteLength });
+      const track = (type, offset, extra) => add('accessors', { bufferView, byteOffset: offset * 4, componentType: 5126, count, type, ...extra });
+      const input = track('SCALAR', 0, { min: [keys[0]], max: [keys[count - 1]] });
+      const samplers = [track('VEC3', count), track('VEC4', count * 4)].map(output => ({ input, output, interpolation: 'LINEAR' }));
+      // The first node places the file as the viewer does. The second carries the motion and
+      // rests at its last pose, so a dropped model still imports on the floor.
+      const rest = poses[count - 1];
+      const placed = add('nodes', { name: 'Placement', children: shown.nodes, translation: m.inner.position.toArray(),
+        rotation: m.inner.quaternion.toArray(), scale: m.inner.scale.toArray() });
+      const node = add('nodes', { name, children: [placed], translation: rest.slice(0, 3), rotation: rest.slice(3) });
+      shown.nodes = [node];
+      add('animations', { name, samplers, channels: ['translation', 'rotation'].map((path, sampler) => ({ sampler, target: { node, path } })) });
+
+      const json = new TextEncoder().encode(JSON.stringify(doc)), pad = -json.length & 3;
+      const chunk = (size, type) => Uint32Array.of(size, type);
+      return new Blob([Uint32Array.of(0x46546c67, 2, 28 + json.length + pad + bin.length), chunk(json.length + pad, 0x4e4f534a),
+        json, ' '.repeat(pad), chunk(bin.length, 0x004e4942), bin], { type: 'model/gltf-binary' });
+    }
+
+    async function exportGLB(times, name, stem) {
+      const list = models.filter(m => m.root.visible), files = [];
+      if (list.some(m => !m.file)) throw new Error('A model has no GLB file. Export frames or video instead');
+      const poses = new Map(list.map(m => [m, []]));
+      times.forEach(t => {
+        poseMotion(t);
+        list.forEach(m => poses.get(m).push([...m.root.position.toArray(), ...m.root.quaternion.toArray()]));
+      });
+      for (const m of list) {
+        const source = await (typeof m.file === 'string' ? await fetch(m.file) : m.file).arrayBuffer();
+        const label = m.name.replace(/\.[^.]+$/, '');
+        files.push({ name: `${list.length > 1 ? files.length + 1 + '_' : ''}${label}_${stem}.glb`, blob: animateGLB(source, m, name, times, poses.get(m)) });
+      }
+      if (files.length === 1) saveBlob(files[0].blob, files[0].name);
+      else saveBlob(await zipFiles(files), `${list[0].name.replace(/\.[^.]+$/, '')}_${stem}_GLB.zip`);
+      return `Saved ${files.length === 1 ? files[0].name : files.length + ' animated GLB files in one ZIP'}`;
+    }
+
+    // Draws exact times, so a slow computer still saves every frame. A loop's last key
+    // repeats its first, so it stops one frame short. A physics recording keeps its end.
+    async function exportAnimation() {
+      if (animExport || shotBusy) return;
+      stopPreview();
+      if (!motionReady()) return;
+      const format = motionUI.animFormat.value, job = animExport = { cancelled: false };
+      const fps = Math.min(120, Math.max(1, Math.round(Number(motionUI.animFps.value)) || 15));
+      motionUI.animFps.value = fps;
+      const size = canvas.width + 'x' + canvas.height, files = [];
+      let video = null;
+      shotBusy = true;
+      beginMotion();
+      syncAnimationExport();
+      try {
+        const { kind, seconds, base } = motion, stem = kind;
+        const steps = Math.floor(seconds * fps + 1e-6);
+        const label = models.find(m => m.root.visible && (kind !== 'clips' || m.mixer))?.name ?? models[0].name;
+        const name = `${label.replace(/\.[^.]+$/, '')}_${stem}_${fps}fps`;
+        if (format === 'glb') {
+          // Slow key rates would let a player take the short way round, so keep at least 15.
+          const rate = Math.max(15, fps), times = Array.from({ length: Math.floor(seconds * rate + 1e-6) + 1 }, (_, i) => i / rate);
+          if (kind === 'turntable' && seconds - times.at(-1) > 1e-6) times.push(seconds);
+          showMessage(await exportGLB(times, kind === 'physics' ? 'Physics' : 'Turntable', stem));
+          return;
+        }
+        const count = kind === 'physics' ? steps + 1 : Math.max(1, Math.round(seconds * fps));
+        if (format !== 'png') video = await createVideo(fps);
+        for (let i = 0; i < count && !job.cancelled; i++) {
+          if (graphicsLost || base.models.length !== models.length || base.models.some(({ m }) => !models.includes(m))) throw new Error('The scene changed during export');
+          if (canvas.width + 'x' + canvas.height !== size) throw new Error('The window size changed during export');
+          showMessage(`Saving frame ${i + 1} of ${count}`, { ms: 0 });
+          poseMotion(i / fps);
+          settleFrame();
+          // Draw both images now. The viewer can redraw while either one is encoding.
+          const added = video?.add(i), png = format === 'mp4' ? null : captureFrame();
+          await added;
+          if (png) files.push({ name: `frame_${String(i).padStart(4, '0')}.png`, blob: await png });
+        }
+        if (job.cancelled) { showMessage('Animation export cancelled'); return; }
+        const mp4 = video && await video.finish();
+        video = null;
+        if (format === 'mp4') saveBlob(mp4, name + '.mp4');
+        else {
+          if (mp4) files.push({ name: name + '.mp4', blob: mp4 });
+          saveBlob(await zipFiles(files), name + '.zip');
+        }
+        showMessage(`Saved ${count} frames at ${fps} fps`);
+      } catch (error) {
+        console.warn('Animation export failed', error);
+        showMessage('Could not export the animation. ' + error.message.replace(/\.+$/, '') + '.', { error: true, ms: 7000 });
+      } finally {
+        video?.cancel().catch(() => {});
+        endMotion();
+        shotBusy = false;
+        animExport = null;
+        updateStatus();
+      }
+    }
+
+    motionUI.saveAnim.addEventListener('click', () => {
+      motionUI.saveAnim.blur();
+      if (animExport) animExport.cancelled = true;
+      else exportAnimation();
+    });
+    motionUI.motionPreview.addEventListener('click', () => {
+      motionUI.motionPreview.blur();
+      if (motion.playing) stopPreview(); else startPreview();
+    });
+    motionUI.recordPhysics.addEventListener('click', () => {
+      motionUI.recordPhysics.blur();
+      stopPreview();
+      if (recorder) stopRecording(); else startRecording();
+    });
+    motionUI.motionKind.addEventListener('change', () => { stopPreview(); motionUI.motionKind.blur(); syncAnimationExport(); });
+    motionUI.animFormat.addEventListener('change', () => motionUI.animFormat.blur());   // keys stay with the viewer
+    motionUI.motionSeconds.addEventListener('input', () => { motion.length = Math.min(120, Math.max(1, Number(motionUI.motionSeconds.value) || 4)); });
+    motionUI.motionSeconds.addEventListener('change', () => { stopPreview(); motionUI.motionSeconds.value = motion.length; });
+    motionUI.animFps.addEventListener('input', syncAnimationExport);
+    fpsPresets.forEach(b => b.addEventListener('click', () => { b.blur(); motionUI.animFps.value = b.dataset.fps; syncAnimationExport(); }));
+    // Any other click or key takes over from a running preview.
+    const outsideMotion = target => !motionUI.animRow.contains(target) && !motionUI.exportRow.contains(target);
+    document.addEventListener('pointerdown', event => { if (outsideMotion(event.target)) stopPreview(); }, true);
+    window.addEventListener('keydown', event => { if (outsideMotion(event.target)) stopPreview(); }, true);
 
     function cameraState() {
       return {
@@ -4338,6 +4939,7 @@
     // =====================================================================
     function updateStatus() {
       syncPlacement();
+      syncAnimationExport();
       phoneUI?.sync();
       const physicsLabel = {
         loading: 'Loading…',
@@ -4873,7 +5475,7 @@
         startY=null;
       });
       handle.addEventListener('pointercancel',()=>{startY=null;});
-      return {sync,toggleClean,svg};
+      return {sync,toggleClean,svg,closePanel: () => openPanel(null)};
     }
 
     // =====================================================================
@@ -4911,11 +5513,12 @@
         if (models.length !== 1 || (physics.state !== 'loading' && !physicsBusy())) followDemo = false;
       }
       if (animation.playing) models.forEach(m => { if (m.mixer) m.mixer.update(dt); });
+      if (motion.playing) poseMotion((motion.time += dt) % motion.seconds);
 
       if (boxHelpersVisible) models.forEach(m => m.boxHelper.update());
       if (selected) selectionHelper.setFromObject(selectionTarget());
 
-      const movingModels = physicsBusy() || dragEntry?.kind === 'model' || (animation.playing && models.some(m => m.mixer));
+      const movingModels = motion.playing || physicsBusy() || dragEntry?.kind === 'model' || (animation.playing && models.some(m => m.mixer));
       if (movingModels || movedLastFrame) groundFrame.dirty = true;
       if (movingModels || movedLastFrame || shadowFrameDirty || ++shadowFrameCounter % 20 === 0) {
         updateShadowFrame();

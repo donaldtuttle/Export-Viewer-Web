@@ -28,6 +28,14 @@ Requirements
 
 ---
 
+Examples
+
+- Choose Examples beside Models on desktop, or Scene → Examples on a phone.
+- Try Locator drop for recorded motion, Cigar for a KeyShot assembly, or Turned driftwood
+  and Stuffed toy for textured USDZ scans. Locator restores the original sample.
+- Keep the examples folder next to gltf_viewer.html. Models load on demand. Switching
+  replaces the previous example and keeps your own imports. Save recordings before switching.
+
 Importing
 
 - Drag .glb files (or USD / USDZ) into the browser window. Each drop adds to the scene; it does not replace what is there.
@@ -75,6 +83,17 @@ Animations
 - Space plays or pauses all animations. C steps through the clips (all clips together, then one at a time)
   on the selected model, or on every animated model when nothing is selected.
 - The physics shape is taken from the pose at import, so animated parts do not push other models.
+
+Desktop capture in normal mode
+
+- PNG background offers Visible, Transparent subject only and Transparent subject + ground.
+- Choose Model clips, Turntable or Camera orbit, then Preview. Press any key to stop.
+- With physics on, choose Record physics and press D to drop or Shift+D to tumble.
+  When the models settle, preview the resulting Physics recording.
+- Choose a frame rate and export PNG frames, MP4 video or both. The browser must support
+  H.264 encoding for MP4. Only PNG frames support transparency.
+- Turntables and recordings can also be exported as animated GLBs from embedded GLB files.
+  For shared scene roots, export the desired scene separately first.
 
 Path-traced mode (M)
 
@@ -338,6 +357,8 @@ Libraries the viewer loads
 - Rapier (@dimforge/rapier3d-compat 0.14.0, falls back to 0.12.0): physics. Dimforge. Apache 2.0 licence.
   JavaScript package: https://github.com/dimforge/rapier.js
   Physics engine:     https://github.com/dimforge/rapier
+- Mediabunny 1.66.8 packages H.264 video on the first MP4 export. Vanilagy, MPL 2.0.
+  https://github.com/Vanilagy/mediabunny
 - jsDelivr: the free CDN all of the above is loaded from.
   https://github.com/jsdelivr/jsdelivr
 

@@ -1,5 +1,5 @@
 // Called against the unmodified, pinned Export Viewer in a fresh page.
-async ({s, modelName, hdrName}) => {
+async ({s, modelName, hdrName, motion}) => {
   const v = window.viewer, T = v.THREE, m = v.models[0], V = T.Vector3;
   if (v.models.length !== 1 || !v.env.equirect || v.env.name !== v.CONFIG.defaultHDR)
     throw Error('Expected one model and the requested HDR. Refusing fallback lighting.');
@@ -29,21 +29,30 @@ async ({s, modelName, hdrName}) => {
   });
   if (!vertices) throw Error('Model has no visible mesh vertices');
   // Measure the surface itself, including instancing and the chosen animation pose.
+  // An animation passes [time, turn] samples, so it is grounded and framed as a whole.
   const point = new V(), matrix = new T.Matrix4(), instance = new T.Matrix4();
   function walk(fn) {
-    for (const o of parts) {
-      const n = o.isInstancedMesh ? o.count : 1;
-      for (let i=0;i<n;i++) {
-        if (o.isInstancedMesh) {
-          o.getMatrixAt(i,instance);
-          matrix.multiplyMatrices(o.matrixWorld,instance);
-        } else matrix.copy(o.matrixWorld);
-        for (let j=0;j<o.geometry.attributes.position.count;j++) {
-          o.getVertexPosition(j,point);
-          fn(point.applyMatrix4(matrix));
+    for (const [time, turn] of motion?.fit ?? [[0,0]]) {
+      if (motion && m.mixer) {
+        m.mixer.setTime(time);
+        root.updateMatrixWorld(true);
+      }
+      for (const o of parts) {
+        if (motion && o.isSkinnedMesh) o.skeleton.update();
+        const n = o.isInstancedMesh ? o.count : 1;
+        for (let i=0;i<n;i++) {
+          if (o.isInstancedMesh) {
+            o.getMatrixAt(i,instance);
+            matrix.multiplyMatrices(o.matrixWorld,instance);
+          } else matrix.copy(o.matrixWorld);
+          for (let j=0;j<o.geometry.attributes.position.count;j++) {
+            o.getVertexPosition(j,point);
+            fn(point.applyMatrix4(matrix),turn);
+          }
         }
       }
     }
+    if (motion && m.mixer) m.mixer.setTime(0);
   }
   const box = new T.Box3();
   walk(p => box.expandByPoint(p));
@@ -59,9 +68,13 @@ async ({s, modelName, hdrName}) => {
   const a = rad(s.azimuth), e = rad(s.elevation);
   const z = new V(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));
   const x = new V(Math.cos(a),0,-Math.sin(a)), y = new V().crossVectors(z,x);
-  const tan = Math.tan(rad(s.fov)/2), aspect = v.camera.aspect;
+  const tan = Math.tan(rad(s.fov)/2), aspect = v.camera.aspect, up = new V(0,1,0);
+  // Where the first camera would see a point later in a turntable or orbit.
+  const seen = (p,turn) => !turn ? p : motion.kind==='orbit' ?
+    p.sub(target).applyAxisAngle(up,-turn).add(target) : p.applyAxisAngle(up,turn);
   let dist = 0;
-  walk(p => {
+  walk((p,turn) => {
+    seen(p,turn);
     p.sub(target);
     dist = Math.max(dist,p.dot(z) + Math.max(Math.abs(p.dot(x))/aspect,Math.abs(p.dot(y)))/(s.fill*tan));
   });
@@ -72,7 +85,7 @@ async ({s, modelName, hdrName}) => {
   v.applyCamera(pose);
   v.camera.updateMatrixWorld(true);
   const projected = new T.Box3();
-  walk(p => projected.expandByPoint(p.project(v.camera)));
+  walk((p,turn) => projected.expandByPoint(seen(p,turn).project(v.camera)));
   const clipped = [...projected.min.toArray(),...projected.max.toArray()].some(n=>!Number.isFinite(n)||Math.abs(n)>1.0001);
   if (clipped && s.distance === null) throw Error('Automatic camera clipped the subject');
   const sun = v.scene.children.find(c=>c.isDirectionalLight);

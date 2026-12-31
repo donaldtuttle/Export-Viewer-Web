@@ -1,6 +1,6 @@
 # Export Viewer guide
 
-[Overview](../README.md) · [Touch controls](#touch-controls) · [Import](#import-a-scene) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
+[Overview](../README.md) · [Touch controls](#touch-controls) · [Examples](#try-an-example) · [Import](#import-a-scene) · [Animation](#create-and-export-an-animation) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
 
 The viewer starts with the Locator and a studio HDR. Phones use a 2K copy and desktop uses the full 8K original. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
 
@@ -23,6 +23,16 @@ On a phone, the regular viewer link selects the touch layout automatically. Turn
 | Render | Switch between real-time and path tracing, cycle tone mapping, compare eligible glass, tune bloom and adjust the firefly filter. |
 
 Tap the rendering label over the viewport for a quick mode switch. Path tracing uses more power and memory. Pause playing animations and keep the camera still to let the image refine. Use real-time mode if tracing is too demanding for the device.
+
+## Try an example
+
+Choose **Examples** beside **Models** on desktop. On a phone, tap **Scene → Examples**. Each choice replaces the built-in example and keeps models you opened yourself. Export any recording of the current example before switching. Choose **Locator** to return to the startup model.
+
+- **Locator drop** plays a 2.52-second drop. Hold position keeps gravity from acting twice. Use `Space` or the animation control in **Scene** to pause or resume.
+- **Cigar** is a textured KeyShot GLB assembly.
+- **Turned driftwood** and **Stuffed toy** are two USDZ scans with embedded textures.
+
+The [sample terms](../ASSET-TERMS.md) apply to all examples. Animation playback works on phones. Recording, animation export and transparent backgrounds use the desktop controls.
 
 ## Import a scene
 
@@ -69,6 +79,16 @@ Choose **+ Save view** to store only the camera position, target and field of vi
 ### Save a screenshot
 
 Choose **Save screenshot** in the desktop Background row or tap the camera beside the expand icon on a phone. The PNG uses the current canvas resolution and excludes controls, helpers and gizmos.
+
+On desktop, set **PNG background** to choose what sits behind the model.
+
+| PNG background | Result |
+| --- | --- |
+| Visible | The image as shown in the viewer |
+| Transparent: subject only | The models alone, ready for a slide, layout or video |
+| Transparent: subject + ground | The models with their ground shadows and reflections |
+
+The viewer keeps its normal background. **Export animation** uses the same choice, so its frames can be transparent too. Transparent PNGs need normal mode and leave out bloom and the HDRI backdrop. Clear glass stays see-through. Tinted glass matches the viewer on a white background and looks lighter on dark ones.
 
 Each capture adds a numbered shot, starting with **Shot 001**, to **Scene → Cameras**. Select the shot to restore its camera and environment. Select **☀** to apply the environment to your current view.
 
@@ -180,6 +200,46 @@ In path tracing, Catcher uses a second, mirrored camera at half the main view’
 | `Delete` | Remove the selected model or light |
 
 Embedded animations start automatically. The physics hull uses the pose at import, so moving parts in an animation do not push other models.
+
+### Create and export an animation
+
+Use the **Animation** and **Export** rows in the desktop Background panel.
+
+1. Choose the motion and its length.
+2. Choose **Preview**. Click the scene or press any key to stop.
+3. Choose 15, 30 or 60 fps, or type a rate from 1 to 120.
+4. Choose a format, then **Export animation**. Choose **Cancel export** to stop.
+
+| Motion | Result |
+| --- | --- |
+| Model clips | Plays the animation stored in the models. |
+| Turntable | Spins the models once around their shared center. Highlights and shadows travel across them. |
+| Camera orbit | Moves the camera around its target once. The lighting stays fixed to the models. |
+| Physics recording | Replays the last recorded drop. |
+
+| Format | Result |
+| --- | --- |
+| PNG frames | Numbered images in one ZIP. They follow **PNG background**, so they can be transparent. |
+| MP4 video | H.264 video of the normal view. MP4 has no transparency. |
+| PNG frames + MP4 | Both in one ZIP. |
+| Animated GLB | The original GLB with the motion added. Materials, textures and existing clips stay as exported. Available for turntables and physics recordings. |
+
+The viewer steps the motion to exact times, so a slow computer still saves every frame. Clips keep playing during a turntable or orbit. Match the length to a multiple of the clip for a clean loop.
+
+MP4 needs a browser with H.264 encoding, and loads its writer from the web on the first export. If the browser cannot encode the window size, use a smaller window or export PNG frames.
+
+### Record physics
+
+1. Turn physics on with `P` if it is paused, then choose **Record physics**.
+2. Select a model. Press `D` to drop it or `Shift+D` to tumble it. You can also move an unheld model with the gizmo and let go.
+3. Recording starts at the first movement and stops when everything settles, or after 60 seconds.
+4. Preview or export the **Physics recording**.
+
+Each model moves as one solid piece. An animated GLB needs models imported as `.glb`. With several models, the ZIP holds one GLB for each, with matching timing and positions. They keep the size shown in the viewer, so press `N` before importing to record at real-world scale.
+
+If multiple scenes share root nodes, save a single scene from your 3D application before exporting an animated GLB. Frames and video remain available.
+
+The export uses the current camera, lighting and canvas size in normal mode. Keep the window size and models unchanged until it finishes. A loop's last key usually repeats its first, so the sequence stops one frame short of the end. A physics recording keeps its final frame. Import the numbered images into a video editor as an image sequence at the same frame rate.
 
 ### Lights
 

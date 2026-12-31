@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "export-viewer"
 OUTPUT = ROOT / "downloads" / "export-viewer.zip"
-FILES = ("SKILL.md", "references/shots.md", "scripts/direct.js",
+FILES = ("SKILL.md", "references/shots.md", "scripts/animate.py", "scripts/direct.js",
          "scripts/prepare.py", "scripts/render.py")
 
 

@@ -31,9 +31,12 @@ Use one embedded GLB 2.0. Viewer imports normalize the longest dimension to 1. T
 | reflection, roughness | 0.24, 0.2 | Ground reflection strength and blur, each 0–1 |
 | shadow, ao | 0.35, 0.6 | Ground cast-shadow and contact occlusion controls, each 0–1 |
 | glass | "openpbr" | Use strict for a comparison with eligible KeyShot exports containing volume glass |
+| transparent | "off" | "subject" saves the product alone on a transparent background. "ground" keeps its reflection and shadows. Raster only |
 | samples | 0 | 0 for raster, 4 or more for path tracing. Use low samples only as proofs |
 
 Set `--hdr /path/to/environment.hdr` for a custom Radiance HDR. Omit for the 2K FlashLight studio. To use the viewer's alternate studio, prepare with `--three-point` then pass the runtime's Studio-Three-Point-4K.hdr explicitly. Re-pass custom paths at replay. The record includes file names and hashes, without file contents. A deliberate HDR replacement is allowed. Replay enforces model identity. To compare two models, copy the settings into independent runs, and check each fit.
+
+Transparent PNGs ignore `background` and `showHDR`. Every other setting works as usual, so approve the look on a solid background first. Check the result over a light and a dark color. Clear glass stays see-through. Tinted glass matches the render on white and looks lighter on dark colors. For an animation, the frames are transparent PNGs. MP4 cannot store transparency.
 
 Add lights in normalized world coordinates relative to the product center. Lights aim at the center. Area requires size [width,height] in viewer units. Point and spot use candela, directional uses lux, area uses nits. For a studio shot with a cool rim, use the following as a starting point.
 
@@ -50,6 +53,29 @@ Add lights in normalized world coordinates relative to the product center. Light
   ]
 }
 ```
+
+## Animation
+
+`animate.py` takes the same `--shot`, `--replay` and `--hdr` options as `render.py`. Choose the motion with `--motion`.
+
+| `--motion` | Result | Default length |
+| --- | --- | --- |
+| `clips` | Plays the clips in the GLB. This is the default. | Longest clip |
+| `turntable` | Spins the model once. Highlights and shadows travel across it. | Longest clip, or 4 seconds |
+| `orbit` | Moves the camera around the model once. The lighting stays fixed to it. | Longest clip, or 4 seconds |
+
+```sh
+python3 -B scripts/animate.py --runtime /path/to/work/runtime --model /path/to/product.glb --motion turntable --duration 4 --fps 30 --output /path/to/work/frames --video /path/to/work/turntable.mp4 --shot '{"size":[1080,1080],"transparent":"ground"}'
+```
+
+It pauses the viewer, steps the motion to exact frame times and saves `frame_0000.png` onward with an `animation.json` record. Hardware speed never drops frames. Clips keep playing during a turntable or orbit. Use a multiple of the clip length for a clean loop.
+
+- `--fps` defaults to 15. Use 15, 30 or 60 for most video. For clips, match the source keys for a frame-accurate result.
+- Loops stop one frame short because the last key repeats the first. Add `--include-end` for a one-shot animation that needs its final pose, such as a physics drop recorded in the web app.
+- `--frames 0:3` renders part of the sequence. Use it for proofs, or to split a long job into separate output folders and processes. Frame numbers stay global, so the parts combine without renaming.
+- `--video` also writes an H.264 MP4 in the same run and needs ffmpeg on the PATH or `pip install imageio-ffmpeg`. `--loops` repeats the frames in the video only. MP4 has no transparency, so with `transparent` the frames keep their alpha and the video shows the normal view with its `background` and ground.
+- The model is grounded and framed over 25 samples of the whole motion. If `cropped` in the result lists any frames, lower `fill` or set `distance` and render again.
+- Path tracing restarts for every frame. Prove one frame at the intended sample count before committing to a sequence.
 
 ## Repeat and verify
 
