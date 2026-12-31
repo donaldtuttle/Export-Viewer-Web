@@ -57,6 +57,12 @@ The Locator has opaque materials. For the glass exercise, use a [KeyShot export 
 | [FlashLight_ENV_2K.hdr](FlashLight_ENV_2K.hdr) | Touch startup environment, 2048 × 1024 | Downsampled from Don Tuttle’s original |
 | [Studio-Three-Point-4K.hdr](Studio-Three-Point-4K.hdr) | Alternate three-point studio, 4096 × 2048 | AI-generated |
 
+## License
+
+The Export Viewer code and documentation are licensed under the [MIT License](LICENSE). Third-party libraries retain their own licenses, listed in the [credits](#credits).
+
+The [sample GLB and three HDR files](#included-assets) are covered by [separate asset terms](ASSET-TERMS.md). You may use them only with Export Viewer and redistribute them only as part of the original or a modified version of Export Viewer.
+
 ## Credits
 
 The viewer is built on these open-source projects. Thank you to their authors and contributors.
