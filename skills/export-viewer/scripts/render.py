@@ -11,7 +11,7 @@ import sys
 import tempfile
 from urllib.parse import urlsplit
 
-from PIL import Image
+from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright, Error as PlaywrightError
 from prepare import APP, DEMO, STUDIO, PACKAGES, REV, verified, digest
 
@@ -19,7 +19,7 @@ DEFAULT = dict(size=[1000,1000], azimuth=32, elevation=20, fov=32, fill=.78,
                rotation=[0,0,0], offset=[0,0,0], distance=None, background='#e5e6e8',
                hdriRotation=0, environment=1, key=.55, showHDR=False, exposure=1.1,
                lights=[], ground='catcher', reflection=.24, roughness=.2, shadow=.35, ao=.6,
-               reflectHDR=False, glass='openpbr', tone='aces', samples=0)
+               reflectHDR=False, glass='openpbr', tone='aces', samples=0, transparent='off')
 SCHEMA = 'export-viewer/1'
 BASE = 'https://export-viewer.invalid'
 CDN = 'https://cdn.jsdelivr.net/npm/'
@@ -55,6 +55,8 @@ def validate(s):
     require(type(n) is int and (n==0 or 4<=n<=65536), 'Use 0 for raster or at least 4 samples for path tracing')
     require(s['ground'] in ['off','catcher','only','lit'], 'Invalid ground mode')
     require(s['ground']!='lit' or n, 'Lit floor requires path tracing')
+    require(s['transparent'] in ('off','subject','ground'), 'transparent must be off, subject or ground')
+    require(s['transparent']=='off' or not n, 'Transparent PNGs require raster. Set samples to 0')
     require(isinstance(s['lights'],list), 'lights must be an array')
     for light in s['lights']:
         require(isinstance(light,dict) and light.keys() <= {'type','position','color','intensity','size'},
@@ -129,6 +131,67 @@ def load(page, runtime, model, hdr, errors):
     page.goto(BASE+'/'+APP+'?mobile=0',wait_until='domcontentloaded')
     page.wait_for_function('() => window.viewer?.models.length===1 && !!viewer.env.equirect')
 
+# captureFrame submits the canvas synchronously. Read the sample count before
+# asynchronous PNG encoding can add more path samples.
+CAPTURE = """async () => {
+  const v = viewer, p = v.pt;
+  const capture = v.saveScreenshot();
+  const samples = p.enabled ? p.tracer.samples : 0;
+  const camera = await capture;
+  if (!camera) throw Error('No screenshot returned by viewer');
+  return {camera, samples, lost: v.renderer.getContext().isContextLost()};
+}"""
+
+def setup(s):
+    """Return the settings direct.js needs. A cutout has no backdrop, and a lone subject no ground."""
+    if s['transparent']=='off':
+        return s
+    return {**s,'showHDR':False,'ground':'off' if s['transparent']=='subject' else s['ground']}
+
+VIEW = """([ground,hdr]) => {
+  viewer.ground.enabled = ground;
+  viewer.applyGround();
+  viewer.applyHDRI(hdr);
+}"""
+
+def capture(page, s, path, solid=None):
+    """Save one PNG through the viewer and return its camera and sample count.
+
+    solid also saves the normal opaque view of a transparent shot.
+    """
+    def save(target):
+        with page.expect_download() as event:
+            result = page.evaluate(CAPTURE)
+        event.value.save_as(target)
+        return result
+    if s['transparent']=='off':
+        return save(path)
+    if solid:
+        page.evaluate("c => viewer.setBackgroundColor(c,{save:false,quiet:true})",s['background'])
+        save(solid)
+        cut = setup(s)
+        page.evaluate(VIEW,[cut['ground']!='off',False])
+    # The viewer's canvas is opaque. Whatever differs between a black and a white
+    # background shows through, which recovers soft shadows, reflections and edges.
+    plates = []
+    with tempfile.TemporaryDirectory() as td:
+        for name in ('#000000','#ffffff'):
+            page.evaluate("c => viewer.setBackgroundColor(c,{save:false,quiet:true})",name)
+            plate = Path(td)/(name[1:]+'.png')
+            result = save(plate)
+            with Image.open(plate) as im:
+                plates.append(im.convert('RGB'))
+    black,white = plates
+    # Tinted glass passes each channel differently, but a PNG has one alpha. The least
+    # clear channel sets it, which keeps the tint and matches the white plate exactly.
+    r,g,b = ImageChops.subtract(white,black).split()
+    clear = ImageChops.darker(ImageChops.darker(r,g),b)
+    # White minus the clear part is color times alpha, so convert from premultiplied.
+    color = ImageChops.subtract(white,Image.merge('RGB',(clear,)*3))
+    Image.merge('RGBa',(*color.split(),ImageChops.invert(clear))).convert('RGBA').save(path)
+    result['camera']['look']['color'] = s['background']
+    return result
+
 def run(args, s, model, hdr, tmp):
     runtime = args.runtime.resolve()
     errors = []
@@ -146,7 +209,7 @@ def run(args, s, model, hdr, tmp):
             load(page,runtime,model,hdr,errors)
             require(not errors,'Viewer failed to load')
             stats = page.evaluate(Path(__file__).with_name('direct.js').read_text(encoding='utf-8'),
-                                  dict(s=s,modelName=model.name,hdrName=hdr.name))
+                                  dict(s=setup(s),modelName=model.name,hdrName=hdr.name))
             stats['chromium'] = b.version
             if s['samples']:
                 page.wait_for_function("""n => {
@@ -154,19 +217,7 @@ def run(args, s, model, hdr, tmp):
                     return p.enabled && !p.loading && !p.sceneDirty && !p.cameraDirty &&
                       !p.tracer.isCompiling && p.tracer.samples >= n;
                 }""",arg=s['samples'])
-            with page.expect_download() as event:
-                result = page.evaluate("""async () => {
-                    const v = viewer, p = v.pt;
-                    // captureFrame submits the canvas synchronously. Read the count
-                    // before asynchronous PNG encoding can add more path samples.
-                    const capture = v.saveScreenshot();
-                    const samples = p.enabled ? p.tracer.samples : 0;
-                    const cam = await capture;
-                    if (!cam) throw Error('No screenshot returned by viewer');
-                    return {camera:cam,samples,
-                            lost:v.renderer.getContext().isContextLost()};
-                }""")
-            event.value.save_as(tmp)
+            result = capture(page,s,tmp)
             require(not errors and not result['lost'],'Rendering failed')
             require(result['samples']>=s['samples'], 'Requested samples were not reached')
             stats['samples'] = result['samples']
@@ -218,7 +269,7 @@ def main():
         camera,stats = run(args,s,model,hdr,tmp)
         with Image.open(tmp) as im:
             require(im.format=='PNG' and list(im.size)==s['size'],'Unexpected screenshot format or dimensions')
-            require(any(a!=b for a,b in im.convert('RGB').getextrema()),'Uniform image. Check lighting, material and framing.')
+            require(any(a!=b for a,b in im.getextrema()),'Uniform image. Check lighting, material and framing.')
         data = dict(schema=SCHEMA,viewer=REV,settings=s,camera=camera,observed=stats,
                     model=dict(name=model.name,sha256=digest(model),generator=generator),
                     hdr=dict(name=hdr.name,sha256=digest(hdr)),png=dict(name=output.name,sha256=digest(tmp)))
