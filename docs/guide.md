@@ -216,17 +216,32 @@ Use the **Animation** and **Export** rows in the desktop Background panel.
 | Turntable | Spins the models once around their shared center. Highlights and shadows travel across them. |
 | Camera orbit | Moves the camera around its target once. The lighting stays fixed to the models. |
 | Physics recording | Replays the last recorded drop. |
+| No motion | For saving a still scene GLB. Available when no model has its own clips. |
 
 | Format | Result |
 | --- | --- |
 | PNG frames | Numbered images in one ZIP. They follow **PNG background**, so they can be transparent. |
 | MP4 video | H.264 video of the normal view. MP4 has no transparency. |
 | PNG frames + MP4 | Both in one ZIP. |
-| Animated GLB | The original GLB with the motion added. Materials, textures and existing clips stay as exported. Available for turntables and physics recordings. |
+| Scene GLB | One file with the visible models, your cameras and the motion. |
 
 The viewer steps the motion to exact times, so a slow computer still saves every frame. Clips keep playing during a turntable or orbit. Match the length to a multiple of the clip for a clean loop.
 
 MP4 needs a browser with H.264 encoding, and loads its writer from the web on the first export. If the browser cannot encode the window size, use a smaller window or export PNG frames.
+
+### Save the scene as a GLB
+
+Choose **Scene GLB** as the format, then **Export scene**. The file holds:
+
+- Every visible model, placed as shown. Materials, textures and existing clips stay as exported.
+- The current view and every saved camera, with their names and lenses. Save a camera or a screenshot for each angle you want to keep.
+- The chosen motion as one clip. **Camera orbit** animates the current view. Turntables and physics recordings animate the models.
+
+The file does not hold the HDRI, ground, lights you added or the glass reading, because glTF has no standard place for most of them. Hidden models are left out. Parts hidden inside a visible model come back. If a file contains several scenes, only the one on screen is saved.
+
+Models must be self-contained `.glb` files. The scene keeps the size shown in the viewer, with embedded lights and colored glass adjusted to match. For real-world scale, press `N` before importing.
+
+This viewer ignores cameras inside a GLB, so open the file in another application to use them.
 
 ### Record physics
 
@@ -235,9 +250,7 @@ MP4 needs a browser with H.264 encoding, and loads its writer from the web on th
 3. Recording starts at the first movement and stops when everything settles, or after 60 seconds.
 4. Preview or export the **Physics recording**.
 
-Each model moves as one solid piece. An animated GLB needs models imported as `.glb`. With several models, the ZIP holds one GLB for each, with matching timing and positions. They keep the size shown in the viewer, so press `N` before importing to record at real-world scale.
-
-If multiple scenes share root nodes, save a single scene from your 3D application before exporting an animated GLB. Frames and video remain available.
+Each model moves as one solid piece. In a scene GLB, dropped models rest at their final pose until the clip plays.
 
 The export uses the current camera, lighting and canvas size in normal mode. Keep the window size and models unchanged until it finishes. A loop's last key usually repeats its first, so the sequence stops one frame short of the end. A physics recording keeps its final frame. Import the numbered images into a video editor as an image sequence at the same frame rate.
 

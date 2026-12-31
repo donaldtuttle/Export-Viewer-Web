@@ -92,7 +92,7 @@ Desktop capture in normal mode
   When the models settle, preview the resulting Physics recording.
 - Choose a frame rate and export PNG frames, MP4 video or both. The browser must support
   H.264 encoding for MP4. Only PNG frames support transparency.
-- Turntables and recordings can also be exported as animated GLBs from embedded GLB files.
+- Scene GLB saves the visible embedded GLB models, every saved camera and the motion in one file.
   For shared scene roots, export the desired scene separately first.
 
 Path-traced mode (M)

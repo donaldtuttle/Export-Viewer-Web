@@ -12,7 +12,7 @@ Export Viewer lets you inspect GLB, glTF and USD files in a browser. Drop two ex
 
 **Play a recorded drop.** Choose **Examples** next to **Models** on desktop or **Scene → Examples** on a phone. Pick **Locator drop** to see its built-in animation, or compare a KeyShot cigar assembly with two textured USDZ scans. [Switch examples](docs/guide.md#try-an-example) without removing files you opened.
 
-**Record your own motion on desktop.** In real-time mode, choose **Record physics** and press `D` to drop a model. Save the motion as an animated GLB, a sequence of PNGs or H.264 video. You can also [spin a product or orbit the camera](docs/guide.md#create-and-export-an-animation) and [save transparent PNGs](docs/guide.md#save-a-screenshot) with or without ground effects.
+**Record your own motion on desktop.** In real-time mode, choose **Record physics** and press `D` to drop a model. Save the motion as a scene GLB with your cameras, a sequence of PNGs or H.264 video. You can also [spin a product or orbit the camera](docs/guide.md#create-and-export-an-animation) and [save transparent PNGs](docs/guide.md#save-a-screenshot) with or without ground effects.
 
 **Position one model while the others settle.** Select a model and choose **Scene → Reset to origin** (`0`). This centers its base on the floor, restores its import orientation and turns on **Hold position**. Turn off **Auto-drop new models** to place future imports by hand. See [placement options](docs/guide.md#position-the-product) to align parts by their file origins.
 

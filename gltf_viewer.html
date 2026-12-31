@@ -441,6 +441,7 @@
         <option value="turntable">Turntable</option>
         <option value="orbit">Camera orbit</option>
         <option value="physics">Physics recording</option>
+        <option value="still">No motion</option>
       </select>
       <label title="Length of one turn. Clips and recordings set their own length"><input id="motionSeconds" type="number" min="1" max="120" step="0.5" value="4"> seconds</label>
       <button type="button" class="preset" id="motionPreview" title="Play the motion in a loop. Click the scene or press any key to stop">Preview</button>
@@ -452,11 +453,11 @@
       <button type="button" class="preset" data-fps="30">30</button>
       <button type="button" class="preset" data-fps="60">60</button>
       <label title="Frames saved for each second"><input id="animFps" type="number" min="1" max="120" step="1" value="15"> fps</label>
-      <select id="animFormat" aria-label="Animation format" title="Transparent PNG backgrounds apply to the frames. MP4 always shows the normal view">
+      <select id="animFormat" aria-label="Animation format" title="Transparent PNG backgrounds apply to the frames. MP4 always shows the normal view. Scene GLB holds the visible models, every saved camera and the motion">
         <option value="png">PNG frames</option>
         <option value="mp4">MP4 video</option>
         <option value="both">PNG frames + MP4</option>
-        <option value="glb">Animated GLB</option>
+        <option value="glb">Scene GLB</option>
       </select>
       <button type="button" class="preset" id="saveAnim" title="Save the motion shown above">Export animation</button>
     </div>
@@ -1440,7 +1441,7 @@
         clips: clips || [],
         clipIndex: -1,        // -1 = all clips together
         mixer: null,
-        file: source.file,    // the original File or URL, for the animated GLB export
+        file: source.file,    // the original File or URL, for the scene GLB export
         glass: glassRecords   // KeyShot glass whose colour depends on the glass reading (I)
       };
 
@@ -4425,7 +4426,7 @@
     document.getElementById('saveShot').addEventListener('click',saveScreenshot);
 
     // =====================================================================
-    // Export animation: numbered PNGs, MP4 or an animated GLB
+    // Export animation: numbered PNGs, MP4 or a scene GLB
     // =====================================================================
     const motionUI = Object.fromEntries(['animRow', 'exportRow', 'motionKind', 'motionSeconds', 'motionPreview', 'recordPhysics',
       'animFps', 'animFormat', 'saveAnim'].map(id => [id, document.getElementById(id)]));
@@ -4445,6 +4446,7 @@
 
     function motionSeconds(kind) {
       if (kind === 'clips') return Math.max(0, ...animatedModels().flatMap(m => playedClips(m).map(clip => clip.duration)));
+      if (kind === 'still') return 0;
       if (kind === 'physics') return recording ? (recording.count - 1) * physics.step : 0;
       return motion.length;
     }
@@ -4626,19 +4628,21 @@
       const allow = (select, value, on) => { select.querySelector(`[value=${value}]`).disabled = !on; };
       allow(ui.motionKind, 'clips', clips);
       allow(ui.motionKind, 'physics', !!recording);
+      allow(ui.motionKind, 'still', !clips);   // models with clips always keep them
       if (clips && !motion.hadClips) ui.motionKind.value = 'clips';
       motion.hadClips = clips;
       if (ui.motionKind.selectedOptions[0].disabled) ui.motionKind.value = clips ? 'clips' : 'turntable';
-      const kind = ui.motionKind.value, fixed = kind === 'clips' || kind === 'physics';
-      allow(ui.animFormat, 'glb', kind === 'turntable' || kind === 'physics');
-      if (ui.animFormat.selectedOptions[0].disabled) ui.animFormat.value = 'png';
+      const kind = ui.motionKind.value, still = kind === 'still', fixed = still || kind === 'clips' || kind === 'physics';
+      ['png', 'mp4', 'both'].forEach(format => allow(ui.animFormat, format, !still));
+      if (still) ui.animFormat.value = 'glb';
       ui.motionSeconds.disabled = fixed;
       if (document.activeElement !== ui.motionSeconds) ui.motionSeconds.value = +motionSeconds(kind).toFixed(2);
       ui.animRow.hidden = ui.exportRow.hidden = !animExport && !models.length;
       ui.motionPreview.textContent = motion.playing ? 'Stop preview' : 'Preview';
       ui.recordPhysics.textContent = recorder ? 'Stop recording' : 'Record physics';
-      ui.saveAnim.textContent = animExport ? 'Cancel export' : 'Export animation';
+      ui.saveAnim.textContent = animExport ? 'Cancel export' : ui.animFormat.value === 'glb' ? 'Export scene' : 'Export animation';
       [ui.motionKind, ui.motionPreview, ui.recordPhysics, ui.animFormat].forEach(el => { el.disabled = !!animExport; });
+      if (still) ui.motionPreview.disabled = true;
       fpsPresets.forEach(b => b.classList.toggle('current', b.dataset.fps === ui.animFps.value));
     }
 
@@ -4674,64 +4678,187 @@
       };
     }
 
-    // Adds the motion to a copy of the original file, so its materials, textures and clips stay as exported.
-    function animateGLB(buffer, m, name, times, poses) {
+    // =====================================================================
+    // Scene GLB: visible models, saved cameras and the current motion
+    // =====================================================================
+    // Each source file is copied as it is, so materials, textures and clips stay as exported.
+    function readGLB(buffer, name) {
       const head = new DataView(buffer);
-      if (buffer.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) throw new Error(`${m.name} is not a GLB. Export frames or video instead`);
-      const jsonSize = head.getUint32(12, true), at = 20 + jsonSize;
-      const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonSize)));
-      if (buffer.byteLength < at + 8 || !doc.buffers?.length || doc.buffers[0].uri) throw new Error(`${m.name} keeps its data in other files. Export frames or video instead`);
-      // Reparenting a root shared by two scenes would invalidate the other scene.
-      const shown = doc.scenes?.[doc.scene ?? 0];
-      if (!shown?.nodes?.length) throw new Error(`${m.name} has no active scene with geometry`);
-      const roots = new Set(shown.nodes);
-      if (doc.scenes.some(scene => scene !== shown && scene.nodes?.some(i => roots.has(i)))) {
-        throw new Error(`${m.name} shares root nodes across scenes. Export a single scene first or save frames or video`);
+      if (buffer.byteLength < 20 || head.getUint32(0, true) !== 0x46546c67) throw new Error(`${name} is not a GLB. Hide it, or export frames or video instead`);
+      const at = 20 + head.getUint32(12, true);
+      const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, at - 20)));
+      const linked = [...(doc.buffers ?? []), ...(doc.images ?? [])].some(item => item.uri && !item.uri.startsWith('data:'));
+      if (linked || buffer.byteLength < at + 8 || !doc.buffers?.length || doc.buffers[0].uri) {
+        throw new Error(`${name} keeps its data in other files. Hide it, or export frames or video instead`);
       }
-      const source = new Uint8Array(buffer, at + 8, head.getUint32(at, true));
-      const start = Math.ceil(source.length / 4) * 4, count = times.length;
-      const keys = new Float32Array([...times, ...poses.flatMap(p => p.slice(0, 3)), ...poses.flatMap(p => p.slice(3))]);
-      const bin = new Uint8Array(start + keys.byteLength);
-      bin.set(source);
-      bin.set(new Uint8Array(keys.buffer), start);
-      doc.buffers[0].byteLength = bin.length;
-
-      const add = (list, item) => (doc[list] ??= []).push(item) - 1;
-      const bufferView = add('bufferViews', { buffer: 0, byteOffset: start, byteLength: keys.byteLength });
-      const track = (type, offset, extra) => add('accessors', { bufferView, byteOffset: offset * 4, componentType: 5126, count, type, ...extra });
-      const input = track('SCALAR', 0, { min: [keys[0]], max: [keys[count - 1]] });
-      const samplers = [track('VEC3', count), track('VEC4', count * 4)].map(output => ({ input, output, interpolation: 'LINEAR' }));
-      // The first node places the file as the viewer does. The second carries the motion and
-      // rests at its last pose, so a dropped model still imports on the floor.
-      const rest = poses[count - 1];
-      const placed = add('nodes', { name: 'Placement', children: shown.nodes, translation: m.inner.position.toArray(),
-        rotation: m.inner.quaternion.toArray(), scale: m.inner.scale.toArray() });
-      const node = add('nodes', { name, children: [placed], translation: rest.slice(0, 3), rotation: rest.slice(3) });
-      shown.nodes = [node];
-      add('animations', { name, samplers, channels: ['translation', 'rotation'].map((path, sampler) => ({ sampler, target: { node, path } })) });
-
-      const json = new TextEncoder().encode(JSON.stringify(doc)), pad = -json.length & 3;
-      const chunk = (size, type) => Uint32Array.of(size, type);
-      return new Blob([Uint32Array.of(0x46546c67, 2, 28 + json.length + pad + bin.length), chunk(json.length + pad, 0x4e4f534a),
-        json, ' '.repeat(pad), chunk(bin.length, 0x004e4942), bin], { type: 'model/gltf-binary' });
+      if (!doc.scenes?.[doc.scene ?? 0]?.nodes?.length) throw new Error(`${name} has no active scene with geometry`);
+      return { doc, bin: new Uint8Array(buffer, at + 8, head.getUint32(at, true)) };
     }
 
-    async function exportGLB(times, name, stem) {
-      const list = models.filter(m => m.root.visible), files = [];
+    // The viewer resizes models. Glass depth and light falloff are world distances, so they follow.
+    function scaleGLB(doc, scale) {
+      for (const material of doc.materials ?? []) {
+        const volume = material.extensions?.KHR_materials_volume;
+        if (volume?.attenuationDistance) volume.attenuationDistance *= scale;
+      }
+      for (const light of doc.extensions?.KHR_lights_punctual?.lights ?? []) {
+        if (light.type === 'directional') continue;
+        light.intensity = (light.intensity ?? 1) * scale * scale;
+        if (light.range) light.range *= scale;
+      }
+    }
+
+    // glTF links its parts by position in a list, so a second file has to be renumbered.
+    // Only extensions whose links are handled below can be merged.
+    const GLTF_LISTS = ['accessors', 'bufferViews', 'cameras', 'images', 'materials', 'meshes', 'nodes', 'samplers', 'skins', 'textures'];
+    const GLTF_EXTRAS = { KHR_lights_punctual: 'lights', KHR_materials_variants: 'variants' };
+    const MERGEABLE = /^(KHR_(materials_\w+|texture_\w+|lights_punctual|mesh_quantization|draco_mesh_compression|meshopt_compression|animation_pointer|node_visibility)|EXT_(texture_(webp|avif)|meshopt_compression|mesh_gpu_instancing))$/;
+
+    function renumberGLB(doc, shift, bufferStart) {
+      const move = (item, key, list) => { if (Number.isInteger(item?.[key])) item[key] += shift[list]; };
+      const moveAll = (item, list) => { for (const key in item) item[key] += shift[list]; };
+      const textures = item => {
+        for (const [key, value] of Object.entries(item)) {
+          if (!value || typeof value !== 'object') continue;
+          if (/texture$/i.test(key)) move(value, 'index', 'textures');
+          textures(value);
+        }
+      };
+      for (const node of doc.nodes ?? []) {
+        move(node, 'mesh', 'meshes'); move(node, 'camera', 'cameras'); move(node, 'skin', 'skins'); moveAll(node.children, 'nodes');
+        move(node.extensions?.KHR_lights_punctual, 'light', 'lights');
+        moveAll(node.extensions?.EXT_mesh_gpu_instancing?.attributes, 'accessors');
+      }
+      for (const part of (doc.meshes ?? []).flatMap(mesh => mesh.primitives)) {
+        moveAll(part.attributes, 'accessors'); part.targets?.forEach(target => moveAll(target, 'accessors'));
+        move(part, 'indices', 'accessors'); move(part, 'material', 'materials');
+        move(part.extensions?.KHR_draco_mesh_compression, 'bufferView', 'bufferViews');
+        part.extensions?.KHR_materials_variants?.mappings.forEach(map => { move(map, 'material', 'materials'); moveAll(map.variants, 'variants'); });
+      }
+      for (const skin of doc.skins ?? []) { moveAll(skin.joints, 'nodes'); move(skin, 'skeleton', 'nodes'); move(skin, 'inverseBindMatrices', 'accessors'); }
+      for (const item of doc.accessors ?? []) [item, item.sparse?.indices, item.sparse?.values].forEach(part => move(part, 'bufferView', 'bufferViews'));
+      for (const view of doc.bufferViews ?? []) {
+        for (const part of [view, view.extensions?.EXT_meshopt_compression, view.extensions?.KHR_meshopt_compression]) {
+          if (part?.buffer === 0) part.byteOffset = (part.byteOffset ?? 0) + bufferStart;
+          else move(part, 'buffer', 'buffers');
+        }
+      }
+      doc.images?.forEach(image => move(image, 'bufferView', 'bufferViews'));
+      for (const texture of doc.textures ?? []) {
+        move(texture, 'sampler', 'samplers');
+        [texture, ...Object.values(texture.extensions ?? {})].forEach(part => move(part, 'source', 'images'));
+      }
+      doc.materials?.forEach(textures);
+      for (const clip of doc.animations ?? []) {
+        clip.samplers.forEach(sampler => { move(sampler, 'input', 'accessors'); move(sampler, 'output', 'accessors'); });
+        for (const { target } of clip.channels) {
+          move(target, 'node', 'nodes');
+          const link = target.extensions?.KHR_animation_pointer;
+          if (link) link.pointer = link.pointer.replace(/^(\/(?:extensions\/KHR_lights_punctual\/)?(\w+)\/)(\d+)/, (all, path, list, i) => path + (Number(i) + (shift[list] ?? 0)));
+        }
+      }
+    }
+
+    // out: { doc, parts, size }. The parts become the binary chunk, each starting on a 4-byte boundary.
+    function packGLB(out, bytes) {
+      const start = out.size, pad = -bytes.byteLength & 3;
+      out.parts.push(bytes, new Uint8Array(pad));
+      out.size += bytes.byteLength + pad;
+      return start;
+    }
+
+    // Adds a file and returns its top nodes. The first file keeps its own numbering.
+    // Only the scene on screen is kept, so roots shared with another scene stay valid.
+    function mergeGLB(out, { doc, bin }, name) {
+      const start = packGLB(out, bin), shown = doc.scenes[doc.scene ?? 0];
+      if (!out.doc) {
+        out.doc = { ...doc, scene: 0, scenes: [{ ...shown, nodes: [] }] };
+        return shown.nodes;
+      }
+      const unknown = (doc.extensionsUsed ?? []).find(extension => !MERGEABLE.test(extension));
+      if (unknown) throw new Error(`${name} uses ${unknown}, which cannot be combined with other models. Hide the other models to export it alone`);
+      const to = out.doc, shift = { buffers: to.buffers.length - 1 };
+      GLTF_LISTS.forEach(list => { shift[list] = to[list]?.length ?? 0; });
+      for (const [extension, list] of Object.entries(GLTF_EXTRAS)) shift[list] = to.extensions?.[extension]?.[list].length ?? 0;
+      renumberGLB(doc, shift, start);
+      to.buffers.push(...doc.buffers.slice(1));
+      for (const list of [...GLTF_LISTS, 'animations']) if (doc[list]) to[list] = [...(to[list] ?? []), ...doc[list]];
+      for (const [extension, list] of Object.entries(GLTF_EXTRAS)) {
+        const more = doc.extensions?.[extension]?.[list];
+        if (more) to.extensions = { ...to.extensions, [extension]: { [list]: [...(to.extensions?.[extension]?.[list] ?? []), ...more] } };
+      }
+      for (const key of ['extensionsUsed', 'extensionsRequired']) if (doc[key]) to[key] = [...new Set([...(to[key] ?? []), ...doc[key]])];
+      return shown.nodes.map(node => node + shift.nodes);
+    }
+
+    async function exportScene(kind, times) {
+      const list = models.filter(m => m.root.visible);
+      if (!list.length) throw new Error('Every model is hidden');
       if (list.some(m => !m.file)) throw new Error('A model has no GLB file. Export frames or video instead');
-      const poses = new Map(list.map(m => [m, []]));
+      const views = [{ name: 'Current view', ...cameraState() }, ...savedCameras];
+      const pose = o => [...o.position.toArray(), ...o.quaternion.toArray()];
+      // Models rest where they are, except that a recorded drop rests at its end, on the floor.
+      const rest = new Map([...list.map(m => m.root), camera].map(o => [o, pose(o)]));
+      const tracks = new Map((kind === 'orbit' ? [camera] : times.length ? list.map(m => m.root) : []).map(o => [o, []]));
       times.forEach(t => {
         poseMotion(t);
-        list.forEach(m => poses.get(m).push([...m.root.position.toArray(), ...m.root.quaternion.toArray()]));
+        tracks.forEach((poses, o) => {
+          const now = pose(o), last = poses.at(-1);
+          // Both signs mean the same rotation. Matching neighbors keeps simple importers from spinning back.
+          if (last && now[3] * last[3] + now[4] * last[4] + now[5] * last[5] + now[6] * last[6] < 0) for (let i = 3; i < POSE; i++) now[i] *= -1;
+          poses.push(now);
+        });
       });
+      if (kind === 'physics') tracks.forEach((poses, o) => rest.set(o, poses.at(-1)));
+
+      const out = { doc: null, parts: [], size: 0 }, node = new Map(), top = [];
+      const add = (key, item) => (out.doc[key] ??= []).push(item) - 1;
+      const place = values => ({ translation: values.slice(0, 3), rotation: values.slice(3) });
       for (const m of list) {
-        const source = await (typeof m.file === 'string' ? await fetch(m.file) : m.file).arrayBuffer();
-        const label = m.name.replace(/\.[^.]+$/, '');
-        files.push({ name: `${list.length > 1 ? files.length + 1 + '_' : ''}${label}_${stem}.glb`, blob: animateGLB(source, m, name, times, poses.get(m)) });
+        const source = readGLB(await (typeof m.file === 'string' ? await fetch(m.file) : m.file).arrayBuffer(), m.name);
+        scaleGLB(source.doc, m.inner.scale.x);
+        const children = mergeGLB(out, source, m.name);
+        // The inner node holds the viewer's size and centering, the outer one its place and motion.
+        const placed = add('nodes', { name: 'Placement', children, ...place(pose(m.inner)), scale: m.inner.scale.toArray() });
+        node.set(m.root, add('nodes', { name: m.name.replace(/\.[^.]+$/, ''), children: [placed], ...place(rest.get(m.root)) }));
+        top.push(node.get(m.root));
       }
-      if (files.length === 1) saveBlob(files[0].blob, files[0].name);
-      else saveBlob(await zipFiles(files), `${list[0].name.replace(/\.[^.]+$/, '')}_${stem}_GLB.zip`);
-      return `Saved ${files.length === 1 ? files[0].name : files.length + ' animated GLB files in one ZIP'}`;
+      views.forEach((view, i) => {
+        const lens = new THREE.PerspectiveCamera();
+        lens.position.fromArray(view.position);
+        lens.lookAt(new THREE.Vector3().fromArray(view.target));
+        const item = add('cameras', { name: view.name, type: 'perspective', perspective: {
+          yfov: THREE.MathUtils.degToRad(view.fov), znear: view.near, zfar: view.far, ...(view.aspect > 0 && { aspectRatio: view.aspect }) } });
+        const at = add('nodes', { name: view.name, camera: item, ...place(i ? pose(lens) : rest.get(camera)) });
+        if (!i) node.set(camera, at);
+        top.push(at);
+      });
+      out.doc.scenes[0].nodes = top;
+
+      if (tracks.size) {
+        const count = times.length, clip = { name: motionUI.motionKind.selectedOptions[0].text, samplers: [], channels: [] };
+        const track = (type, rows, extra) => {
+          const data = new Float32Array(rows.flat());
+          const bufferView = add('bufferViews', { buffer: 0, byteOffset: packGLB(out, new Uint8Array(data.buffer)), byteLength: data.byteLength });
+          return add('accessors', { bufferView, componentType: 5126, count, type, ...extra });
+        };
+        const input = track('SCALAR', times, { min: [Math.fround(times[0])], max: [Math.fround(times.at(-1))] });
+        tracks.forEach((poses, o) => {
+          for (const [path, type, from, to] of [['translation', 'VEC3', 0, 3], ['rotation', 'VEC4', 3, POSE]]) {
+            const sampler = clip.samplers.push({ input, output: track(type, poses.map(p => p.slice(from, to))), interpolation: 'LINEAR' }) - 1;
+            clip.channels.push({ sampler, target: { node: node.get(o), path } });
+          }
+        });
+        add('animations', clip);
+      }
+
+      out.doc.buffers[0].byteLength = out.size;
+      const json = new TextEncoder().encode(JSON.stringify(out.doc)), pad = -json.length & 3;
+      const file = new Blob([Uint32Array.of(0x46546c67, 2, 28 + json.length + pad + out.size, json.length + pad, 0x4e4f534a),
+        json, ' '.repeat(pad), Uint32Array.of(out.size, 0x004e4942), ...out.parts], { type: 'model/gltf-binary' });
+      saveBlob(file, `${list[0].name.replace(/\.[^.]+$/, '')}${tracks.size ? '_' + kind : ''}_scene.glb`);
+      const several = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+      return `Saved a scene GLB with ${several(list.length, 'model')} and ${several(views.length, 'camera')}`;
     }
 
     // Draws exact times, so a slow computer still saves every frame. A loop's last key
@@ -4749,15 +4876,16 @@
       beginMotion();
       syncAnimationExport();
       try {
-        const { kind, seconds, base } = motion, stem = kind;
+        const { kind, seconds, base } = motion;
         const steps = Math.floor(seconds * fps + 1e-6);
         const label = models.find(m => m.root.visible && (kind !== 'clips' || m.mixer))?.name ?? models[0].name;
-        const name = `${label.replace(/\.[^.]+$/, '')}_${stem}_${fps}fps`;
+        const name = `${label.replace(/\.[^.]+$/, '')}_${kind}_${fps}fps`;
         if (format === 'glb') {
           // Slow key rates would let a player take the short way round, so keep at least 15.
-          const rate = Math.max(15, fps), times = Array.from({ length: Math.floor(seconds * rate + 1e-6) + 1 }, (_, i) => i / rate);
-          if (kind === 'turntable' && seconds - times.at(-1) > 1e-6) times.push(seconds);
-          showMessage(await exportGLB(times, kind === 'physics' ? 'Physics' : 'Turntable', stem));
+          const rate = Math.max(15, fps), loops = kind === 'turntable' || kind === 'orbit';
+          const times = loops || kind === 'physics' ? Array.from({ length: Math.floor(seconds * rate + 1e-6) + 1 }, (_, i) => i / rate) : [];
+          if (loops && seconds - times.at(-1) > 1e-6) times.push(seconds);
+          showMessage(await exportScene(kind, times), { ms: 5000 });
           return;
         }
         const count = kind === 'physics' ? steps + 1 : Math.max(1, Math.round(seconds * fps));
@@ -4784,7 +4912,7 @@
         showMessage(`Saved ${count} frames at ${fps} fps`);
       } catch (error) {
         console.warn('Animation export failed', error);
-        showMessage('Could not export the animation. ' + error.message.replace(/\.+$/, '') + '.', { error: true, ms: 7000 });
+        showMessage(`Could not export the ${format === 'glb' ? 'scene' : 'animation'}. ` + error.message.replace(/\.+$/, '') + '.', { error: true, ms: 7000 });
       } finally {
         video?.cancel().catch(() => {});
         endMotion();
@@ -4809,7 +4937,7 @@
       if (recorder) stopRecording(); else startRecording();
     });
     motionUI.motionKind.addEventListener('change', () => { stopPreview(); motionUI.motionKind.blur(); syncAnimationExport(); });
-    motionUI.animFormat.addEventListener('change', () => motionUI.animFormat.blur());   // keys stay with the viewer
+    motionUI.animFormat.addEventListener('change', () => { motionUI.animFormat.blur(); syncAnimationExport(); });   // keys stay with the viewer
     motionUI.motionSeconds.addEventListener('input', () => { motion.length = Math.min(120, Math.max(1, Number(motionUI.motionSeconds.value) || 4)); });
     motionUI.motionSeconds.addEventListener('change', () => { stopPreview(); motionUI.motionSeconds.value = motion.length; });
     motionUI.animFps.addEventListener('input', syncAnimationExport);
