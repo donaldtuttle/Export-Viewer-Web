@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Export Viewer</title>
+  <title>Export Viewer v1.0.0</title>
+  <meta name="application-version" content="1.0.0">
   <meta name="theme-color" content="#14171c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <script>
@@ -587,6 +588,7 @@
     // =====================================================================
     // Settings
     // =====================================================================
+    const viewerVersion = document.querySelector('meta[name="application-version"]').content;
     const touchMode = document.documentElement.classList.contains('touch');
     const phoneStage = document.getElementById('phoneStage');
     const stageWidth = () => Math.max(1, touchMode ? phoneStage.clientWidth : window.innerWidth);
@@ -5423,6 +5425,7 @@
     helpText.style.display = "block";
     helpText.innerHTML = `
       <summary>Keyboard shortcuts</summary>
+      <div class="group">Export Viewer v${viewerVersion}</div>
       <div class="group"><span class="title">Mouse</span><br>
         Left drag: Orbit · Middle drag: Pan<br>
         Wheel: Zoom
@@ -5817,7 +5820,7 @@
           ['motion','Animate','Open Motion for turntables, camera orbits and recorded drops. Cameras inside a GLB are listed in Scene.'],
           ['render','Render','Switch on path tracing and hold still. Pause clips in Motion. Performance depends on your phone.'],
           ['expand','Clear the screen','Tap the expand icon to hide tools. Tap it again to restore them.']
-        ].map(([icon,name,text])=>`<div class="guideLine">${svg(icon)}<div><strong>${name}</strong><p>${text}</p></div></div>`).join('')
+        ].map(([icon,name,text])=>`<div class="guideLine">${svg(icon)}<div><strong>${name}</strong><p>${text}</p></div></div>`).join('') + `<p>Export Viewer v${viewerVersion}</p>`
       };
       sheet.innerHTML = `<div id="sheetTitle"><h2 id="sheetName"></h2><small id="sheetMeta"></small>
         <button class="iconOnly" data-action="close" aria-label="Close panel">${svg('close')}</button></div>`;
@@ -6074,6 +6077,7 @@
 
     // Handy from the browser console, e.g. viewer.models, viewer.handleFiles([...])
     window.viewer = {
+      version: viewerVersion,
       renderFrame: () => { if (pt.enabled && pt.tracer) renderPathTraced(); else renderRaster(); },
       THREE, scene, camera, renderer, controls, gizmo, models, sceneLights, physics, env, pt, ground, CONFIG,
       hdri, applyHDRI, handleFiles, addModel, removeModel, frameEntries, select, deselect, setTool, resetToOrigin,
