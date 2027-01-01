@@ -1317,15 +1317,18 @@
             const scale = Math.min(1, 2048 / Math.max(w, h), Math.sqrt(maxPixels / (w * h)));
             if (scale === 1) return parser.loadTextureImage(index, source, parser.textureLoader);
             const width = Math.max(1, Math.floor(w * scale)), height = Math.max(1, Math.floor(h * scale));
-            let loader;
+            const resizer = new THREE.ImageBitmapLoader(parser.options.manager);
+            resizer.setOptions({ resizeWidth: width, resizeHeight: height, resizeQuality: 'medium', premultiplyAlpha: 'none' });
+            let loader = resizer;
             if (image.mimeType === 'image/jpeg' && w * h > 4096 ** 2) {
               loader = {
                 isImageBitmapLoader: true,
-                load(url, done, progress, fail) { jpegPreview(bytes, width, height).then(done, fail); }
+                // Large progressive JPEGs need more than the decoder's memory limit.
+                // The browser can still open those, and any others the decoder refuses.
+                load(url, done, progress, fail) {
+                  jpegPreview(bytes, width, height).then(done, () => resizer.load(url, done, progress, fail));
+                }
               };
-            } else {
-              loader = new THREE.ImageBitmapLoader(parser.options.manager);
-              loader.setOptions({ resizeWidth: width, resizeHeight: height, resizeQuality: 'medium', premultiplyAlpha: 'none' });
             }
             const texture = await parser.loadTextureImage(index, source, loader);
             if (!texture) throw new Error('Unable to decode a large texture for the phone preview');
