@@ -133,10 +133,14 @@ def load(page, runtime, model, hdr, errors):
 # captureFrame submits the canvas synchronously. Read the sample count before
 # asynchronous PNG encoding can add more path samples.
 CAPTURE = """async () => {
-  const v = viewer, p = v.pt;
+  const v = viewer, p = v.pt, sent = window.sentAt ??= [];
+  // Chromium silently drops an eleventh download within one second.
+  const wait = sent.length < 10 ? 0 : sent.shift() + 1050 - performance.now();
+  if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
   const capture = v.saveScreenshot();
   const samples = p.enabled ? p.tracer.samples : 0;
   const camera = await capture;
+  sent.push(performance.now());
   if (!camera) throw Error('No screenshot returned by viewer');
   return {camera, samples, lost: v.renderer.getContext().isContextLost()};
 }"""
