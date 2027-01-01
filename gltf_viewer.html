@@ -2285,6 +2285,14 @@
       const trace = 'int hitType = traceScene( ray, state.fogMaterial, surfaceHit );';
       if (![main, miss, alpha, trace].every(s => mat.fragmentShader.split(s).length === 2))
         throw new Error('Incompatible ground shader. Check the path tracer version.');
+      // three-gpu-pathtracer 0.0.28 uses a negative pow base at coat IOR 1.5.
+      // GLSL ES leaves this undefined. Square directly to keep F0 = 0.04.
+      const f0Square = 'return pow( ( 1.0 - eta ) / ( 1.0 + eta ), 2.0 );';
+      if (mat.fragmentShader.split(f0Square).length !== 2)
+        throw new Error('Incompatible Fresnel shader. Check the path tracer version.');
+      mat.fragmentShader = mat.fragmentShader.replace(
+        f0Square, 'float r = ( 1.0 - eta ) / ( 1.0 + eta ); return r * r;'
+      );
       Object.assign(mat.uniforms, catcherPT);
       mat.fragmentShader = mat.fragmentShader.replace(main, catcherGLSL + '\n' + main)
         .replace(trace, 'int hitType = (evGroundOnly && state.firstRay && backgroundAlpha > 0.0) ? NO_HIT : traceScene( ray, state.fogMaterial, surfaceHit );')
