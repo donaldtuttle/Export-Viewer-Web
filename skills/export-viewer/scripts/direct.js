@@ -3,7 +3,8 @@ async ({s, modelName, hdrName, motion}) => {
   const v = window.viewer, T = v.THREE, m = v.models[0], V = T.Vector3;
   if (v.models.length !== 1 || !v.env.equirect || v.env.name !== v.CONFIG.defaultHDR)
     throw Error('Expected one model and the requested HDR. Refusing fallback lighting.');
-  const key = key => window.dispatchEvent(new KeyboardEvent('keydown',{key}));
+  // Send keys from the page body, like a real key press. The viewer checks where a key came from.
+  const key = key => document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
   const next = () => new Promise(resolve => requestAnimationFrame(resolve));
   v.physics.autoDrop = v.physics.enabled = false;
   v.select(m);
