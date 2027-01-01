@@ -1,4 +1,6 @@
-# Export Viewer
+# Export Viewer v1.0.0
+
+[Changelog](CHANGELOG.md) · [Regression checks](.github/workflows/checks.yml)
 
 **[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · **[Open phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1)**
 
@@ -40,7 +42,7 @@ Open the [phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_vi
 
 Phones start with **FlashLight 2K**. Tap **Lights → Studio 2K** to switch environments. Ground reflections start off on phones. Tap **Ground → Reflections** to enable them. Desktop starts with the original 8K environment and reflections on. **Reflect HDRI** starts off in both layouts.
 
-To reduce memory use, phones load embedded JPEG and PNG textures one at a time and use smaller previews for large maps. **Scene GLB** keeps the original textures from your GLB.
+To reduce memory use, phones load embedded JPEG and PNG textures one at a time and use smaller previews for large maps. **Scene GLB** keeps the original textures from your GLB. If the phone decoder cannot read a large JPEG, the browser retries it. That retry can briefly need more memory.
 
 ## Run it locally
 
@@ -110,7 +112,11 @@ These raster captures came from the packaged scripts. Look at the long highlight
 
 ### First render and replay
 
-- **First run.** The skill needs Python 3.10+, Pillow, Playwright, Node.js and npm. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/b3ffeb27d3f085339c5fd5967f4e0324b6da815d), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
+The v1.0.0 skill uses the same viewer as this release. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
+
+To repeat a saved shot or animation, add `--replay path/to/record.json` to setup in a new folder and again to the render command. Use the same GLB and supply any custom HDR. Setup selects the matching verified viewer, including the original pre-release build. For an animation, the JSON restores motion, FPS, duration, frame range and final pose. Add `--frames :` to expand a proof to the full timeline. See [replay examples](skills/export-viewer/references/shots.md#repeat-and-verify).
+
+- **First run.** The skill needs Python 3.10+, Pillow, Playwright, Node.js and npm. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/0768a5af3ebb8ef335dee48f6f098a24c9996262), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
 - **Browser.** Linux x64 can use `--linux-shell` for software WebGL. On Windows or macOS, install Chromium with `python -m playwright install chromium` using the same Python environment as the skill. Include `--demo` during setup and rendering for the Locator.
 - **Revisions.** Keep the original GLB, any custom HDR and the shot JSON together. The record stores camera settings, lighting, model placement, file names and hashes. It does not embed the assets. Use [shot controls](skills/export-viewer/references/shots.md) for exact parameter names and ranges.
 
@@ -129,6 +135,19 @@ python -B skills/export-viewer/scripts/render.py --runtime work/runtime --demo -
 This quick check uses the default camera and writes `work/demo.png` and `work/demo.json`. To update the upload after editing the skill, run `python tools/package_skill.py` and commit the rebuilt ZIP alongside the source.
 
 </details>
+
+## Run the regression checks
+
+Use Python 3.10 or newer and Node.js 24. From the repository root, run the same checks as GitHub Actions.
+
+```sh
+python -m pip install pillow playwright
+python -B -m unittest discover -s tests -v
+python -B tools/package_skill.py --check
+node --test tests/phone-preview.mjs
+```
+
+These checks cover release metadata, viewer and asset hashes, JavaScript parsing, replay behavior, the upload ZIP and the JPEG decoder. They run without a GPU. Use the demo above for a rendering check.
 
 ## Included assets
 

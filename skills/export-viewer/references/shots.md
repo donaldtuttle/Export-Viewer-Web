@@ -79,6 +79,15 @@ It pauses the viewer, steps the motion to exact frame times and saves `frame_000
 
 ## Repeat and verify
 
+To reproduce a shot or animation on another computer, prepare its matching viewer in a new folder. The scripts recognize the original pre-release renderer and the v1.0.0 renderer by their verified hashes. For an existing matching runtime, skip setup. On Linux x64 add `--linux-shell` to setup for software rendering. Supply the original custom HDR with `--hdr` when applicable.
+
+```sh
+python3 -B scripts/prepare.py /path/to/replay-runtime --replay /path/to/animation.json
+python3 -B scripts/animate.py --runtime /path/to/replay-runtime --model /path/to/product.glb --replay /path/to/animation.json --output /path/to/new-frames
+```
+
+For a still, use its shot JSON for both commands and replace `animate.py` with `render.py` and the output folder with a new PNG path. Animation replay restores motion, duration, FPS, the saved frame range and the final pose setting. Use `--frames :` for the whole timeline or `--no-include-end` for a seamless loop. Explicit options override saved values. Specify `--video` and `--loops` again for video encoding.
+
 Use `--demo` instead of `--model` for the viewer's Locator if included during preparation. A camera-only change preserves product orientation and lighting. To make a strict A/B, start from the same replay record for each variant. The path tracer works in tiles and reports fractional samples. Report the number of complete samples rounded down. A zoom or aspect change can alter the automatic distance. Preserve distance explicitly for a tighter crop from the same camera. Relative requests add to previous settings. One stop brighter doubles exposure.
 
 Compare the records' camera position, target, fov and observed root quaternion and position. Check observed.clipped and the rendered pixels. The JSON controls this skill. The web app does not directly import it, and this local job does not update the user's open scene. Sampled renders can differ between runs and hardware. On software WebGL, path tracing can be slow. Try a small proof with `--timeout 300` and inspect the reported sample count. Avoid simultaneous heavy renders.

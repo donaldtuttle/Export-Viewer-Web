@@ -3,7 +3,7 @@ name: export-viewer
 description: Direct product photography in Don Tuttle’s Export Viewer Web. Use to open a GLB, frame a product, rotate HDR lighting, adjust camera, shadows and ground reflections, compare KeyShot glass, capture a clean or transparent PNG, render a turntable, camera orbit or animated GLB to frames and MP4, or revise a prior shot while locking other settings. Use for ArtIfexia3D-to-viewer handoffs and repeatable multi-angle or lighting studies.
 ---
 
-# Export Viewer
+# Export Viewer v1.0.0
 
 Turn conversational art direction into a reproducible shot. Use the actual Export Viewer application, its WebGL renderer and its Save Screenshot action. Keep the original GLB and HDR intact. Run in a private local browser session separate from the user's live tabs.
 
@@ -24,6 +24,8 @@ python3 -B scripts/prepare.py /path/to/work/runtime --linux-shell
 python3 -B scripts/render.py --runtime /path/to/work/runtime --model /path/to/product.glb --output /path/to/work/proof.png --shot '{"size":[512,512],"azimuth":35,"elevation":18}'
 python3 -B scripts/render.py --runtime /path/to/work/runtime --model /path/to/product.glb --replay /path/to/work/proof.json --output /path/to/work/relit.png --shot '{"hdriRotation":45}'
 ```
+
+For saved shots and animations, prepare a fresh runtime with `--replay /path/to/record.json` if the matching runtime is unavailable. Supply the same JSON to `render.py` or `animate.py`. Preserve the original GLB and custom HDR. Let the animation record restore timing and motion unless a change was requested. Use `--frames :` to expand a partial proof to its full timeline. Choose a new output folder and specify video options again if needed.
 
 For an animated GLB, a turntable or a camera orbit, prove a few frames first, then render the sequence. One run can save transparent frames and an MP4. Read the Animation section of [Shot controls](references/shots.md).
 
