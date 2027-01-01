@@ -1,4 +1,4 @@
-# Export Viewer guide
+# Export Viewer guide · v1.0.0
 
 [Overview](../README.md) · [Touch controls](#touch-controls) · [Examples](#try-an-example) · [Import](#import-a-scene) · [Animation](#create-and-export-an-animation) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
 

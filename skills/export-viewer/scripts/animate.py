@@ -10,8 +10,8 @@ import sys
 import tempfile
 
 from playwright.sync_api import sync_playwright, Error as PlaywrightError
-from prepare import STUDIO, REV, verified, digest
-from render import DEFAULT, SCHEMA, VIEW, browser_path, capture, inspect_model, load, require, setup, validate
+from prepare import DEMO, STUDIO, VERSION, verified, digest, viewer_revision
+from render import read_replay, DEFAULT, SCHEMA, VIEW, browser_path, capture, inspect_model, load, require, setup, validate
 
 # Stepping a paused clip bypasses the viewer's own motion tracking. Marking the model
 # changed refreshes shadows, contact shading and the path-traced scene for this pose.
@@ -73,6 +73,50 @@ def frame_range(text, count):
         raise ValueError('Use --frames START:STOP') from None
     require(0 <= span.start < span.stop <= count, f'Choose --frames within 0:{count}')
     return span
+
+MOTIONS = ('clips', 'turntable', 'orbit')
+
+def sequence(args, saved, clip):
+    """Restore timeline defaults before validating the model or applying frame limits."""
+    require(isinstance(saved, dict), 'Expected an animation object in the replay')
+    old_fps = saved.get('fps', 15)
+    old_seconds = saved.get('seconds', args.duration if args.duration is not None else clip or 4)
+    require(type(old_fps) in (int, float) and 1 <= old_fps <= 120, 'Invalid replay FPS')
+    require(type(old_seconds) in (int, float) and 0 < old_seconds <= 600, 'Invalid replay duration')
+    old_count = max(1, round(old_seconds * old_fps))
+    # Older animation records stored only the total sequence length and the selected range.
+    # A one-frame difference from the normal count identifies their extra end pose.
+    included = saved.get('includeEnd', saved.get('sequence') == old_count + 1)
+    require(type(included) is bool, 'Invalid replay includeEnd')
+    old_count += included
+    if 'sequence' in saved:
+        require(type(saved['sequence']) is int and saved['sequence'] == old_count,
+                'Inconsistent replay sequence length')
+    if args.motion is None:
+        args.motion = saved.get('motion', 'clips')
+    if args.fps is None:
+        args.fps = old_fps
+    if args.duration is None:
+        args.duration = old_seconds
+    if args.include_end is None:
+        args.include_end = included
+    require(args.motion in MOTIONS, 'Invalid replay motion')
+    require(clip or args.motion != 'clips', 'This GLB has no animation. Add --motion turntable or --motion orbit')
+    require(0 < args.duration <= 600, 'Use a duration above 0 and up to 600 seconds')
+    require(1 <= args.fps <= 120, 'Use 1 to 120 frames per second')
+    count = max(1, round(args.duration * args.fps)) + args.include_end
+    if args.frames is None and 'frames' in saved:
+        frames = saved['frames']
+        require(isinstance(frames, list) and len(frames) == 2 and all(type(i) is int for i in frames)
+                and 0 <= frames[0] < frames[1] <= old_count, 'Invalid replay frame range')
+        # Full-length jobs follow a new FPS or duration. Preserve global frame numbers for split jobs.
+        if frames != [0, old_count]:
+            args.frames = f'{frames[0]}:{frames[1]}'
+    span = frame_range(args.frames, count)
+    # A looping mixer wraps back to its first pose at exactly the clip length.
+    end = clip * (1 - 1e-6) if clip and args.duration == clip else args.duration
+    times = [(i, end if args.include_end and i == count - 1 else i / args.fps) for i in span]
+    return count, span, times
 
 def find_ffmpeg():
     exe = shutil.which('ffmpeg')
@@ -143,52 +187,45 @@ def run(args, s, model, hdr, times, length, solid):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--runtime',required=True,type=Path)
-    p.add_argument('--model',required=True,type=Path,help='Self-contained GLB')
+    src = p.add_mutually_exclusive_group(required=True)
+    src.add_argument('--model',type=Path,help='Self-contained GLB')
+    src.add_argument('--demo',action='store_true',help='Use the prepared Locator GLB')
     p.add_argument('--hdr',type=Path,help='Local Radiance HDR. Default is the verified 2K studio.')
     p.add_argument('--output',type=Path,required=True,help='New or empty folder for frames and animation.json')
     p.add_argument('--shot',default='{}',help='JSON object of shot parameters or path to one')
     p.add_argument('--replay',type=Path,help='Shot or animation record to start from. Apply --shot on top.')
-    p.add_argument('--motion',choices=('clips','turntable','orbit'),default='clips',
+    p.add_argument('--motion',choices=MOTIONS,
                    help='Play the clips in the GLB, spin the model once or move the camera around it once')
-    p.add_argument('--fps',type=float,default=15,help='Frames per second, 1..120')
+    p.add_argument('--fps',type=float,help='Frames per second, 1..120. Default 15 or replay value.')
     p.add_argument('--duration',type=float,help='Seconds to render. Default is the longest clip, or 4 without one.')
-    p.add_argument('--include-end',action='store_true',
-                   help='Add the final pose. Leave out for loops, where it repeats the first frame.')
-    p.add_argument('--frames',help='Part of the sequence as START:STOP, for proofs or split jobs')
+    p.add_argument('--include-end',action=argparse.BooleanOptionalAction,
+                   help='Add the final pose. Use --no-include-end for loops.')
+    p.add_argument('--frames',help='Select START:STOP, or use : to replay the entire sequence')
     p.add_argument('--video',type=Path,help='Also write a new .mp4 of the normal view. Requires ffmpeg.')
     p.add_argument('--loops',type=int,default=1,help='Times the video repeats the frames')
     p.add_argument('--browser',type=Path,help='Trusted Chromium executable, overriding runtime or Playwright')
     p.add_argument('--software',action='store_true',help='Use SwiftShader')
     p.add_argument('--timeout',type=int,default=180,help='Seconds per browser wait')
     args = p.parse_args()
-    model, hdr = args.model, args.hdr or verified(args.runtime,STUDIO)
+    model = args.model or verified(args.runtime,DEMO)
+    hdr = args.hdr or verified(args.runtime,STUDIO)
     require(hdr.suffix.lower()=='.hdr' and hdr.is_file(),'Supply a Radiance HDR file')
     generator = inspect_model(model)
     clip,names = clip_length(model)
-    require(names or args.motion!='clips','This GLB has no animation. Add --motion turntable or --motion orbit')
-    length = args.duration if args.duration is not None else clip or 4
-    require(math.isfinite(length) and 0 < length <= 600,'Use a duration above 0 and up to 600 seconds')
-    require(1 <= args.fps <= 120,'Use 1 to 120 frames per second')
+    s = DEFAULT.copy()
+    revision = viewer_revision(args.runtime)
+    prior = read_replay(args, revision, model, hdr)
+    if prior:
+        s.update(prior['settings'])
+    count,span,times = sequence(args, prior.get('animation', {}), clip)
+    length = args.duration
     require(args.timeout>0 and args.loops>0,'Timeout and loops must be positive')
-    count = max(1,round(length*args.fps)) + args.include_end
-    span = frame_range(args.frames,count)
-    # At exactly the clip length a looping mixer returns to its first pose.
-    end = clip*(1-1e-6)
-    last = args.include_end and args.duration is None and clip
-    times = [(i, end if last and i==count-1 else i/args.fps) for i in span]
     ffmpeg = None
     if args.video:
         require(args.video.suffix.lower()=='.mp4' and not args.video.exists(),'Choose an unused .mp4 path')
         ffmpeg = find_ffmpeg()
     require(not args.output.exists() or (args.output.is_dir() and not any(args.output.iterdir())),
             'Choose a new or empty output folder')
-    s = DEFAULT.copy()
-    if args.replay:
-        prior = json.loads(args.replay.read_text(encoding='utf-8'))
-        require(prior['schema']==SCHEMA and prior['viewer']==REV,'Different viewer or shot version')
-        require(prior['model']['sha256']==digest(model),'Replay requires the same GLB')
-        require(args.hdr or prior['hdr']['sha256']==digest(hdr),'Specify --hdr for the previous HDR or its replacement')
-        s.update(prior['settings'])
     changes = json.loads(args.shot if args.shot.lstrip().startswith('{') else Path(args.shot).read_text(encoding='utf-8'))
     require(isinstance(changes,dict),'Expected a shot object')
     s.update(changes)
@@ -202,11 +239,11 @@ def main():
             args.video.parent.mkdir(parents=True,exist_ok=True)
             encode(ffmpeg,solid or args.output,span.start,args.fps,args.loops,args.video)
     record = args.output/'animation.json'
-    data = dict(schema=SCHEMA,viewer=REV,settings=s,camera=camera,observed=stats,
+    data = dict(schema=SCHEMA,viewer=revision,skillVersion=VERSION,settings=s,camera=camera,observed=stats,
                 model=dict(name=model.name,sha256=digest(model),generator=generator),
                 hdr=dict(name=hdr.name,sha256=digest(hdr)),
                 animation=dict(motion=args.motion,seconds=length,clips=names,clipSeconds=clip,fps=args.fps,frames=[span.start,span.stop],
-                               sequence=count,cropped=cropped))
+                               sequence=count,includeEnd=args.include_end,cropped=cropped))
     record.write_text(json.dumps(data,indent=2,allow_nan=False)+'\n',encoding='utf-8')
     print(json.dumps(dict(folder=str(args.output),record=str(record),frames=len(times),fps=args.fps,
                           motion=args.motion,seconds=length,clipSeconds=clip,clips=names,cropped=cropped,

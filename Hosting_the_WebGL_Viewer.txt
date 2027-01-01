@@ -1,4 +1,4 @@
-Hosting the WebGL Viewer Locally
+Hosting the WebGL Viewer Locally · Export Viewer v1.0.0
 
 Hosted viewer
 https://donaldtuttle.github.io/Export-Viewer-Web/

@@ -13,14 +13,13 @@ from urllib.parse import urlsplit
 
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright, Error as PlaywrightError
-from prepare import APP, DEMO, STUDIO, PACKAGES, REV, verified, digest
+from prepare import APP, DEMO, STUDIO, PACKAGES, SCHEMA, VERSION, verified, digest, viewer_revision, record_revision
 
 DEFAULT = dict(size=[1000,1000], azimuth=32, elevation=20, fov=32, fill=.78,
                rotation=[0,0,0], offset=[0,0,0], distance=None, background='#e5e6e8',
                hdriRotation=0, environment=1, key=.55, showHDR=False, exposure=1.1,
                lights=[], ground='catcher', reflection=.24, roughness=.2, shadow=.35, ao=.6,
                reflectHDR=False, glass='openpbr', tone='aces', samples=0, transparent='off')
-SCHEMA = 'export-viewer/1'
 BASE = 'https://export-viewer.invalid'
 CDN = 'https://cdn.jsdelivr.net/npm/'
 
@@ -230,6 +229,16 @@ def run(args, s, model, hdr, tmp):
         finally:
             b.close()
 
+def read_replay(args, revision, model, hdr):
+    if not args.replay:
+        return {}
+    prior = json.loads(args.replay.read_text(encoding='utf-8'))
+    require(record_revision(prior) == revision,
+            'Viewer mismatch. Run prepare.py in a new folder with --replay and this JSON, then use that runtime.')
+    require(prior['model']['sha256']==digest(model),'Replay requires the same GLB')
+    require(args.hdr or prior['hdr']['sha256']==digest(hdr),'Specify --hdr for the previous HDR or its replacement')
+    return prior
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--runtime',required=True,type=Path)
@@ -253,11 +262,9 @@ def main():
     require(output.suffix.lower()=='.png' and not output.exists() and not record.exists(),'Choose an unused PNG and JSON basename')
     require(args.timeout>0,'Timeout must be positive')
     s = DEFAULT.copy()
-    if args.replay:
-        prior = json.loads(args.replay.read_text(encoding='utf-8'))
-        require(prior['schema']==SCHEMA and prior['viewer']==REV,'Different viewer or shot version')
-        require(prior['model']['sha256']==digest(model),'Replay requires the same GLB')
-        require(args.hdr or prior['hdr']['sha256']==digest(hdr),'Specify --hdr for the previous HDR or its replacement')
+    revision = viewer_revision(args.runtime)
+    prior = read_replay(args, revision, model, hdr)
+    if prior:
         s.update(prior['settings'])
     changes = json.loads(args.shot if args.shot.lstrip().startswith('{') else Path(args.shot).read_text(encoding='utf-8'))
     require(isinstance(changes,dict),'Expected a shot object')
@@ -270,7 +277,7 @@ def main():
         with Image.open(tmp) as im:
             require(im.format=='PNG' and list(im.size)==s['size'],'Unexpected screenshot format or dimensions')
             require(any(a!=b for a,b in im.getextrema()),'Uniform image. Check lighting, material and framing.')
-        data = dict(schema=SCHEMA,viewer=REV,settings=s,camera=camera,observed=stats,
+        data = dict(schema=SCHEMA,viewer=revision,skillVersion=VERSION,settings=s,camera=camera,observed=stats,
                     model=dict(name=model.name,sha256=digest(model),generator=generator),
                     hdr=dict(name=hdr.name,sha256=digest(hdr)),png=dict(name=output.name,sha256=digest(tmp)))
         serialized = json.dumps(data,indent=2,allow_nan=False)+'\n'
