@@ -90,6 +90,16 @@ Start [Claude Code](https://code.claude.com/docs/en/skills) in that project and 
 
 > Use the export-viewer skill to make a four-second turntable from my GLB at 15 fps. Keep the camera and studio fixed. Return the MP4 and animation JSON. Check the sequence for cropped frames.
 
+For a product line:
+
+> Use the export-viewer skill to shoot bottle.glb in teal and rust, from the front and a 3/4 angle, on light gray. Show me a preview first. Keep 8% free around the product and fix framing yourself. Ask before you change the lighting.
+
+For a film through a camera inside the GLB:
+
+> Use the export-viewer skill to render flight.glb through its chase camera at 1080p and 60 fps with flight.wav. Tell me first in which frames the craft leaves the picture.
+
+One [production file](skills/export-viewer/references/production.md) describes products, finishes, cameras, lighting and outputs. The skill renders every combination, checks each picture and continues after a stop.
+
 The local animation script uses FFmpeg for MP4 output. See [animation settings](skills/export-viewer/references/shots.md) for frame ranges and transparent PNGs.
 
 **Start with the included Locator.** No model upload is needed.
@@ -112,11 +122,11 @@ These raster captures came from the packaged scripts. Look at the long highlight
 
 ### First render and replay
 
-The v1.0.0 skill uses the same viewer as this release. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
+The v1.1.0 skill uses the v1.0.0 web viewer. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
 
 To repeat a saved shot or animation, add `--replay path/to/record.json` to setup in a new folder and again to the render command. Use the same GLB and supply any custom HDR. Setup selects the matching verified viewer, including the original pre-release build. For an animation, the JSON restores motion, FPS, duration, frame range and final pose. Add `--frames :` to expand a proof to the full timeline. See [replay examples](skills/export-viewer/references/shots.md#repeat-and-verify).
 
-- **First run.** The skill needs Python 3.10+, Pillow, Playwright, Node.js and npm. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/0768a5af3ebb8ef335dee48f6f098a24c9996262), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
+- **First run.** The skill needs Python 3.10+, Node.js, npm and the [Python packages](skills/export-viewer/requirements.txt) Pillow, Playwright, NumPy and psutil. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/0768a5af3ebb8ef335dee48f6f098a24c9996262), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
 - **Browser.** Linux x64 can use `--linux-shell` for software WebGL. On Windows or macOS, install Chromium with `python -m playwright install chromium` using the same Python environment as the skill. Include `--demo` during setup and rendering for the Locator.
 - **Revisions.** Keep the original GLB, any custom HDR and the shot JSON together. The record stores camera settings, lighting, model placement, file names and hashes. It does not embed the assets. Use [shot controls](skills/export-viewer/references/shots.md) for exact parameter names and ranges.
 

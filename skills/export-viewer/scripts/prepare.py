@@ -9,7 +9,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-VERSION = '1.0.0'
+VERSION = '1.0.0'        # the web viewer these scripts drive
+SKILL_VERSION = '1.1.0'  # the scripts themselves
 SCHEMA = 'export-viewer/1'
 REV = '0768a5af3ebb8ef335dee48f6f098a24c9996262'
 LEGACY_REV = 'b3ffeb27d3f085339c5fd5967f4e0324b6da815d'

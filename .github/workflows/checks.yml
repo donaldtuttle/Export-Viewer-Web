@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install test dependencies
-        run: python -m pip install pillow playwright
+        run: python -m pip install -r skills/export-viewer/requirements.txt jsonschema
       - name: Check versions, viewer hashes, replay and the skill ZIP
         run: |
           python -B -m unittest discover -s tests -v

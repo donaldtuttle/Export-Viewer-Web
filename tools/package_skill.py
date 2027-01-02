@@ -7,8 +7,10 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "export-viewer"
 OUTPUT = ROOT / "downloads" / "export-viewer.zip"
-FILES = ("SKILL.md", "references/shots.md", "scripts/animate.py", "scripts/direct.js",
-         "scripts/prepare.py", "scripts/render.py")
+FILES = ("SKILL.md", "references/examples/film.json", "references/examples/product.json",
+         "references/production.md", "references/production.schema.json", "references/shots.md", "requirements.txt",
+         "scripts/animate.py", "scripts/direct.js", "scripts/framing.py", "scripts/glb.py", "scripts/jobs.py",
+         "scripts/prepare.py", "scripts/produce.py", "scripts/qc.py", "scripts/render.py")
 
 
 def package():

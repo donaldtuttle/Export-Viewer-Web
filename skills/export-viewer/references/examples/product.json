@@ -1,0 +1,170 @@
+{
+  "schema": "artifexia-studio/1",
+  "name": "bottle-launch",
+  "notes": "Two finishes, three views and a turntable. Build the finishes with variants.py, then run produce.py.",
+  "products": {
+    "bottle": {
+      "file": "bottle.glb",
+      "variants": {
+        "teal": {
+          "materials": {
+            "Body": {
+              "color": "#1F6F78",
+              "roughness": 0.28
+            }
+          }
+        },
+        "brass-cap": {
+          "materials": {
+            "Body": {
+              "color": "#CFC8BD",
+              "clearcoat": 1
+            },
+            "Brass": {
+              "color": "#C9A35B",
+              "metallic": 1,
+              "roughness": 0.24
+            }
+          },
+          "parts": {
+            "Lid": "Brass"
+          }
+        }
+      }
+    }
+  },
+  "cameras": {
+    "hero": {
+      "azimuth": 62,
+      "elevation": 14,
+      "fov": 26,
+      "framing": {
+        "center": true
+      }
+    },
+    "top": {
+      "azimuth": 70,
+      "elevation": 48,
+      "fov": 28,
+      "framing": {
+        "center": true
+      }
+    },
+    "cap": {
+      "azimuth": 58,
+      "elevation": 30,
+      "fov": 24,
+      "framing": {
+        "subject": "Lid",
+        "center": true
+      }
+    },
+    "spin": {
+      "motion": "turntable",
+      "seconds": 4,
+      "fps": 30,
+      "elevation": 12,
+      "fov": 26
+    }
+  },
+  "lighting": {
+    "studio": {
+      "background": "#e9eaec",
+      "key": 0.5
+    },
+    "dark": {
+      "background": "#15171b",
+      "environment": 0.4,
+      "key": 0.2,
+      "lights": [
+        {
+          "type": "area",
+          "position": [
+            -0.2,
+            0.9,
+            -1.4
+          ],
+          "size": [
+            0.5,
+            1.4
+          ],
+          "intensity": 14,
+          "color": "#bcd6ff"
+        }
+      ]
+    }
+  },
+  "outputs": {
+    "proof": {
+      "size": [
+        512,
+        512
+      ]
+    },
+    "web": {
+      "size": [
+        2000,
+        2000
+      ]
+    },
+    "clip": {
+      "size": [
+        1080,
+        1080
+      ],
+      "video": true,
+      "loops": 2
+    }
+  },
+  "shots": [
+    {
+      "cameras": [
+        "hero",
+        "top",
+        "cap"
+      ],
+      "outputs": [
+        "proof"
+      ]
+    },
+    {
+      "cameras": [
+        "hero"
+      ],
+      "lighting": [
+        "studio"
+      ],
+      "outputs": [
+        "web"
+      ]
+    },
+    {
+      "cameras": [
+        "spin"
+      ],
+      "lighting": [
+        "studio"
+      ],
+      "outputs": [
+        "clip"
+      ]
+    }
+  ],
+  "naming": "{product}_{variant}_{camera}_{light}_{output}",
+  "qc": {
+    "policy": "catalog"
+  },
+  "corrections": {
+    "allow": [
+      "framing",
+      "exposure"
+    ],
+    "retries": 2,
+    "max_stops": 1
+  },
+  "locked": [
+    "azimuth",
+    "elevation",
+    "fov"
+  ]
+}

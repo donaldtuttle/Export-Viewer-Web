@@ -27,6 +27,14 @@ class ReleaseTests(unittest.TestCase):
                      'skills/export-viewer/SKILL.md'):
             self.assertIn('v' + version, (ROOT / name).read_text(encoding='utf-8'), name)
         self.assertIn('/tree/' + prepare.REV, (ROOT / 'README.md').read_text(encoding='utf-8'))
+        for name in ('CHANGELOG.md', 'skills/export-viewer/SKILL.md'):
+            self.assertIn('kill ' + prepare.SKILL_VERSION, (ROOT / name).read_text(encoding='utf-8'), name)
+
+    def test_upload_holds_every_file_of_the_skill(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from package_skill import FILES
+        here = {p.relative_to(SKILL).as_posix() for p in SKILL.rglob('*') if p.is_file() and '__pycache__' not in p.parts}
+        self.assertEqual(here, set(FILES))
 
     def test_viewer_and_assets_match_the_skill(self):
         self.assertEqual(prepare.viewer_revision(ROOT), prepare.REV)

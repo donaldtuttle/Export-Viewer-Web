@@ -54,6 +54,82 @@ Add lights in normalized world coordinates relative to the product center. Light
 }
 ```
 
+## Film settings
+
+These settings are off by default and need raster rendering (`samples` 0). Only `camera` and `framing` without `margin` also work with path tracing.
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| camera | "Chase camera" | Look through this camera in the GLB. It replaces azimuth, elevation, fov, fill, rotation, offset and distance. Case and underscores do not matter |
+| clip | [1.5, 9000] | Near and far limits in meters. Default is the camera's own. Raise the near limit if distant surfaces flicker |
+| fog | {"color":"#c9b39a","density":0.0004} | Haze that thickens with distance, per meter of the model. The color can also be three linear numbers |
+| bloom | {"strength":0.35,"radius":0.45,"threshold":2.2} | Glow around bright parts. {} uses the viewer's defaults |
+| sun | {"direction":[0.9,0.45,0.1],"intensity":5} | Replaces the built-in key light. The direction points toward the sun in viewer XYZ. `space_sky.py` from ArtIfexia3D prints a matching one |
+| framing | {"subject":"Spacecraft"} | What must stay in frame. See below |
+
+**Sunlight over a landscape.** Add `"reach": 620` to carry a shadow area of ±620 meters along with the camera. Smaller is sharper. `"map": 4096` adds detail. Name open surfaces such as terrain in `"sheets": ["Canyon","Arch*"]`, or light can leak through them. Glowing parts never cast a shadow. `depth` is the length of the shadow volume, 6 × reach by default.
+
+**For a film,** set `ground` to "off" and `showHDR` to true. With the ground off, each frame is drawn once and takes half the time.
+
+```json
+{
+  "size": [1920, 1080],
+  "camera": "Chase camera",
+  "showHDR": true,
+  "ground": "off",
+  "fog": {"color": "#e8b99f", "density": 0.00042},
+  "bloom": {"strength": 0.35, "radius": 0.45, "threshold": 2.2},
+  "sun": {"direction": [0.885, 0.454, 0.105], "color": "#ffc48a", "intensity": 5, "reach": 620, "map": 4096, "sheets": ["Canyon", "Arch*"]},
+  "framing": {"subject": "Spacecraft", "exclude": "Plume*"}
+}
+```
+
+## Framing
+
+`framing` names the subject and measures it in every picture: the gap to each edge, and how much of it is burnt out or black. `{}` measures the whole model. Names can use `*`.
+
+**Product shots** (automatic camera)
+
+- `subject` fits the camera to some parts only, such as the cap of a bottle.
+- `exclude` leaves parts out, such as a cable.
+- `"center": true` centers the visible outline. Without it, the middle of the product's box is centered, and perspective shifts the outline.
+
+**Embedded cameras**
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| margin | none | Smallest gap to keep, as a share of the frame. Without it, nothing is corrected |
+| limit | 20 | Most degrees between the original and the corrected viewing direction, up and sideways together |
+| smooth | 1 | Seconds to ease in and out of a correction |
+| widen | 0 | Most degrees to open the lens, if the subject is too large to fit |
+| occlusion | false | Also measure how much of the subject other solid parts hide. Needs `subject`. Works for product shots too |
+
+The correction only turns the camera. Its path, and the lens unless `widen` is set, stay as they are. It makes small, smooth turns, leaves good passages alone and closes loops. If only pitch or only yaw is needed, it stays with that axis, so a level camera stays level. A turn in both directions can sometimes be slightly smaller. If both are needed, it solves them together and searches for a shorter turn. That search is a good heuristic. It does not prove that none is shorter. An action shot can look better with a cropped wing, so ask before you correct a film that someone has approved.
+
+Check before you render. This takes a second or two and needs no browser.
+
+```sh
+python3 -B scripts/framing.py --model /path/to/flight.glb --fps 60 --shot '{"size":[1920,1080],"camera":"Chase camera","framing":{"subject":"Spacecraft","exclude":"Plume*","margin":0.04}}'
+```
+
+`before` and `after` give the smallest margin, its side and frame, and the number of cropped frames. A negative margin is outside the frame. Large meshes are reduced to their outline, which can hide about 0.1% of their size from the margins. Near a clipping plane, every point counts.
+
+- Skins and animated shape keys are followed in every frame.
+- A clip loops if the length is a whole number of passes and the end pose is left out. Then the correction closes too.
+- A camera under an uneven, rotated scale is refused. Apply that scale before exporting.
+
+Three questions have separate answers:
+
+| Question | Answer in the report |
+| --- | --- |
+| Is it inside the frame edges? | `before`, `after` and `framed`, from geometry |
+| Is it between the near and far planes? | `depth`, along the corrected view. It counts frames where the subject is clipped away and where it is partly cut. `clip` replaces the camera's own planes |
+| Does something hide it? | Only the picture can tell. Set `"occlusion": true` and read `subject.occluded` in the record. Glass, flames, cutout leaves and faces that point away do not count as hiding |
+
+`fits` is true only if the first two are fine and `limit` was kept.
+
+`largest_turn_deg` is the angle between the two viewing directions. `fastest_turn_deg_s` is that angle from frame to frame, and includes the step from the last frame to the first of a loop. `largest_rotation_deg` and `fastest_rotation_deg_s` also count roll.
+
 ## Animation
 
 `animate.py` takes the same `--shot`, `--replay` and `--hdr` options as `render.py`. Choose the motion with `--motion`.
@@ -73,6 +149,10 @@ It pauses the viewer, steps the motion to exact frame times and saves `frame_000
 - `--fps` defaults to 15. Use 15, 30 or 60 for most video. For clips, match the source keys for a frame-accurate result.
 - Loops stop one frame short because the last key repeats the first. Add `--include-end` for a one-shot animation that needs its final pose, such as a physics drop recorded in the web app.
 - `--frames 0:3` renders part of the sequence. Use it for proofs, or to split a long job into separate output folders and processes. Frame numbers stay global, so the parts combine without renaming.
+- `--workers auto` renders with several browsers at once, as many as fit in free memory. The default is 1. Every frame comes out the same.
+- `--resume` finishes a stopped job. `frames.jsonl` lists each frame with its checksum, and only matching files are kept. Use the same command and hardware.
+- `--audio sound.wav` adds sound to the video. It starts at frame 0, also for a partial range, and is cut or padded to the picture. `soundMinusPicture` in the result shows the difference in seconds.
+- `--crf` sets the video quality. Default is 16. Use about 20 for a smaller file.
 - `--video` also writes an H.264 MP4 in the same run and needs ffmpeg on the PATH or `pip install imageio-ffmpeg`. `--loops` repeats the frames in the video only. MP4 has no transparency, so with `transparent` the frames keep their alpha and the video shows the normal view with its `background` and ground.
 - The model is grounded and framed over 25 samples of the whole motion. If `cropped` in the result lists any frames, lower `fill` or set `distance` and render again.
 - Path tracing restarts for every frame. Prove one frame at the intended sample count before committing to a sequence.

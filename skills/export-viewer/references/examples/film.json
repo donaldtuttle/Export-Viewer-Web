@@ -1,0 +1,98 @@
+{
+  "schema": "artifexia-studio/1",
+  "name": "canyon-run",
+  "notes": "One flight through both of its cameras. The chase camera may turn to keep the craft in frame. Fog, sun and bloom come from the lighting.",
+  "products": {
+    "flight": {
+      "file": "fly-hot.glb"
+    }
+  },
+  "cameras": {
+    "chase": {
+      "motion": "clips",
+      "fps": 60,
+      "camera": "Chase camera",
+      "framing": {
+        "subject": "Craft flight",
+        "exclude": "Plume*",
+        "margin": 0.04,
+        "limit": 15,
+        "smooth": 1
+      }
+    },
+    "cockpit": {
+      "motion": "clips",
+      "fps": 60,
+      "camera": "Cockpit camera"
+    }
+  },
+  "lighting": {
+    "dusk": {
+      "hdr": {
+        "file": "sky.hdr"
+      },
+      "showHDR": true,
+      "ground": "off",
+      "environment": 0.95,
+      "exposure": 0.95,
+      "fog": {
+        "color": [
+          0.8,
+          0.47,
+          0.35
+        ],
+        "density": 0.00042
+      },
+      "bloom": {
+        "strength": 0.35,
+        "radius": 0.45,
+        "threshold": 2.2
+      },
+      "sun": {
+        "direction": [
+          0.885,
+          0.454,
+          0.105
+        ],
+        "color": "#ffc48a",
+        "intensity": 5,
+        "reach": 620,
+        "map": 4096,
+        "sheets": [
+          "Canyon",
+          "Arch*"
+        ]
+      }
+    }
+  },
+  "outputs": {
+    "film": {
+      "size": [
+        1920,
+        1080
+      ],
+      "video": true,
+      "audio": {
+        "file": "fly.wav"
+      },
+      "crf": 18
+    }
+  },
+  "shots": [
+    {}
+  ],
+  "naming": "{product}_{camera}_{output}",
+  "qc": {
+    "policy": "cinematic",
+    "limits": {
+      "margin": 0.02
+    }
+  },
+  "corrections": {
+    "allow": [],
+    "retries": 0
+  },
+  "locked": [
+    "fov"
+  ]
+}

@@ -1,26 +1,32 @@
 """Render one reproducible GLB product shot through Export Viewer's own PNG capture."""
 import argparse
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
 from pathlib import Path
 import re
+import secrets
+import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 from urllib.parse import urlsplit
 
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright, Error as PlaywrightError
-from prepare import APP, DEMO, STUDIO, PACKAGES, SCHEMA, VERSION, verified, digest, viewer_revision, record_revision
+from jobs import Rejected, strict
+from prepare import APP, DEMO, STUDIO, PACKAGES, SCHEMA, SKILL_VERSION, verified, digest, viewer_revision, record_revision
 
 DEFAULT = dict(size=[1000,1000], azimuth=32, elevation=20, fov=32, fill=.78,
                rotation=[0,0,0], offset=[0,0,0], distance=None, background='#e5e6e8',
                hdriRotation=0, environment=1, key=.55, showHDR=False, exposure=1.1,
                lights=[], ground='catcher', reflection=.24, roughness=.2, shadow=.35, ao=.6,
-               reflectHDR=False, glass='openpbr', tone='aces', samples=0, transparent='off')
-BASE = 'https://export-viewer.invalid'
+               reflectHDR=False, glass='openpbr', tone='aces', samples=0, transparent='off',
+               camera=None, clip=None, fog=None, bloom=None, sun=None, framing=None)
 CDN = 'https://cdn.jsdelivr.net/npm/'
 
 def require(ok, message):
@@ -35,6 +41,58 @@ def vector(v, k=3, lo=-100, hi=100):
 
 def color(v):
     return isinstance(v,str) and re.fullmatch(r'#[a-fA-F0-9]{6}', v)
+
+def read_json(text):
+    """Read settings from a JSON object on the command line or from a file."""
+    found = strict(text if text.lstrip().startswith('{') else Path(text).read_text(encoding='utf-8'))
+    require(isinstance(found,dict),'Expected a shot object')
+    return found
+
+def group(s, key, allowed, needed=()):
+    """Return an optional group of settings, or {} when it is off."""
+    found = s[key]
+    require(found is None or isinstance(found,dict) and set(needed) <= found.keys() <= set(allowed),
+            f'{key} takes '+', '.join(allowed)+(' and needs '+', '.join(needed) if needed else ''))
+    return found or {}
+
+def named(v):
+    v = [v] if isinstance(v,str) else v
+    return isinstance(v,list) and bool(v) and all(isinstance(i,str) and i.strip() for i in v)
+
+def validate_film(s):
+    """Check the settings for embedded cameras, atmosphere, sunlight and framing."""
+    cam = s['camera']
+    require(cam is None or isinstance(cam,str) and cam.strip(),'camera must be the name of a camera in the GLB')
+    require(s['clip'] is None or cam and vector(s['clip'],2,1e-6,1e7) and s['clip'][0]<s['clip'][1],
+            'clip must be [near, far] in meters and needs an embedded camera')
+    fog = group(s,'fog',('color','density'),('color','density'))
+    require(not fog or (color(fog['color']) or vector(fog['color'],3,0,100)) and number(fog['density'],0,1e4),
+            'fog needs a color, #rrggbb or three linear numbers, and a density per meter')
+    glow = group(s,'bloom',('strength','radius','threshold'))
+    for key,a,b in (('strength',0,1),('radius',0,1),('threshold',.5,10)):
+        require(key not in glow or number(glow[key],a,b), f'bloom {key} must be in [{a}, {b}]')
+    sun = group(s,'sun',('direction','color','intensity','reach','depth','map','sheets'),('direction',))
+    if sun:
+        require(vector(sun['direction']) and any(sun['direction']),'sun direction must point from the scene toward the sun')
+        require('color' not in sun or color(sun['color']),'sun color must be #rrggbb')
+        for key in ('intensity','reach','depth'):
+            require(key not in sun or number(sun[key],0 if key=='intensity' else 1e-6,1e6),'Invalid sun '+key)
+        require('reach' not in sun or cam,'sun reach follows an embedded camera. Set camera too')
+        require(not {'depth','sheets'} & sun.keys() or 'reach' in sun,'sun depth and sheets need reach')
+        require(sun.get('map',2048) in (1024,2048,4096,8192),'sun map must be 1024, 2048, 4096 or 8192')
+        require('sheets' not in sun or named(sun['sheets']),'sun sheets must name parts')
+    f = group(s,'framing',('subject','exclude','center','margin','limit','smooth','widen','occlusion'))
+    for key in ('subject','exclude'):
+        require(key not in f or named(f[key]),f'framing {key} must name one or more parts')
+    for key,b in (('margin',.45),('limit',90),('smooth',10),('widen',60)):
+        require(f.get(key) is None or number(f[key],0,b) and cam,f'framing {key} must be in [0, {b}] with an embedded camera')
+    require(type(f.get('center',False)) is bool and not (cam and f.get('center')),
+            'framing center is true or false, and only for the automatic camera')
+    require(type(f.get('occlusion',False)) is bool and not (f.get('occlusion') and 'subject' not in f),
+            'framing occlusion is true or false, and needs a subject')
+    film = [k for k in ('clip','fog','bloom','sun') if s[k] is not None]+['framing margin']*(f.get('margin') is not None)
+    require(not s['samples'] or not film,', '.join(film)+' need raster. Set samples to 0')
+    require(s['transparent']=='off' or s['fog'] is s['bloom'] is None,'A transparent PNG cannot hold fog or bloom')
 
 def validate(s):
     require(s.keys() == DEFAULT.keys(), 'Unknown shot keys: '+', '.join(s.keys()-DEFAULT.keys()))
@@ -66,6 +124,7 @@ def validate(s):
                 and number(light.get('intensity'),0,1e6), 'Invalid light definition')
         require(vector(light.get('size'),2,.001,100) if kind=='area' else 'size' not in light,
                 'Only area lights take a required [width,height]')
+    validate_film(s)
 
 def inspect_model(path):
     with path.open('rb') as f:
@@ -90,14 +149,47 @@ def browser_path(runtime, explicit):
                 env={**os.environ,'TMPDIR':str(temp)},text=True).strip()
     return None
 
+@contextmanager
+def serve(files):
+    """Offer a few files to this computer's browser, under an address that no other page can guess.
+
+    Passing a large model through Playwright instead makes several copies of it in memory.
+    """
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            path,mime = files.get(self.path.split('?')[0].removeprefix(root),(None,None))
+            if not path:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header('Content-Type',mime)
+            self.send_header('Content-Length',str(path.stat().st_size))
+            self.end_headers()
+            with path.open('rb') as f:
+                shutil.copyfileobj(f,self.wfile,1024*1024)
+        def log_message(self, *_):
+            pass
+    root = f'/{secrets.token_hex(16)}/'
+    server = ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        yield f'http://127.0.0.1:{server.server_port}{root}'
+    finally:
+        server.shutdown()
+        server.server_close()
+
 def load(page, runtime, model, hdr, errors):
     # Intercept all page requests. The app's two startup URLs are local file slots.
     # Only the pinned code, local resources and these exact assets are visible.
     assets = {
-        BASE+'/'+APP+'?mobile=0':(verified(runtime,APP),'text/html; charset=utf-8'),
-        BASE+'/'+DEMO:(model,'model/gltf-binary'),
-        BASE+'/FlashLight_ENV.hdr':(hdr,'application/octet-stream'),
+        APP:(verified(runtime,APP),'text/html; charset=utf-8'),
+        DEMO:(model,'model/gltf-binary'),
+        'FlashLight_ENV.hdr':(hdr,'application/octet-stream'),
     }
+    with serve(assets) as base:
+        open_viewer(page,runtime,base,{base+name for name in assets},errors)
+
+def open_viewer(page, runtime, base, allowed, errors):
     modules = runtime/'node_modules'
     prefixes = {}
     for package,version in PACKAGES.items():
@@ -107,9 +199,8 @@ def load(page, runtime, model, hdr, errors):
         prefixes[CDN+package+'@'+version+'/'] = folder
     def intercept(route):
         url = route.request.url
-        if url in assets:
-            path,mime = assets[url]
-            return route.fulfill(path=path,content_type=mime)
+        if url.split('?')[0] in allowed:
+            return route.continue_()
         for prefix,folder in prefixes.items():
             if not url.startswith(prefix):
                 continue
@@ -127,22 +218,32 @@ def load(page, runtime, model, hdr, errors):
             errors.append(msg.text[:600])
     page.on('console',log)
     page.add_init_script("localStorage.setItem('gltfViewer.autoDrop','false')")
-    page.goto(BASE+'/'+APP+'?mobile=0',wait_until='domcontentloaded')
+    page.goto(base+APP+'?mobile=0',wait_until='domcontentloaded')
     page.wait_for_function('() => window.viewer?.models.length===1 && !!viewer.env.equirect')
 
 # captureFrame submits the canvas synchronously. Read the sample count before
 # asynchronous PNG encoding can add more path samples.
+# direct.js adds aim() and measure() when a shot needs them. Both must share the draw's task,
+# because the viewer's own loop puts its camera and key light back before the next one.
 CAPTURE = """async () => {
   const v = viewer, p = v.pt, sent = window.sentAt ??= [];
   // Chromium silently drops an eleventh download within one second.
   const wait = sent.length < 10 ? 0 : sent.shift() + 1050 - performance.now();
   if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+  window.aim?.();
   const capture = v.saveScreenshot();
   const samples = p.enabled ? p.tracer.samples : 0;
+  const subject = window.measure?.();
+  window.rest?.();
   const camera = await capture;
   sent.push(performance.now());
   if (!camera) throw Error('No screenshot returned by viewer');
-  return {camera, samples, lost: v.renderer.getContext().isContextLost()};
+  return {camera, samples, subject, lost: v.renderer.getContext().isContextLost()};
+}"""
+READY = """n => {
+  const p = viewer.pt;
+  return p.enabled && !p.loading && !p.sceneDirty && !p.cameraDirty &&
+    !p.tracer.isCompiling && p.tracer.samples >= n;
 }"""
 
 def setup(s):
@@ -176,12 +277,14 @@ def capture(page, s, path, solid=None):
         page.evaluate(VIEW,[cut['ground']!='off',False])
     # The viewer's canvas is opaque. Whatever differs between a black and a white
     # background shows through, which recovers soft shadows, reflections and edges.
-    plates = []
+    plates, subject = [], None
     with tempfile.TemporaryDirectory() as td:
         for name in ('#000000','#ffffff'):
             page.evaluate("c => viewer.setBackgroundColor(c,{save:false,quiet:true})",name)
             plate = Path(td)/(name[1:]+'.png')
             result = save(plate)
+            # White would shine through clear parts and read as blown highlights.
+            subject = result['subject'] = subject or result['subject']
             with Image.open(plate) as im:
                 plates.append(im.convert('RGB'))
     black,white = plates
@@ -195,7 +298,9 @@ def capture(page, s, path, solid=None):
     result['camera']['look']['color'] = s['background']
     return result
 
-def run(args, s, model, hdr, tmp):
+@contextmanager
+def studio(args, s, model, hdr, motion=None, parts=None, aim=None):
+    """Open a browser with the model placed, lit and framed. Yield the page, its facts and its errors."""
     runtime = args.runtime.resolve()
     errors = []
     shell = browser_path(runtime,args.browser)
@@ -211,27 +316,52 @@ def run(args, s, model, hdr, tmp):
             page.set_default_timeout(args.timeout*1000)
             load(page,runtime,model,hdr,errors)
             require(not errors,'Viewer failed to load')
-            stats = page.evaluate(Path(__file__).with_name('direct.js').read_text(encoding='utf-8'),
-                                  dict(s=setup(s),modelName=model.name,hdrName=hdr.name))
+            require(not motion or motion['kind']!='clips' or page.evaluate('() => !!viewer.models[0].mixer'),
+                    'The viewer found no playable clip')
+            try:
+                stats = page.evaluate(Path(__file__).with_name('direct.js').read_text(encoding='utf-8'),
+                                      dict(s=s,modelName=model.name,hdrName=hdr.name,motion=motion,parts=parts or {},aim=aim))
+            except PlaywrightError as exc:
+                # An error that direct.js raised itself would come back every time.
+                message = str(exc).split(': Error: ')
+                raise (Rejected(message[1].split('\n')[0]) if len(message)>1 else exc) from exc
             stats['chromium'] = b.version
-            if s['samples']:
-                page.wait_for_function("""n => {
-                    const p = viewer.pt;
-                    return p.enabled && !p.loading && !p.sceneDirty && !p.cameraDirty &&
-                      !p.tracer.isCompiling && p.tracer.samples >= n;
-                }""",arg=s['samples'])
-            result = capture(page,s,tmp)
-            require(not errors and not result['lost'],'Rendering failed')
-            require(result['samples']>=s['samples'], 'Requested samples were not reached')
-            stats['samples'] = result['samples']
-            camera = result['camera']
-            for key in ('id','name'):
-                camera.pop(key,None)
-            return camera,stats
+            yield page,stats,errors
+        except Rejected:
+            raise
         except (PlaywrightError,ValueError) as exc:
             raise ValueError(str(exc)+' '+' | '.join(errors[:4])) from exc
         finally:
             b.close()
+
+def run(args, s, model, hdr, tmp):
+    parts,aim,framed = plan(s,model)
+    aim = aim and dict(turn=aim['turn'][0],fov=aim['fov'])
+    with studio(args,setup(s),model,hdr,parts=parts,aim=aim) as (page,stats,errors):
+        if s['samples']:
+            page.wait_for_function(READY,arg=s['samples'])
+        result = capture(page,s,tmp)
+        require(not errors and not result['lost'],'Rendering failed')
+        require(result['samples']>=s['samples'], 'Requested samples were not reached')
+        stats['samples'] = result['samples']
+        if result['subject']:
+            stats['subject'] = result['subject']
+        if framed:
+            stats['framing'] = {**framed,'turn_deg':aim['turn'] if aim else [0,0]}
+        camera = result['camera']
+        for key in ('id','name'):
+            camera.pop(key,None)
+        return camera,stats
+
+def plan(s, model, *timeline):
+    """Resolve part names and aim an embedded camera. Plain product shots skip this and need no NumPy."""
+    if not (s['camera'] or s['framing'] or s['sun']):
+        return {},None,None
+    try:
+        import framing
+    except ImportError:
+        raise ValueError('Embedded cameras and framing need NumPy: python3 -m pip install numpy') from None
+    return framing.plan(s,model,*timeline)
 
 def read_replay(args, revision, model, hdr):
     if not args.replay:
@@ -270,9 +400,7 @@ def main():
     prior = read_replay(args, revision, model, hdr)
     if prior:
         s.update(prior['settings'])
-    changes = json.loads(args.shot if args.shot.lstrip().startswith('{') else Path(args.shot).read_text(encoding='utf-8'))
-    require(isinstance(changes,dict),'Expected a shot object')
-    s.update(changes)
+    s.update(read_json(args.shot))
     validate(s)
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as td:
@@ -281,7 +409,7 @@ def main():
         with Image.open(tmp) as im:
             require(im.format=='PNG' and list(im.size)==s['size'],'Unexpected screenshot format or dimensions')
             require(any(a!=b for a,b in im.getextrema()),'Uniform image. Check lighting, material and framing.')
-        data = dict(schema=SCHEMA,viewer=revision,skillVersion=VERSION,settings=s,camera=camera,observed=stats,
+        data = dict(schema=SCHEMA,viewer=revision,skillVersion=SKILL_VERSION,settings=s,camera=camera,observed=stats,
                     model=dict(name=model.name,sha256=digest(model),generator=generator),
                     hdr=dict(name=hdr.name,sha256=digest(hdr)),png=dict(name=output.name,sha256=digest(tmp)))
         serialized = json.dumps(data,indent=2,allow_nan=False)+'\n'

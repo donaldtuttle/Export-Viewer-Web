@@ -1,5 +1,37 @@
 # Export Viewer changelog
 
+## Skill 1.1.0
+
+The web viewer is unchanged and stays at v1.0.0.
+
+### Added
+
+- Look through a camera inside a GLB, for stills and animation, with fog, bloom and a sun whose shadows travel with the camera.
+- Measure how the subject sits in the frame before rendering. Turn an embedded camera just enough to keep it there.
+- Render a whole product line from one production JSON with `produce.py`, and share that file with ArtIfexia3D.
+- Check stills, sequences and videos with `qc.py`. It writes a report with suggested fixes, contact sheets and questions for a visual review.
+- `animate.py`: several browsers at once, verified resume, sound and video quality.
+- An approval holds only for the production, jobs, settings, limits, questions, completed checks, file and sheet checksums it was given for.
+- `produce.py` checks every expected frame, record and video in each run, and restores only what is missing or damaged.
+- Output names that would collide are refused before rendering, also where capitals make no difference. Files of an earlier plan move only with `--replace`.
+- Every frame in a log names its job. A resumed job refuses frames whose job or renderer is unknown.
+- A contact sheet counts only for the jobs and the take that it shows. After another `--only` or a stop, a normal run draws it again without rendering.
+- Only files that were drawn here and never changed are replaced or removed. Notes on or beside a contact sheet are kept.
+- A finish is used only while the base model it was built from is still the file on disk.
+- Framing follows skins and animated shape keys. It reports frame edges, near and far planes, and occlusion separately. Its limit counts both axes together.
+
+### Fixed
+
+- Animated GLB files stopped with "Failed to execute 'contains' on 'Node'". The AgX and neutral tone mappers failed the same way.
+- Animations stopped after ten frames if they rendered faster than ten frames per second, because Chromium drops further downloads. This can affect any computer with a graphics card.
+- Loading a large GLB could take several gigabytes in the Playwright driver, a different amount each time. Models now load from a temporary local server.
+- An interrupted video encode could leave a partial file under the final name. Videos now appear only when complete.
+
+### Compatibility
+
+- Shots and animations without the new settings give the same pixels as before. Earlier records still replay.
+- Embedded cameras and framing need NumPy. Automatic worker numbers need psutil.
+
 ## v1.0.0
 
 First numbered release of the web viewer and its companion skill.

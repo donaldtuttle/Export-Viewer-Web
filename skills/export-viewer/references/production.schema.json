@@ -1,0 +1,1460 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ArtIfexia Studio production",
+ "description": "One file that ArtIfexia3D and Export Viewer share. variants.py in ArtIfexia3D builds the variants and fills in checksums. produce.py in Export Viewer renders and checks them. Later parts of a shot win: camera, lighting, output, then the settings of the shot.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "artifexia-studio/1"
+  },
+  "name": {
+   "type": "string"
+  },
+  "notes": {
+   "type": "string"
+  },
+  "products": {
+   "type": "object",
+   "minProperties": 1,
+   "propertyNames": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "$ref": "#/$defs/file"
+     },
+     "sha256": {
+      "$ref": "#/$defs/sha256"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "variants": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+      },
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "file": {
+         "$ref": "#/$defs/file"
+        },
+        "sha256": {
+         "$ref": "#/$defs/sha256"
+        },
+        "baked": {
+         "type": "object",
+         "description": "Written by variants.py: checksums of the finish and the base model that the file was built from. If either changes, the file has to be built again",
+         "properties": {
+          "look": {
+           "$ref": "#/$defs/sha256"
+          },
+          "base": {
+           "$ref": "#/$defs/sha256"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "look",
+          "base"
+         ]
+        },
+        "materials": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "object",
+          "properties": {
+           "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+           },
+           "glow_color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+           },
+           "plain": {
+            "type": "boolean",
+            "description": "Remove the textures first"
+           },
+           "metallic": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "clearcoat": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "clearcoat_roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "transmission": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "glow": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+           },
+           "ior": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3
+           }
+          },
+          "additionalProperties": false,
+          "description": "Values to change. The rest stay as they are"
+         },
+         "description": "Finishes by material name. A new name needs a color"
+        },
+        "parts": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         },
+         "description": "Material name by part name"
+        },
+        "notes": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "description": "Finishes, or other GLB files of the same product"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "file"
+    ]
+   },
+   "description": "GLB files and their variants"
+  },
+  "cameras": {
+   "type": "object",
+   "minProperties": 1,
+   "propertyNames": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "size": {
+      "$ref": "#/$defs/size"
+     },
+     "azimuth": {
+      "$ref": "#/$defs/azimuth"
+     },
+     "elevation": {
+      "$ref": "#/$defs/elevation"
+     },
+     "fov": {
+      "$ref": "#/$defs/fov"
+     },
+     "fill": {
+      "$ref": "#/$defs/fill"
+     },
+     "rotation": {
+      "$ref": "#/$defs/rotation"
+     },
+     "offset": {
+      "$ref": "#/$defs/offset"
+     },
+     "distance": {
+      "$ref": "#/$defs/distance"
+     },
+     "background": {
+      "$ref": "#/$defs/background"
+     },
+     "hdriRotation": {
+      "$ref": "#/$defs/hdriRotation"
+     },
+     "environment": {
+      "$ref": "#/$defs/environment"
+     },
+     "key": {
+      "$ref": "#/$defs/key"
+     },
+     "showHDR": {
+      "$ref": "#/$defs/showHDR"
+     },
+     "exposure": {
+      "$ref": "#/$defs/exposure"
+     },
+     "lights": {
+      "$ref": "#/$defs/lights"
+     },
+     "ground": {
+      "$ref": "#/$defs/ground"
+     },
+     "reflection": {
+      "$ref": "#/$defs/reflection"
+     },
+     "roughness": {
+      "$ref": "#/$defs/roughness"
+     },
+     "shadow": {
+      "$ref": "#/$defs/shadow"
+     },
+     "ao": {
+      "$ref": "#/$defs/ao"
+     },
+     "reflectHDR": {
+      "$ref": "#/$defs/reflectHDR"
+     },
+     "glass": {
+      "$ref": "#/$defs/glass"
+     },
+     "tone": {
+      "$ref": "#/$defs/tone"
+     },
+     "samples": {
+      "$ref": "#/$defs/samples"
+     },
+     "transparent": {
+      "$ref": "#/$defs/transparent"
+     },
+     "camera": {
+      "$ref": "#/$defs/camera"
+     },
+     "clip": {
+      "$ref": "#/$defs/clip"
+     },
+     "fog": {
+      "$ref": "#/$defs/fog"
+     },
+     "bloom": {
+      "$ref": "#/$defs/bloom"
+     },
+     "sun": {
+      "$ref": "#/$defs/sun"
+     },
+     "framing": {
+      "$ref": "#/$defs/framing"
+     },
+     "motion": {
+      "$ref": "#/$defs/motion"
+     },
+     "seconds": {
+      "$ref": "#/$defs/seconds"
+     },
+     "fps": {
+      "$ref": "#/$defs/fps"
+     },
+     "includeEnd": {
+      "$ref": "#/$defs/includeEnd"
+     },
+     "notes": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "description": "Automatic product cameras or cameras inside the GLB, with optional motion"
+  },
+  "lighting": {
+   "type": "object",
+   "minProperties": 1,
+   "propertyNames": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "size": {
+      "$ref": "#/$defs/size"
+     },
+     "azimuth": {
+      "$ref": "#/$defs/azimuth"
+     },
+     "elevation": {
+      "$ref": "#/$defs/elevation"
+     },
+     "fov": {
+      "$ref": "#/$defs/fov"
+     },
+     "fill": {
+      "$ref": "#/$defs/fill"
+     },
+     "rotation": {
+      "$ref": "#/$defs/rotation"
+     },
+     "offset": {
+      "$ref": "#/$defs/offset"
+     },
+     "distance": {
+      "$ref": "#/$defs/distance"
+     },
+     "background": {
+      "$ref": "#/$defs/background"
+     },
+     "hdriRotation": {
+      "$ref": "#/$defs/hdriRotation"
+     },
+     "environment": {
+      "$ref": "#/$defs/environment"
+     },
+     "key": {
+      "$ref": "#/$defs/key"
+     },
+     "showHDR": {
+      "$ref": "#/$defs/showHDR"
+     },
+     "exposure": {
+      "$ref": "#/$defs/exposure"
+     },
+     "lights": {
+      "$ref": "#/$defs/lights"
+     },
+     "ground": {
+      "$ref": "#/$defs/ground"
+     },
+     "reflection": {
+      "$ref": "#/$defs/reflection"
+     },
+     "roughness": {
+      "$ref": "#/$defs/roughness"
+     },
+     "shadow": {
+      "$ref": "#/$defs/shadow"
+     },
+     "ao": {
+      "$ref": "#/$defs/ao"
+     },
+     "reflectHDR": {
+      "$ref": "#/$defs/reflectHDR"
+     },
+     "glass": {
+      "$ref": "#/$defs/glass"
+     },
+     "tone": {
+      "$ref": "#/$defs/tone"
+     },
+     "samples": {
+      "$ref": "#/$defs/samples"
+     },
+     "transparent": {
+      "$ref": "#/$defs/transparent"
+     },
+     "camera": {
+      "$ref": "#/$defs/camera"
+     },
+     "clip": {
+      "$ref": "#/$defs/clip"
+     },
+     "fog": {
+      "$ref": "#/$defs/fog"
+     },
+     "bloom": {
+      "$ref": "#/$defs/bloom"
+     },
+     "sun": {
+      "$ref": "#/$defs/sun"
+     },
+     "framing": {
+      "$ref": "#/$defs/framing"
+     },
+     "hdr": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "file": {
+          "$ref": "#/$defs/file"
+         },
+         "sha256": {
+          "$ref": "#/$defs/sha256"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "file"
+        ],
+        "description": "Radiance HDR. Without it, the bundled 2K studio"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "notes": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "description": "Environment, lights, exposure and background"
+  },
+  "outputs": {
+   "type": "object",
+   "minProperties": 1,
+   "propertyNames": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "size": {
+      "$ref": "#/$defs/size"
+     },
+     "azimuth": {
+      "$ref": "#/$defs/azimuth"
+     },
+     "elevation": {
+      "$ref": "#/$defs/elevation"
+     },
+     "fov": {
+      "$ref": "#/$defs/fov"
+     },
+     "fill": {
+      "$ref": "#/$defs/fill"
+     },
+     "rotation": {
+      "$ref": "#/$defs/rotation"
+     },
+     "offset": {
+      "$ref": "#/$defs/offset"
+     },
+     "distance": {
+      "$ref": "#/$defs/distance"
+     },
+     "background": {
+      "$ref": "#/$defs/background"
+     },
+     "hdriRotation": {
+      "$ref": "#/$defs/hdriRotation"
+     },
+     "environment": {
+      "$ref": "#/$defs/environment"
+     },
+     "key": {
+      "$ref": "#/$defs/key"
+     },
+     "showHDR": {
+      "$ref": "#/$defs/showHDR"
+     },
+     "exposure": {
+      "$ref": "#/$defs/exposure"
+     },
+     "lights": {
+      "$ref": "#/$defs/lights"
+     },
+     "ground": {
+      "$ref": "#/$defs/ground"
+     },
+     "reflection": {
+      "$ref": "#/$defs/reflection"
+     },
+     "roughness": {
+      "$ref": "#/$defs/roughness"
+     },
+     "shadow": {
+      "$ref": "#/$defs/shadow"
+     },
+     "ao": {
+      "$ref": "#/$defs/ao"
+     },
+     "reflectHDR": {
+      "$ref": "#/$defs/reflectHDR"
+     },
+     "glass": {
+      "$ref": "#/$defs/glass"
+     },
+     "tone": {
+      "$ref": "#/$defs/tone"
+     },
+     "samples": {
+      "$ref": "#/$defs/samples"
+     },
+     "transparent": {
+      "$ref": "#/$defs/transparent"
+     },
+     "camera": {
+      "$ref": "#/$defs/camera"
+     },
+     "clip": {
+      "$ref": "#/$defs/clip"
+     },
+     "fog": {
+      "$ref": "#/$defs/fog"
+     },
+     "bloom": {
+      "$ref": "#/$defs/bloom"
+     },
+     "sun": {
+      "$ref": "#/$defs/sun"
+     },
+     "framing": {
+      "$ref": "#/$defs/framing"
+     },
+     "video": {
+      "$ref": "#/$defs/video"
+     },
+     "audio": {
+      "$ref": "#/$defs/audio"
+     },
+     "loops": {
+      "$ref": "#/$defs/loops"
+     },
+     "crf": {
+      "$ref": "#/$defs/crf"
+     },
+     "notes": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "description": "Size, quality and file format"
+  },
+  "shots": {
+   "type": "array",
+   "minItems": 1,
+   "description": "Every combination is rendered. Leave a list out for all entries. Names may use *",
+   "items": {
+    "type": "object",
+    "properties": {
+     "products": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ]
+     },
+     "variants": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ]
+     },
+     "cameras": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ]
+     },
+     "lighting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ]
+     },
+     "outputs": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       }
+      ]
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "size": {
+        "$ref": "#/$defs/size"
+       },
+       "azimuth": {
+        "$ref": "#/$defs/azimuth"
+       },
+       "elevation": {
+        "$ref": "#/$defs/elevation"
+       },
+       "fov": {
+        "$ref": "#/$defs/fov"
+       },
+       "fill": {
+        "$ref": "#/$defs/fill"
+       },
+       "rotation": {
+        "$ref": "#/$defs/rotation"
+       },
+       "offset": {
+        "$ref": "#/$defs/offset"
+       },
+       "distance": {
+        "$ref": "#/$defs/distance"
+       },
+       "background": {
+        "$ref": "#/$defs/background"
+       },
+       "hdriRotation": {
+        "$ref": "#/$defs/hdriRotation"
+       },
+       "environment": {
+        "$ref": "#/$defs/environment"
+       },
+       "key": {
+        "$ref": "#/$defs/key"
+       },
+       "showHDR": {
+        "$ref": "#/$defs/showHDR"
+       },
+       "exposure": {
+        "$ref": "#/$defs/exposure"
+       },
+       "lights": {
+        "$ref": "#/$defs/lights"
+       },
+       "ground": {
+        "$ref": "#/$defs/ground"
+       },
+       "reflection": {
+        "$ref": "#/$defs/reflection"
+       },
+       "roughness": {
+        "$ref": "#/$defs/roughness"
+       },
+       "shadow": {
+        "$ref": "#/$defs/shadow"
+       },
+       "ao": {
+        "$ref": "#/$defs/ao"
+       },
+       "reflectHDR": {
+        "$ref": "#/$defs/reflectHDR"
+       },
+       "glass": {
+        "$ref": "#/$defs/glass"
+       },
+       "tone": {
+        "$ref": "#/$defs/tone"
+       },
+       "samples": {
+        "$ref": "#/$defs/samples"
+       },
+       "transparent": {
+        "$ref": "#/$defs/transparent"
+       },
+       "camera": {
+        "$ref": "#/$defs/camera"
+       },
+       "clip": {
+        "$ref": "#/$defs/clip"
+       },
+       "fog": {
+        "$ref": "#/$defs/fog"
+       },
+       "bloom": {
+        "$ref": "#/$defs/bloom"
+       },
+       "sun": {
+        "$ref": "#/$defs/sun"
+       },
+       "framing": {
+        "$ref": "#/$defs/framing"
+       },
+       "motion": {
+        "$ref": "#/$defs/motion"
+       },
+       "seconds": {
+        "$ref": "#/$defs/seconds"
+       },
+       "fps": {
+        "$ref": "#/$defs/fps"
+       },
+       "includeEnd": {
+        "$ref": "#/$defs/includeEnd"
+       },
+       "video": {
+        "$ref": "#/$defs/video"
+       },
+       "audio": {
+        "$ref": "#/$defs/audio"
+       },
+       "loops": {
+        "$ref": "#/$defs/loops"
+       },
+       "crf": {
+        "$ref": "#/$defs/crf"
+       }
+      },
+      "additionalProperties": false,
+      "description": "Settings for this entry only"
+     },
+     "notes": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "naming": {
+   "type": "string",
+   "description": "File name from {product}, {variant}, {camera}, {light} and {output}"
+  },
+  "qc": {
+   "type": "object",
+   "properties": {
+    "policy": {
+     "enum": [
+      "catalog",
+      "advertising",
+      "technical",
+      "macro",
+      "cinematic"
+     ]
+    },
+    "limits": {
+     "type": "object",
+     "properties": {
+      "margin": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "center": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "fill": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "blown": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "black": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "floating": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "clearance": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1000000.0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "blank": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Share of the frames of a film that may be one flat color"
+      },
+      "occluded": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "jump": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 1000
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "mean": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "description": "Replace the limits of the policy. null switches a check off"
+    }
+   },
+   "additionalProperties": false
+  },
+  "corrections": {
+   "type": "object",
+   "properties": {
+    "allow": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "framing",
+       "exposure",
+       "clip"
+      ]
+     },
+     "uniqueItems": true
+    },
+    "retries": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10
+    },
+    "max_stops": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 5,
+     "description": "Most stops that exposure may move"
+    }
+   },
+   "additionalProperties": false,
+   "description": "What may be changed and rendered again without asking"
+  },
+  "locked": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^(size|azimuth|elevation|fov|fill|rotation|offset|distance|background|hdriRotation|environment|key|showHDR|exposure|lights|ground|reflection|roughness|shadow|ao|reflectHDR|glass|tone|samples|transparent|camera|clip|fog|bloom|sun|framing)(\\.[a-z]+)?$"
+   },
+   "description": "Settings that no correction may touch, such as fov or framing.center"
+  }
+ },
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "products",
+  "cameras",
+  "lighting",
+  "outputs",
+  "shots"
+ ],
+ "$defs": {
+  "file": {
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^(?![/\\\\])(?![A-Za-z]:)",
+   "description": "Path relative to the production file"
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "Filled in by variants.py or produce.py --lock. A file that differs is refused"
+  },
+  "size": {
+   "type": "array",
+   "items": {
+    "type": "integer",
+    "minimum": 96,
+    "maximum": 4096
+   },
+   "minItems": 2,
+   "maxItems": 2
+  },
+  "azimuth": {
+   "type": "number",
+   "minimum": -3600,
+   "maximum": 3600
+  },
+  "elevation": {
+   "type": "number",
+   "minimum": -89.95,
+   "maximum": 89.95
+  },
+  "fov": {
+   "type": "number",
+   "minimum": 15,
+   "maximum": 100,
+   "description": "Vertical field of view in degrees"
+  },
+  "fill": {
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 1
+  },
+  "rotation": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": -3600,
+    "maximum": 3600
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "offset": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": -100,
+    "maximum": 100
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "distance": {
+   "anyOf": [
+    {
+     "type": "number",
+     "minimum": 0.01,
+     "maximum": 1000
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "background": {
+   "type": "string",
+   "pattern": "^#[0-9a-fA-F]{6}$"
+  },
+  "hdriRotation": {
+   "type": "number",
+   "minimum": -3600,
+   "maximum": 3600
+  },
+  "environment": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 100
+  },
+  "key": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 100
+  },
+  "showHDR": {
+   "type": "boolean"
+  },
+  "exposure": {
+   "type": "number",
+   "minimum": 0.001,
+   "maximum": 100
+  },
+  "lights": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "enum": [
+       "area",
+       "spot",
+       "point",
+       "directional"
+      ]
+     },
+     "position": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": -100,
+       "maximum": 100
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+     },
+     "intensity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000.0
+     },
+     "size": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0.001,
+       "maximum": 100
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "type",
+     "position",
+     "color",
+     "intensity"
+    ]
+   }
+  },
+  "ground": {
+   "enum": [
+    "off",
+    "catcher",
+    "only",
+    "lit"
+   ]
+  },
+  "reflection": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "roughness": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "shadow": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "ao": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "reflectHDR": {
+   "type": "boolean"
+  },
+  "glass": {
+   "enum": [
+    "openpbr",
+    "strict"
+   ]
+  },
+  "tone": {
+   "enum": [
+    "aces",
+    "agx",
+    "neutral"
+   ]
+  },
+  "samples": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 65536,
+   "description": "0 for raster, 4 or more for path tracing"
+  },
+  "transparent": {
+   "enum": [
+    "off",
+    "subject",
+    "ground"
+   ]
+  },
+  "camera": {
+   "anyOf": [
+    {
+     "type": "string",
+     "minLength": 1,
+     "description": "Name of a camera inside the GLB. It replaces azimuth, elevation, fov, fill, rotation, offset and distance"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "clip": {
+   "anyOf": [
+    {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 1e-06,
+      "maximum": 10000000.0
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "[near, far] in meters for the embedded camera"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "fog": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "color": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       ]
+      },
+      "density": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 10000.0,
+       "description": "Per meter of the model"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "color",
+      "density"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "bloom": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "strength": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "radius": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "threshold": {
+       "type": "number",
+       "minimum": 0.5,
+       "maximum": 10
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "sun": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "direction": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": -100,
+        "maximum": 100
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "color": {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1000000.0
+      },
+      "reach": {
+       "type": "number",
+       "minimum": 1e-06,
+       "maximum": 1000000.0,
+       "description": "Half width of the shadow area in meters. It travels with the embedded camera"
+      },
+      "depth": {
+       "type": "number",
+       "minimum": 1e-06,
+       "maximum": 1000000.0
+      },
+      "map": {
+       "enum": [
+        1024,
+        2048,
+        4096,
+        8192
+       ]
+      },
+      "sheets": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 1
+        },
+        {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "direction"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "framing": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "subject": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 1
+        },
+        {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       ]
+      },
+      "exclude": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 1
+        },
+        {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       ]
+      },
+      "center": {
+       "type": "boolean"
+      },
+      "margin": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 0.45,
+         "description": "Smallest gap to a frame edge. Turns the embedded camera where needed"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "limit": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 90,
+       "description": "Most degrees between the original and the corrected viewing direction"
+      },
+      "smooth": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 10,
+       "description": "Seconds to ease in and out"
+      },
+      "widen": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 60,
+       "description": "Most degrees to open the lens if the subject cannot fit"
+      },
+      "occlusion": {
+       "type": "boolean",
+       "description": "Measure how much of the subject other solid parts hide. Needs a subject"
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "motion": {
+   "enum": [
+    "clips",
+    "turntable",
+    "orbit"
+   ]
+  },
+  "seconds": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 600
+  },
+  "fps": {
+   "type": "number",
+   "minimum": 1,
+   "maximum": 120
+  },
+  "includeEnd": {
+   "type": "boolean"
+  },
+  "video": {
+   "type": "boolean"
+  },
+  "audio": {
+   "type": "object",
+   "properties": {
+    "file": {
+     "$ref": "#/$defs/file"
+    },
+    "sha256": {
+     "$ref": "#/$defs/sha256"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "file"
+   ],
+   "description": "Sound for the video"
+  },
+  "loops": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "crf": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 51
+  }
+ }
+}

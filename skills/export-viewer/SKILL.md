@@ -1,11 +1,22 @@
 ---
 name: export-viewer
-description: Direct product photography in Don Tuttle’s Export Viewer Web. Use to open a GLB, frame a product, rotate HDR lighting, adjust camera, shadows and ground reflections, compare KeyShot glass, capture a clean or transparent PNG, render a turntable, camera orbit or animated GLB to frames and MP4, or revise a prior shot while locking other settings. Use for ArtIfexia3D-to-viewer handoffs and repeatable multi-angle or lighting studies.
+description: Direct product photography in Don Tuttle’s Export Viewer Web. Use to open a GLB, frame a product, rotate HDR lighting, adjust camera, shadows and ground reflections, compare KeyShot glass, capture a clean or transparent PNG, render a turntable, camera orbit or animated GLB to frames and MP4, or revise a prior shot while locking other settings. Film through cameras inside a GLB with fog, sun, glow and sound, and keep the subject in frame. Render a product line across finishes, cameras and lighting from one production JSON, check every picture and correct it within set limits. Use for ArtIfexia3D-to-viewer handoffs and repeatable multi-angle or lighting studies.
 ---
 
-# Export Viewer v1.0.0
+# Export Viewer v1.0.0, skill 1.1.0
 
 Turn conversational art direction into a reproducible shot. Use the actual Export Viewer application, its WebGL renderer and its Save Screenshot action. Keep the original GLB and HDR intact. Run in a private local browser session separate from the user's live tabs.
+
+## Choose the job
+
+| Request | Tool | Read |
+| --- | --- | --- |
+| One still | `render.py` | [Shot controls](references/shots.md) |
+| Turntable, orbit or a GLB's own animation | `animate.py` | [Animation](references/shots.md#animation) |
+| A film through a camera inside the GLB | `animate.py` with `camera` | [Film settings](references/shots.md#film-settings) |
+| Several finishes, views or lighting setups | `produce.py` | [Productions](references/production.md) |
+| "Is this good enough to deliver?" | `qc.py` | [Quality control](references/production.md#quality-control) |
+| "Does the subject stay in frame?" before rendering | `framing.py` | [Framing](references/shots.md#framing) |
 
 ## Plan the shot
 
@@ -15,7 +26,7 @@ Turn conversational art direction into a reproducible shot. Use the actual Expor
 
 ## Operate locally
 
-Use Python 3.10+, Playwright for Python, Pillow, Node 22+ and npm. Install missing Python packages with `python3 -m pip install playwright pillow` in an available environment. Run scripts from this skill directory. Keep dependencies and output in a private project work directory outside the skill. On Windows use the matching Python launcher.
+Use Python 3.10+, Node 22+ and npm. Install missing Python packages with `python3 -m pip install -r requirements.txt` in an available environment. Plain stills and turntables need only Playwright and Pillow. NumPy serves embedded cameras, framing and quality control. psutil lets several browsers share the free memory safely. Run scripts from this skill directory. Keep dependencies and output in a private project work directory outside the skill. On Windows use the matching Python launcher.
 
 Prepare once per workspace. Use the first command for Linux x64 software WebGL. On other platforms omit `--linux-shell` and install Chromium with `python3 -m playwright install chromium` or pass a trusted browser executable to render.py. Add `--demo` and/or `--three-point` to preparation only when using those samples.
 
@@ -34,10 +45,18 @@ python3 -B scripts/animate.py --runtime /path/to/work/runtime --model /path/to/a
 python3 -B scripts/animate.py --runtime /path/to/work/runtime --model /path/to/product.glb --motion turntable --duration 4 --fps 30 --output /path/to/work/spin --video /path/to/work/spin.mp4 --shot '{"transparent":"ground"}'
 ```
 
-Setup fetches the pinned viewer and its studio from donaldtuttle/Export-Viewer-Web, checks their hashes, then installs the app's versioned JS libraries. For a matching local source archive, append `--zip /path/to/source.zip` during setup. The standalone preview HTML and ZIP of an unrelated release are incompatible. After setup, reuse this runtime. Browser requests are served from local files with no web server. Do not send models or renders to third parties. Only use sample assets with Export Viewer.
+Setup fetches the pinned viewer and its studio from donaldtuttle/Export-Viewer-Web, checks their hashes, then installs the app's versioned JS libraries. For a matching local source archive, append `--zip /path/to/source.zip` during setup. The standalone preview HTML and ZIP of an unrelated release are incompatible. After setup, reuse this runtime. While a page loads, a temporary server on 127.0.0.1 hands it the viewer, the model and the HDR under a random address, then closes. Every other request is answered from local files or blocked. Do not send models or renders to third parties. Only use sample assets with Export Viewer.
+
+## Long jobs
+
+- Prove three frames before a full sequence, and `--preview` before a full production.
+- `--workers auto` runs several browsers. It starts one, measures its memory and adds others only while enough is free. If a browser crashes, its frame goes back in the queue.
+- Add `--resume` and run the same command to finish a stopped animation. `produce.py` always continues where it stopped. Both trust a finished file only if its checksum still matches. If `frames.jsonl` no longer says which job or browser drew the frames, `animate.py` stops and `produce.py` starts that film over.
+- A resumed sequence has to use the same browser and graphics hardware. The script refuses to mix them.
 
 ## Check and deliver
 
 - Check reported meshes, dimensions, clipping, HDR, pose and sample count. Open the actual PNG. Assess orientation, edge clearance, contact, glare, material response and whether any part disappeared. Reframe if a nominal front angle shows the back. Inspect any requested crop deliberately.
+- For more than a handful of frames or pictures, run `qc.py` or read the report of `produce.py`. Open the contact sheets, answer every question in `review.json` from what you see, and run it again with `--review`. Numbers cannot judge intent, and your eyes cannot count pixels. Both have to pass. Report `status`, and name anything under `not_checked`.
 - Deliver the clean image and keep its same-basename JSON available for follow-ups. State raster or path-traced and any material limitations. For controlled comparisons, verify position, target, FOV, aspect and model transform in both records, and explain the changed parameter. Never claim pixel identity without comparing pixels.
 - If the app fails to load, check pinned resources, browser and WebGL before changing the shot. On slow hardware reduce proof dimensions, run one frame at a time and raise the wait timeout. Report any unachieved size, renderer or sample count. A supplied model that fails to load needs a clear diagnosis.
