@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Export Viewer v1.0.0</title>
-  <meta name="application-version" content="1.0.0">
+  <title>Export Viewer v1.0.1</title>
+  <meta name="application-version" content="1.0.1">
   <meta name="theme-color" content="#14171c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <script>
@@ -594,10 +594,19 @@
     const stageWidth = () => Math.max(1, touchMode ? phoneStage.clientWidth : window.innerWidth);
     const stageHeight = () => Math.max(1, touchMode ? phoneStage.clientHeight : window.innerHeight);
     let phoneUI = null, loadingDemo = true;
+    // Single catalog for startup, mobile presets and saved views.
+    const ENVIRONMENTS = [
+      { label: 'Sci-Fi Courtyard Night', desktop: 'Sci-Fi_Courtyard_Night_4K.exr', mobile: 'Sci-Fi_Courtyard_Night_2K.exr' },
+      { label: 'Studio', desktop: 'Studio-Three-Point-4K.hdr', mobile: 'Studio-Three-Point-2K.hdr' }
+    ];
+    const presetFile = (preset) => touchMode ? preset.mobile : preset.desktop;
+    const renderInput = new URLSearchParams(location.search).get('environment');
+    // Local automated rendering can supply either format at a stable, asset-independent slot.
+    const automationEnvironment = ['render-input.hdr', 'render-input.exr'].includes(renderInput) ? renderInput : null;
     const CONFIG = {
       // Loaded at start-up when they sit next to this HTML file (optional)
       defaultModel: 'Locator_OpenPBR.glb',
-      defaultHDR: touchMode ? 'FlashLight_ENV_2K.hdr' : 'FlashLight_ENV.hdr',
+      defaultHDR: automationEnvironment || presetFile(ENVIRONMENTS[0]),
 
       // Turn applied to every import around Y (kept from the original viewer).
       // glTF and three.js are both Y-up, so this is a facing choice, not an axis fix.
@@ -1013,8 +1022,8 @@
     } = {}) {
       // Older saved views can still reference the full-size bundled panoramas.
       if (touchMode && !file) {
-        if (url === 'Studio-Three-Point-4K.hdr') url = name = 'Studio-Three-Point-2K.hdr';
-        if (url === 'FlashLight_ENV.hdr') url = name = 'FlashLight_ENV_2K.hdr';
+        const preset = ENVIRONMENTS.find(p => p.desktop === url);
+        if (preset) url = name = preset.mobile;
       }
       return new Promise((resolve) => {
         const loader = /\.exr$/i.test(name)
@@ -4474,7 +4483,8 @@
       if (!look) return;
       const request = ++environmentRequest;
       let ok = true;
-      const builtIns = ['FlashLight_ENV.hdr','FlashLight_ENV_2K.hdr','Studio-Three-Point-4K.hdr','Studio-Three-Point-2K.hdr'];
+      const builtIns = ENVIRONMENTS.flatMap(p => [p.desktop, p.mobile]);
+      if (automationEnvironment) builtIns.push(automationEnvironment);
       if (look.fileKey && look.fileKey !== env.fileKey) {
         let file = shotFiles.get(look.fileKey);
         if (!file) try { file = await shotFileStore('get',look.fileKey); } catch (error) { /* session only */ }
@@ -5793,7 +5803,7 @@
             ${selection()}
           </div>
           <h3>Environment</h3>
-          <div class="pair"><button data-env="FlashLight_ENV_2K.hdr">FlashLight 2K</button><button data-env="Studio-Three-Point-2K.hdr">Studio 2K</button></div>
+          <div class="pair">${ENVIRONMENTS.map(p => `<button data-env="${presetFile(p)}">${p.label} 2K</button>`).join('')}</div>
           <p id="lightFile"></p>
           <p>Use Open for HDR, EXR or IES files. IES profiles appear in path tracing.</p>`,
         ground:`<div id="domeMount"></div><div id="groundMount"></div>`,
