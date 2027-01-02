@@ -132,7 +132,9 @@ These raster captures came from the packaged scripts. Look at the long highlight
 
 ### First render and replay
 
-The v1.1.1 skill uses the v1.0.1 web viewer. Automated shots default to the verified neutral 2K three-point studio, independently of the interactive viewer’s courtyard startup preset. Pass any HDR or EXR with `--hdr` to choose a different environment. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
+The v1.1.2 skill uses the v1.0.1 web viewer. Automated shots default to the verified neutral 2K three-point studio, independently of the interactive viewer’s courtyard startup preset. Pass any HDR or EXR with `--hdr` to choose a different environment. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
+
+**Custom HDR lighting.** Use the [ArtIfexia3D handoff](https://github.com/donaldtuttle/artifexia3d/blob/main/skills/artifexia3d/references/hdri-from-render.md#6-hand-over-to-export-viewer) with [shot controls](skills/export-viewer/references/shots.md#light-and-render) to preview lighting on three spheres and then render the product. Skill v1.1.2 restores light and shadow for `sun` without `reach`. To reproduce an older shot that depended on the missing light, keep its original skill version.
 
 To repeat a saved shot or animation, add `--replay path/to/record.json` to setup in a new folder and again to the render command. Use the same GLB and supply any custom HDR. Setup selects the matching verified viewer, including the original pre-release build. For an animation, the JSON restores motion, FPS, duration, frame range and final pose. Add `--frames :` to expand a proof to the full timeline. See [replay examples](skills/export-viewer/references/shots.md#repeat-and-verify).
 

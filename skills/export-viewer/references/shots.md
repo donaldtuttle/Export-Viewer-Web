@@ -36,6 +36,12 @@ Use one embedded GLB 2.0. Viewer imports normalize the longest dimension to 1. T
 
 Set `--hdr /path/to/environment.hdr` or `--hdr /path/to/environment.exr` for a custom environment. Omit for the verified neutral three-point 2K studio. For its 4K version, prepare with `--three-point` then pass the runtime's Studio-Three-Point-4K.hdr explicitly. Re-pass custom paths at replay. The record includes file names and hashes, without file contents. A deliberate HDR replacement is allowed. Replay enforces model identity. To compare two models, copy the settings into independent runs, and check each fit.
 
+**Environments with a main view.** At `azimuth` 0 and `hdriRotation` 0, the camera looks 90 degrees left of the panorama's center column. Set `hdriRotation` to 90 to put the center behind the product. To orbit and keep the same background, add the same number of degrees to both. Keep `elevation` low, about 2 to 8, or the product appears to float over the panorama's floor.
+
+The ground shadow follows the built-in key light, even with `key` 0. To match the panorama, set `sun` with a `direction` toward its strongest light and an `intensity` of 0.01. Turn that direction along with an orbit. Shots with `sun` require NumPy and raster mode (`samples: 0`). For path tracing, omit `sun` and use the HDR for illumination.
+
+ArtIfexia3D's `hdri_handoff.py` writes `NAME-shot.json` with these values and `NAME-spheres.glb` with gloss black, chrome and 50% grey balls. Pass the shot file via `--shot`, the spheres via `--model` and the matching environment via `--hdr`. To render the product, reuse the shot and environment with the product GLB. A sphere render's `--replay` record is tied to the sphere model. `NAME-handoff.json` lists the light direction. If `directionality` is below about 0.2, add an area light for matte products.
+
 Transparent PNGs ignore `background` and `showHDR`. Every other setting works as usual, so approve the look on a solid background first. Check the result over a light and a dark color. Clear glass stays see-through. Tinted glass matches the render on white and looks lighter on dark colors. For an animation, the frames are transparent PNGs. MP4 cannot store transparency.
 
 Add lights in normalized world coordinates relative to the product center. Lights aim at the center. Area requires size [width,height] in viewer units. Point and spot use candela, directional uses lux, area uses nits. For a studio shot with a cool rim, use the following as a starting point.
@@ -158,6 +164,8 @@ It pauses the viewer, steps the motion to exact frame times and saves `frame_000
 - Path tracing restarts for every frame. Prove one frame at the intended sample count before committing to a sequence.
 
 ## Repeat and verify
+
+**Sun replay in skill 1.1.2.** Earlier versions could collapse the light onto its target when `sun` had no `reach`. For an exact recreation of that look, use the original skill version recorded in `skillVersion` along with its matching viewer.
 
 To reproduce a shot or animation on another computer, prepare its matching viewer in a new folder. The scripts recognize the original pre-release renderer, v1.0.0 and v1.0.1 by their verified hashes; older records retain their original bundled environment instead of silently using the new default. For an existing matching runtime, skip setup. On Linux x64 add `--linux-shell` to setup for software rendering. Supply the original custom HDR with `--hdr` when applicable.
 

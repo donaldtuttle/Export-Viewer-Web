@@ -1,5 +1,19 @@
 # Export Viewer changelog
 
+## v1.0.1 · Skill 1.1.2
+
+The web viewer is unchanged.
+
+### Fixed
+
+- Measure the key light’s distance before changing its position. A `sun` without `reach` could land on its own target and lose both light and shadow. Replays of those shots can look different, including shots through embedded cameras. The pinned viewer and previous renderer revisions are unchanged.
+
+### Added
+
+- Directions for environments with a main view: `hdriRotation` 90 puts the panorama center behind the product.
+- Read the shot file and test balls from ArtIfexia3D's `hdri_handoff.py`.
+- ARM Linux note for `--browser` and `--software`.
+
 ## v1.0.1 · Skill 1.1.1
 
 - Replace the browser startup environment with the supplied Sci-Fi Courtyard Night EXR (4K desktop, 2K touch). Presets and saved-view lookups share one catalog.

@@ -243,7 +243,8 @@ async ({s, modelName, hdrName, motion, parts = {}, aim = null}) => {
     } else if (s.sun) {
       // Keep the viewer's own shadow frame around the product and only move the light.
       pivot.copy(sun.target.position);
-      sun.position.copy(pivot).addScaledVector(toSun,sun.position.distanceTo(pivot));
+      const away = sun.position.distanceTo(pivot);   // measure before the position is overwritten
+      sun.position.copy(pivot).addScaledVector(toSun,away);
     }
     sun.updateMatrixWorld(true);
     sun.target.updateMatrixWorld(true);

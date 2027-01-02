@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 VERSION = '1.0.1'        # the web viewer these scripts drive
-SKILL_VERSION = '1.1.1'  # the scripts themselves
+SKILL_VERSION = '1.1.2'  # the scripts themselves
 SCHEMA = 'export-viewer/1'
 REV = '3ba96fa27660d22b407861be8f4e1dabc79383f2'
 PREVIOUS_REV = '0768a5af3ebb8ef335dee48f6f098a24c9996262'

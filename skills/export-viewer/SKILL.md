@@ -1,9 +1,11 @@
 ---
 name: export-viewer
+metadata:
+  version: "1.1.2"
 description: Direct product photography in Don Tuttle’s Export Viewer Web. Use to open a GLB, frame a product, rotate HDR lighting, adjust camera, shadows and ground reflections, compare KeyShot glass, capture a clean or transparent PNG, render a turntable, camera orbit or animated GLB to frames and MP4, or revise a prior shot while locking other settings. Film through cameras inside a GLB with fog, sun, glow and sound, and keep the subject in frame. Render a product line across finishes, cameras and lighting from one production JSON, check every picture and correct it within set limits. Use for ArtIfexia3D-to-viewer handoffs and repeatable multi-angle or lighting studies.
 ---
 
-# Export Viewer v1.0.1, skill 1.1.1
+# Export Viewer v1.0.1, skill 1.1.2
 
 Turn conversational art direction into a reproducible shot. Use the actual Export Viewer application, its WebGL renderer and its Save Screenshot action. Keep the original GLB and HDR intact. Run in a private local browser session separate from the user's live tabs.
 
@@ -15,6 +17,7 @@ Turn conversational art direction into a reproducible shot. Use the actual Expor
 | Turntable, orbit or a GLB's own animation | `animate.py` | [Animation](references/shots.md#animation) |
 | A film through a camera inside the GLB | `animate.py` with `camera` | [Film settings](references/shots.md#film-settings) |
 | Several finishes, views or lighting setups | `produce.py` | [Productions](references/production.md) |
+| Judge a custom HDR before the product shot | `render.py` with test balls | [Environments with a main view](references/shots.md#light-and-render) |
 | "Is this good enough to deliver?" | `qc.py` | [Quality control](references/production.md#quality-control) |
 | "Does the subject stay in frame?" before rendering | `framing.py` | [Framing](references/shots.md#framing) |
 
@@ -26,9 +29,9 @@ Turn conversational art direction into a reproducible shot. Use the actual Expor
 
 ## Operate locally
 
-Use Python 3.10+, Node 22+ and npm. Install missing Python packages with `python3 -m pip install -r requirements.txt` in an available environment. Plain stills and turntables need only Playwright and Pillow. NumPy serves embedded cameras, framing and quality control. psutil lets several browsers share the free memory safely. Run scripts from this skill directory. Keep dependencies and output in a private project work directory outside the skill. On Windows use the matching Python launcher.
+Use Python 3.10+, Node 22+ and npm. Install missing Python packages with `python3 -m pip install -r requirements.txt` in an available environment. Plain stills and turntables need only Playwright and Pillow. NumPy serves embedded cameras, framing, custom sun direction and quality control. psutil lets several browsers share the free memory safely. Run scripts from this skill directory. Keep dependencies and output in a private project work directory outside the skill. On Windows use the matching Python launcher.
 
-Prepare once per workspace. Use the first command for Linux x64 software WebGL. On other platforms omit `--linux-shell` and install Chromium with `python3 -m playwright install chromium` or pass a trusted browser executable to render.py. Add `--demo` and/or `--three-point` to preparation only when using those samples.
+Prepare once per workspace. Use the first command for Linux x64 software WebGL. On other platforms omit `--linux-shell` and install Chromium with `python3 -m playwright install chromium` or pass a trusted browser executable to render.py. The Linux shell is x64 only. On ARM Linux pass `--browser` and `--software`. Add `--demo` and/or `--three-point` to preparation only when using those samples.
 
 ```sh
 python3 -B scripts/prepare.py /path/to/work/runtime --linux-shell
