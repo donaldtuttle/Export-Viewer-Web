@@ -1,4 +1,4 @@
-# Export Viewer v1.0.0
+# Export Viewer v1.0.1
 
 **Browser-based 3D viewer and [AI agent skill](skills/export-viewer/SKILL.md) for product visualization and animation.** Inspect GLB, glTF and USD models with HDR lighting and path tracing. Pair with [ArtIfexia3D](https://github.com/donaldtuttle/artifexia3d) to automate product photography, batch rendering and quality checks.
 
@@ -50,7 +50,7 @@ Open the [phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_vi
 
 **Scene**, **View**, **Motion**, **Lights**, **Ground** and **Render** give you touch controls for each keyboard command. Use the corner brackets to frame your subject or the expand icon to hide the controls. The [touch guide](docs/guide.md#touch-controls) lists each panel.
 
-Phones start with **FlashLight 2K**. Tap **Lights → Studio 2K** to switch environments. Ground reflections start off on phones. Tap **Ground → Reflections** to enable them. Desktop starts with the original 8K environment and reflections on. **Reflect HDRI** starts off in both layouts.
+Phones start with **Sci-Fi Courtyard Night 2K**. Tap **Lights → Studio 2K** to switch environments. Ground reflections start off on phones. Tap **Ground → Reflections** to enable them. Desktop starts with the 4K courtyard environment and reflections on. **Reflect HDRI** starts off in both layouts.
 
 To reduce memory use, phones load embedded JPEG and PNG textures one at a time and use smaller previews for large maps. **Scene GLB** keeps the original textures from your GLB. If the phone decoder cannot read a large JPEG, the browser retries it. That retry can briefly need more memory.
 
@@ -126,17 +126,17 @@ The local animation script uses FFmpeg for MP4 output. See [animation settings](
 
 These raster captures came from the packaged scripts. Look at the long highlight on the blue arm. The model, camera and floor stayed in place.
 
-**Photograph your own product.** Supply one self-contained GLB 2.0 file and, optionally, a Radiance `.hdr` environment.
+**Photograph your own product.** Supply one self-contained GLB 2.0 file and, optionally, a Radiance `.hdr` or OpenEXR `.exr` environment.
 
 > Use export-viewer with my GLB and HDR. Show a three-quarter view on a warm gray background. Keep the model grounded, add a cool rim light and soften the reflections. Check a 512 px square proof for clipping, then render a 2000 × 2000 PNG and keep the shot JSON.
 
 ### First render and replay
 
-The v1.1.0 skill uses the v1.0.0 web viewer. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
+The v1.1.1 skill uses the v1.0.1 web viewer. Automated shots default to the verified neutral 2K three-point studio, independently of the interactive viewer’s courtyard startup preset. Pass any HDR or EXR with `--hdr` to choose a different environment. To find the build, expand **Keyboard shortcuts** on desktop or open the touch guide on a phone.
 
 To repeat a saved shot or animation, add `--replay path/to/record.json` to setup in a new folder and again to the render command. Use the same GLB and supply any custom HDR. Setup selects the matching verified viewer, including the original pre-release build. For an animation, the JSON restores motion, FPS, duration, frame range and final pose. Add `--frames :` to expand a proof to the full timeline. See [replay examples](skills/export-viewer/references/shots.md#repeat-and-verify).
 
-- **First run.** The skill needs Python 3.10+, Node.js, npm and the [Python packages](skills/export-viewer/requirements.txt) Pillow, Playwright, NumPy and psutil. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/0768a5af3ebb8ef335dee48f6f098a24c9996262), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
+- **First run.** The skill needs Python 3.10+, Node.js, npm and the [Python packages](skills/export-viewer/requirements.txt) Pillow, Playwright, NumPy and psutil. Allow it to prepare a fresh work directory outside the skill. Setup downloads the [pinned viewer](https://github.com/donaldtuttle/Export-Viewer-Web/tree/3ba96fa27660d22b407861be8f4e1dabc79383f2), verifies its files and installs the rendering libraries. The [sample asset terms](ASSET-TERMS.md) apply.
 - **Browser.** Linux x64 can use `--linux-shell` for software WebGL. On Windows or macOS, install Chromium with `python -m playwright install chromium` using the same Python environment as the skill. Include `--demo` during setup and rendering for the Locator.
 - **Revisions.** Keep the original GLB, any custom HDR and the shot JSON together. The record stores camera settings, lighting, model placement, file names and hashes. It does not embed the assets. Use [shot controls](skills/export-viewer/references/shots.md) for exact parameter names and ranges.
 
@@ -180,8 +180,8 @@ The four models in `examples/` download individually when selected. Keep that fo
 | [examples/Cigar_ASM_KS2024.glb](examples/Cigar_ASM_KS2024.glb) | KeyShot assembly with embedded textures | Don Tuttle |
 | [examples/TurnedDriftWood.usdz](examples/TurnedDriftWood.usdz) | Textured driftwood scan | Scanned by Don Tuttle |
 | [examples/StuffedAnimalToy_Evil.usdz](examples/StuffedAnimalToy_Evil.usdz) | Textured stuffed toy scan | Scanned by Don Tuttle |
-| [FlashLight_ENV.hdr](FlashLight_ENV.hdr) | Desktop startup environment, 8000 × 4000 | Don Tuttle |
-| [FlashLight_ENV_2K.hdr](FlashLight_ENV_2K.hdr) | Touch startup environment, 2048 × 1024 | Downsampled from Don Tuttle’s original |
+| [Sci-Fi_Courtyard_Night_4K.exr](Sci-Fi_Courtyard_Night_4K.exr) | Desktop startup environment, 4096 × 2048 | Supplied by Don Tuttle; compact linear EXR with reduced mantissa precision |
+| [Sci-Fi_Courtyard_Night_2K.exr](Sci-Fi_Courtyard_Night_2K.exr) | Touch startup environment, 2048 × 1024 | Downsampled from the supplied 4K EXR |
 | [Studio-Three-Point-4K.hdr](Studio-Three-Point-4K.hdr) | Alternate three-point studio, 4096 × 2048 | AI-generated |
 | [Studio-Three-Point-2K.hdr](Studio-Three-Point-2K.hdr) | Alternate phone studio, 2048 × 1024 | Downsampled from the AI-generated 4K studio |
 

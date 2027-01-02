@@ -17,7 +17,7 @@ import threading
 
 from animate import MOTIONS, clip_length, earlier
 from jobs import put, read_log, run_jobs, strict, worker_limit
-from prepare import SKILL_VERSION, STUDIO, digest, verified, viewer_revision
+from prepare import SKILL_VERSION, STUDIO, digest, verified, viewer_revision, studio_path
 from render import DEFAULT, number, require, validate
 
 SCHEMA = 'artifexia-studio/1'
@@ -249,7 +249,7 @@ class Studio:
 
     def __init__(self, args, production):
         self.args, self.production, self.out = args, production, args.output.resolve()
-        self.hdr = verified(args.runtime,STUDIO)
+        self.hdr = studio_path(args.runtime)
         self.log, self.register = self.out/'production.jsonl', self.out/'files.jsonl'
         # The log holds every judged job. The register says whose the files are: the jobs that each run was about
         # to make, written before the first one starts, and the sheets that were drawn.

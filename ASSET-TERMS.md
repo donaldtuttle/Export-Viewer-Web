@@ -9,8 +9,8 @@ These terms cover the nine sample files distributed with Export Viewer. They are
 | `examples/Cigar_ASM_KS2024.glb` | Model by Don Tuttle |
 | `examples/TurnedDriftWood.usdz` | Scan by Don Tuttle |
 | `examples/StuffedAnimalToy_Evil.usdz` | Scan by Don Tuttle |
-| `FlashLight_ENV.hdr` | Studio environment by Don Tuttle |
-| `FlashLight_ENV_2K.hdr` | Mobile version of Don Tuttle’s studio environment |
+| `Sci-Fi_Courtyard_Night_4K.exr` | Night courtyard environment supplied by Don Tuttle; compact linear EXR |
+| `Sci-Fi_Courtyard_Night_2K.exr` | Mobile version of the supplied courtyard environment |
 | `Studio-Three-Point-4K.hdr` | AI-generated studio environment |
 | `Studio-Three-Point-2K.hdr` | Mobile version of the AI-generated 4K studio environment |
 

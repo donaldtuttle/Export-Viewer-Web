@@ -17,7 +17,7 @@ import time
 from PIL import Image
 from playwright.sync_api import Error as PlaywrightError
 from jobs import Rejected, hidden, loops, put, read_log, run_jobs, sample_times, worker_limit
-from prepare import DEMO, STUDIO, SKILL_VERSION, verified, digest, viewer_revision
+from prepare import DEMO, STUDIO, SKILL_VERSION, verified, digest, viewer_revision, studio_path
 from render import (read_replay, read_json, DEFAULT, READY, SCHEMA, VIEW, capture, inspect_model, plan, require,
                     setup, studio, validate)
 
@@ -300,7 +300,7 @@ def main():
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument('--model',type=Path,help='Self-contained GLB')
     src.add_argument('--demo',action='store_true',help='Use the prepared Locator GLB')
-    p.add_argument('--hdr',type=Path,help='Local Radiance HDR. Default is the verified 2K studio.')
+    p.add_argument('--hdr',type=Path,help='Local Radiance HDR or OpenEXR. Default is the verified 2K studio.')
     p.add_argument('--output',type=Path,required=True,help='New or empty folder for frames and animation.json')
     p.add_argument('--shot',default='{}',help='JSON object of shot parameters or path to one')
     p.add_argument('--replay',type=Path,help='Shot or animation record to start from. Apply --shot on top.')
@@ -322,8 +322,8 @@ def main():
     p.add_argument('--timeout',type=int,default=180,help='Seconds per browser wait')
     args = p.parse_args()
     model = args.model or verified(args.runtime,DEMO)
-    hdr = args.hdr or verified(args.runtime,STUDIO)
-    require(hdr.suffix.lower()=='.hdr' and hdr.is_file(),'Supply a Radiance HDR file')
+    hdr = args.hdr or studio_path(args.runtime)
+    require(hdr.suffix.lower() in ('.hdr','.exr') and hdr.is_file(),'Supply a Radiance HDR or OpenEXR file')
     generator = inspect_model(model)
     clip,names = clip_length(model)
     s = DEFAULT.copy()

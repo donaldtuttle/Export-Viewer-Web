@@ -1,4 +1,4 @@
-Hosting the WebGL Viewer Locally · Export Viewer v1.0.0
+Hosting the WebGL Viewer Locally · Export Viewer v1.0.1
 
 Hosted viewer
 https://donaldtuttle.github.io/Export-Viewer-Web/
@@ -11,10 +11,11 @@ Local setup
 1. Extract the repository ZIP. Keep jpeg-preview.wasm and the sample files
    beside gltf_viewer.html for local hosting.
 
-2. Locator_OpenPBR.glb loads automatically with FlashLight_ENV.hdr on desktop
-   or FlashLight_ENV_2K.hdr in the touch layout. To change these names, edit
-   defaultModel and defaultHDR in CONFIG. On phones, use Lights to switch
-   between FlashLight 2K and Studio 2K (Studio-Three-Point-2K.hdr).
+2. Locator_OpenPBR.glb loads automatically with Sci-Fi_Courtyard_Night_4K.exr
+   on desktop or Sci-Fi_Courtyard_Night_2K.exr in the touch layout. To change
+   bundled environments, edit ENVIRONMENTS; the first preset is the startup
+   environment. On phones, use Lights to switch between Courtyard and Studio 2K.
+   Open any HDR or EXR to replace the lighting.
    On desktop, drop Studio-Three-Point-4K.hdr into the scene to try the alternate studio.
 
 3. Open a terminal in the folder containing gltf_viewer.html and run

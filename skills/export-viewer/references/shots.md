@@ -34,7 +34,7 @@ Use one embedded GLB 2.0. Viewer imports normalize the longest dimension to 1. T
 | transparent | "off" | "subject" saves the product alone on a transparent background. "ground" keeps its reflection and shadows. Raster only |
 | samples | 0 | 0 for raster, 4 or more for path tracing. Use low samples only as proofs |
 
-Set `--hdr /path/to/environment.hdr` for a custom Radiance HDR. Omit for the 2K FlashLight studio. To use the viewer's alternate studio, prepare with `--three-point` then pass the runtime's Studio-Three-Point-4K.hdr explicitly. Re-pass custom paths at replay. The record includes file names and hashes, without file contents. A deliberate HDR replacement is allowed. Replay enforces model identity. To compare two models, copy the settings into independent runs, and check each fit.
+Set `--hdr /path/to/environment.hdr` or `--hdr /path/to/environment.exr` for a custom environment. Omit for the verified neutral three-point 2K studio. For its 4K version, prepare with `--three-point` then pass the runtime's Studio-Three-Point-4K.hdr explicitly. Re-pass custom paths at replay. The record includes file names and hashes, without file contents. A deliberate HDR replacement is allowed. Replay enforces model identity. To compare two models, copy the settings into independent runs, and check each fit.
 
 Transparent PNGs ignore `background` and `showHDR`. Every other setting works as usual, so approve the look on a solid background first. Check the result over a light and a dark color. Clear glass stays see-through. Tinted glass matches the render on white and looks lighter on dark colors. For an animation, the frames are transparent PNGs. MP4 cannot store transparency.
 
@@ -159,7 +159,7 @@ It pauses the viewer, steps the motion to exact frame times and saves `frame_000
 
 ## Repeat and verify
 
-To reproduce a shot or animation on another computer, prepare its matching viewer in a new folder. The scripts recognize the original pre-release renderer and the v1.0.0 renderer by their verified hashes. For an existing matching runtime, skip setup. On Linux x64 add `--linux-shell` to setup for software rendering. Supply the original custom HDR with `--hdr` when applicable.
+To reproduce a shot or animation on another computer, prepare its matching viewer in a new folder. The scripts recognize the original pre-release renderer, v1.0.0 and v1.0.1 by their verified hashes; older records retain their original bundled environment instead of silently using the new default. For an existing matching runtime, skip setup. On Linux x64 add `--linux-shell` to setup for software rendering. Supply the original custom HDR with `--hdr` when applicable.
 
 ```sh
 python3 -B scripts/prepare.py /path/to/replay-runtime --replay /path/to/animation.json

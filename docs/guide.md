@@ -1,8 +1,8 @@
-# Export Viewer guide · v1.0.0
+# Export Viewer guide · v1.0.1
 
 [Overview](../README.md) · [Touch controls](#touch-controls) · [Examples](#try-an-example) · [Import](#import-a-scene) · [Animation](#create-and-export-an-animation) · [Placement](#position-the-product) · [Screenshots](#save-a-screenshot) · [Glass](#compare-tinted-glass) · [HDRI](#hdri-controls) · [Ground](#ground-reflections) · [Shortcuts](#keyboard-shortcuts) · [Local setup](#run-locally-on-windows)
 
-The viewer starts with the Locator and the FlashLight environment. Phones use the 2K copy and desktop uses the full 8K original. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
+The viewer starts with the Locator and the Sci-Fi Courtyard Night environment. Phones use the 2K copy and desktop uses the 4K EXR. For the full reference, see [Hosting_the_WebGL_Viewer.txt](../Hosting_the_WebGL_Viewer.txt).
 
 ## Touch controls
 
@@ -19,7 +19,7 @@ On a phone, the regular viewer link selects the touch layout automatically. Turn
 | Scene | Reset a model to the origin, hold its position, set auto-drop and import scale, manage models and cameras, and view through cameras inside a GLB. |
 | View | Frame, reset, narrow or widen the field of view, save a camera, change the background, cycle colors, toggle the HDR and show the grid, axes or bounds. |
 | Motion | Create a turntable or camera orbit, record a drop, export the result, play clips and control physics. |
-| Lights | Add a point, spot, area or sun light. Select a light for brightness, color, warmth, movement and aim. Switch between **FlashLight 2K** and **Studio 2K**. |
+| Lights | Add a point, spot, area or sun light. Select a light for brightness, color, warmth, movement and aim. Switch between **Sci-Fi Courtyard Night 2K** and **Studio 2K**. |
 | Ground | Expand HDRI to rotate the lighting and project the panorama. Choose Catcher, Lit floor or Off. Control size, falloff, occlusion, cast shadows, local light pools and reflections. Use Ground only to inspect the effects. |
 | Render | Switch between real-time and path tracing, cycle tone mapping, compare eligible glass, tune bloom and adjust the firefly filter. |
 
@@ -292,11 +292,11 @@ The viewer looks for two optional files beside the HTML.
 | Setting in `CONFIG` | Startup file |
 | --- | --- |
 | `defaultModel` | `Locator_OpenPBR.glb` |
-| `defaultHDR` | `FlashLight_ENV.hdr` on desktop or `FlashLight_ENV_2K.hdr` in the touch layout |
+| `defaultHDR` | First preset in `ENVIRONMENTS`: the 4K courtyard on desktop and 2K courtyard on touch |
 
 Keep the capitalization and spaces intact, or change the two settings to match your files. Without either startup file, the viewer opens to an empty scene with neutral studio lighting.
 
-On desktop, drop `Studio-Three-Point-4K.hdr` into the scene to try the alternate environment. Drop `FlashLight_ENV.hdr` back in to restore the original lighting. On a phone, **Lights → Studio 2K** loads `Studio-Three-Point-2K.hdr` from the same folder.
+On desktop, drop `Studio-Three-Point-4K.hdr` into the scene to try the alternate environment. Drop `Sci-Fi_Courtyard_Night_4K.exr` back in to restore the startup lighting. Older saved views that referred to a removed environment ask you to reopen its original file; the viewer does not silently substitute lighting. On a phone, **Lights → Studio 2K** loads `Studio-Three-Point-2K.hdr` from the same folder.
 
 ### Test on a phone
 

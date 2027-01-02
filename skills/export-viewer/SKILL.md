@@ -3,7 +3,7 @@ name: export-viewer
 description: Direct product photography in Don Tuttle’s Export Viewer Web. Use to open a GLB, frame a product, rotate HDR lighting, adjust camera, shadows and ground reflections, compare KeyShot glass, capture a clean or transparent PNG, render a turntable, camera orbit or animated GLB to frames and MP4, or revise a prior shot while locking other settings. Film through cameras inside a GLB with fog, sun, glow and sound, and keep the subject in frame. Render a product line across finishes, cameras and lighting from one production JSON, check every picture and correct it within set limits. Use for ArtIfexia3D-to-viewer handoffs and repeatable multi-angle or lighting studies.
 ---
 
-# Export Viewer v1.0.0, skill 1.1.0
+# Export Viewer v1.0.1, skill 1.1.1
 
 Turn conversational art direction into a reproducible shot. Use the actual Export Viewer application, its WebGL renderer and its Save Screenshot action. Keep the original GLB and HDR intact. Run in a private local browser session separate from the user's live tabs.
 
@@ -20,7 +20,7 @@ Turn conversational art direction into a reproducible shot. Use the actual Expor
 
 ## Plan the shot
 
-1. Resolve the requested self-contained GLB and optional Radiance HDR. Use the Locator only for an explicit demo or a viewer test. For a requested procedural asset, use ArtIfexia3D when available, then pass its GLB here. Credit modeling and rendering separately.
+1. Resolve the requested self-contained GLB and optional Radiance HDR or OpenEXR. Use the Locator only for an explicit demo or a viewer test. For a requested procedural asset, use ArtIfexia3D when available, then pass its GLB here. Credit modeling and rendering separately.
 2. For a revision, find the previous shot JSON and original assets. Reuse them. Read [Shot controls](references/shots.md) for exact units, presets, and limits. Translate the request into a small JSON object. If the user says “rotate the lighting,” change hdriRotation alone. For a camera orbit, change azimuth. For rotating the object, change rotation.
 3. Run a small proof, inspect it visually, adjust, and render at the requested size. Keep a matching aspect ratio. Use the user's requested angle and lighting. If unspecified, start with a 3/4 view and a neutral studio. A 2000 × 2000 PNG is a useful square product final when resources permit. Prefer raster for fast interactive revisions. For slides, layouts or video compositing, set transparent to "subject" for the product alone or "ground" to keep its reflection and shadows. Request path tracing explicitly with samples when needed. Never silently substitute a different renderer or a demo asset.
 

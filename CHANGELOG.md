@@ -1,5 +1,11 @@
 # Export Viewer changelog
 
+## v1.0.1 · Skill 1.1.1
+
+- Replace the browser startup environment with the supplied Sci-Fi Courtyard Night EXR (4K desktop, 2K touch). Presets and saved-view lookups share one catalog.
+- The rendering skill uses a neutral three-point studio by default and routes custom HDR or EXR through a format-aware, asset-independent input. Archived pinned renderer revisions retain their original environment for reproducing old shots.
+- Refresh the downloadable skill ZIP.
+
 ## Skill 1.1.0
 
 The web viewer is unchanged and stays at v1.0.0.

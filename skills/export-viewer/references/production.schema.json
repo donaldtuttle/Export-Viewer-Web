@@ -389,7 +389,7 @@
         "required": [
          "file"
         ],
-        "description": "Radiance HDR. Without it, the bundled 2K studio"
+        "description": "Radiance HDR or OpenEXR. Without it, the bundled 2K studio"
        },
        {
         "type": "null"

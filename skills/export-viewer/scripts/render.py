@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright, Error as PlaywrightError
 from jobs import Rejected, strict
-from prepare import APP, DEMO, STUDIO, PACKAGES, SCHEMA, SKILL_VERSION, verified, digest, viewer_revision, record_revision
+from prepare import APP, DEMO, STUDIO, PACKAGES, SCHEMA, SKILL_VERSION, verified, digest, viewer_revision, record_revision, studio_path, environment_slot
 
 DEFAULT = dict(size=[1000,1000], azimuth=32, elevation=20, fov=32, fill=.78,
                rotation=[0,0,0], offset=[0,0,0], distance=None, background='#e5e6e8',
@@ -181,15 +181,16 @@ def serve(files):
 def load(page, runtime, model, hdr, errors):
     # Intercept all page requests. The app's two startup URLs are local file slots.
     # Only the pinned code, local resources and these exact assets are visible.
+    slot, generic = environment_slot(runtime, hdr)
     assets = {
         APP:(verified(runtime,APP),'text/html; charset=utf-8'),
         DEMO:(model,'model/gltf-binary'),
-        'FlashLight_ENV.hdr':(hdr,'application/octet-stream'),
+        slot:(hdr,'application/octet-stream'),
     }
     with serve(assets) as base:
-        open_viewer(page,runtime,base,{base+name for name in assets},errors)
+        open_viewer(page,runtime,base,{base+name for name in assets},errors, slot if generic else None)
 
-def open_viewer(page, runtime, base, allowed, errors):
+def open_viewer(page, runtime, base, allowed, errors, environment=None):
     modules = runtime/'node_modules'
     prefixes = {}
     for package,version in PACKAGES.items():
@@ -218,7 +219,7 @@ def open_viewer(page, runtime, base, allowed, errors):
             errors.append(msg.text[:600])
     page.on('console',log)
     page.add_init_script("localStorage.setItem('gltfViewer.autoDrop','false')")
-    page.goto(base+APP+'?mobile=0',wait_until='domcontentloaded')
+    page.goto(base+APP+'?mobile=0'+('&environment='+environment if environment else ''),wait_until='domcontentloaded')
     page.wait_for_function('() => window.viewer?.models.length===1 && !!viewer.env.equirect')
 
 # captureFrame submits the canvas synchronously. Read the sample count before
@@ -379,7 +380,7 @@ def main():
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument('--model',type=Path,help='Self-contained GLB')
     src.add_argument('--demo',action='store_true')
-    p.add_argument('--hdr',type=Path,help='Local Radiance HDR. Default is the verified 2K studio.')
+    p.add_argument('--hdr',type=Path,help='Local Radiance HDR or OpenEXR. Default is the verified 2K studio.')
     p.add_argument('--output',type=Path,required=True,help='New PNG. A matching .json is also created.')
     p.add_argument('--shot',default='{}',help='JSON object of shot parameters or path to one')
     p.add_argument('--replay',type=Path,help='Prior shot record. Apply --shot on top of it.')
@@ -388,8 +389,8 @@ def main():
     p.add_argument('--timeout',type=int,default=180,help='Seconds per browser wait')
     args = p.parse_args()
     model = args.model or verified(args.runtime,DEMO)
-    hdr = args.hdr or verified(args.runtime,STUDIO)
-    require(hdr.suffix.lower()=='.hdr' and hdr.is_file(),'Supply a Radiance HDR file')
+    hdr = args.hdr or studio_path(args.runtime)
+    require(hdr.suffix.lower() in ('.hdr','.exr') and hdr.is_file(),'Supply a Radiance HDR or OpenEXR file')
     generator = inspect_model(model)
     output = args.output
     record = output.with_suffix('.json')
