@@ -1,14 +1,24 @@
 # Export Viewer v1.0.0
 
-[Changelog](CHANGELOG.md) · [Regression checks](.github/workflows/checks.yml)
+**Browser-based 3D viewer and [AI agent skill](skills/export-viewer/SKILL.md) for product visualization and animation.** Inspect GLB, glTF and USD models with HDR lighting and path tracing. Pair with [ArtIfexia3D](https://github.com/donaldtuttle/artifexia3d) to automate product photography, batch rendering and quality checks.
 
-**[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · **[Open phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1)**
+**[Open Export Viewer](https://donaldtuttle.github.io/Export-Viewer-Web/)** · **[Open phone viewer](https://donaldtuttle.github.io/Export-Viewer-Web/gltf_viewer.html?mobile=1)** · **[Install the AI skill for Claude](#use-with-claude)**
 
-**By Don Tuttle** · [Download the viewer and samples](https://github.com/donaldtuttle/Export-Viewer-Web/archive/refs/heads/main.zip) · [Use with Claude](#use-with-claude) · [Viewer guide](docs/guide.md) · [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts)
+**By Don Tuttle** · [Download the viewer and samples](https://github.com/donaldtuttle/Export-Viewer-Web/archive/refs/heads/main.zip) · [Viewer guide](docs/guide.md) · [Keyboard shortcuts](docs/guide.md#keyboard-shortcuts) · [Changelog](CHANGELOG.md) · [Regression checks](.github/workflows/checks.yml)
 
 ## What it is
 
-Export Viewer lets you inspect GLB, glTF and USD files in a browser. Drop two exports into the same scene, light them with one HDR environment and compare their scale, materials and animation. Switch between interactive rendering and path tracing without moving the camera.
+**In the browser**, drop two exports into the same scene, light them with one HDR environment and compare their scale, materials and animation. Switch between real-time rendering and path tracing without moving the camera. You can also record physics and export an MP4.
+
+**With the [Export Viewer AI skill](skills/export-viewer/SKILL.md)**, direct a shoot in plain language. Start with your own self-contained GLB, ask for a camera angle and lighting setup, then revise the shot without losing the settings you want to keep. The [example prompts](#try-these-prompts) include a lighting study with the built-in Locator model.
+
+## From ArtIfexia3D to Export Viewer
+
+[ArtIfexia3D](https://github.com/donaldtuttle/artifexia3d) builds the model and its material variants. It writes a [production file](skills/export-viewer/references/production.md) called `ready.json` that tells the Export Viewer skill which GLBs, camera views and lighting setups to use. The skill renders each requested combination, checks the images and assembles a contact sheet for visual review.
+
+Try this with both skills installed.
+
+> Use ArtIfexia3D to create a bottle in two finishes, matte black and polished copper. In Export Viewer, preview the front and three-quarter views under the same studio lighting. Once I approve the previews, render all four images as 2000 × 2000 PNGs. Check the framing and show me the contact sheet.
 
 ## Why it’s cool
 
